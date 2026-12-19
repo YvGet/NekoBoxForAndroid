@@ -623,6 +623,17 @@ fun buildSingBoxOutboundTLS(bean: StandardV2RayBean): OutboundTLSOptions? {
     }
 }
 
+internal fun vmessSecurity(bean: StandardV2RayBean): String {
+    val encryption = bean.encryption.takeIf { it.isNotBlank() } ?: "auto"
+    // sing-box downgrades VMess "auto" to "zero" when TLS is enabled.
+    // Xray-core 26.7.11+ removed the VMess none/zero ciphers, so use the
+    // AES-128-GCM cipher that "auto" selects in other VMess clients.
+    if (encryption == "auto" && bean.security == "tls") {
+        return "aes-128-gcm"
+    }
+    return encryption
+}
+
 fun buildSingBoxOutboundStandardV2RayBean(bean: StandardV2RayBean): Outbound {
     when (bean) {
         is HttpBean -> {
@@ -659,7 +670,7 @@ fun buildSingBoxOutboundStandardV2RayBean(bean: StandardV2RayBean): Outbound {
                 server_port = bean.serverPort
                 uuid = bean.uuid
                 alter_id = bean.alterId
-                security = bean.encryption.takeIf { it.isNotBlank() } ?: "auto"
+                security = vmessSecurity(bean)
                 when (bean.packetEncoding) {
                     0 -> packet_encoding = ""
                     1 -> packet_encoding = "packetaddr"
