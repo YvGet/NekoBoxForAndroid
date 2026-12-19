@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.bg
 
+import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -309,6 +310,7 @@ class BaseService {
             }
         }
 
+        @SuppressLint("UnspecifiedRegisterReceiverFlag") // API 33+ branch below passes RECEIVER_EXPORTED
         fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
             DataStore.baseService = this
 

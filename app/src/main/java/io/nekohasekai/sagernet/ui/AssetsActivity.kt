@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui
 
+import android.annotation.SuppressLint
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.text.format.DateFormat
@@ -337,6 +338,7 @@ class AssetsActivity : ThemedActivity() {
         return true
     }
 
+    @SuppressLint("MissingSuperCall") // finish() closes the activity; delegating would pop fragments first
     override fun onBackPressed() {
         finish()
     }
