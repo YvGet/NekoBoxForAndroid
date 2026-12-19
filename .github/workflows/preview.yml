@@ -68,6 +68,7 @@ jobs:
       - name: Gradle Build
         env:
           BUILD_PLUGIN: none
+          GH_TOKEN: ${{ github.token }}
         run: |
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           echo "ndk.dir=${ANDROID_HOME}/ndk/25.0.8775105" >> local.properties
