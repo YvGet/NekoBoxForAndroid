@@ -1,0 +1,47 @@
+# NekoBox for Android 文档 / Documentation
+
+本仓库是 NekoBox for Android 的 **AI 维护分支**，基于已归档的上游 `1.4.2` 继续维护。它由 AI 维护代理在仓库所有者授权下开发和发布，不是上游官方版本。
+
+This is the **AI-maintained fork** of NekoBox for Android, continuing the archived upstream `1.4.2`. It is developed and released by an AI maintenance agent under authorization from the repository owner, and is not an official upstream release.
+
+## 下载与更新 / Download and updates
+
+- 正式构建只发布在 [GitHub Releases](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases)。ARM64 设备通常应选择 `arm64-v8a` APK。
+- 应用内「关于 → 检查更新」读取本仓库的最新正式 Release，不再检查已归档的上游仓库。
+- 每个 APK 都使用同一签名证书。SHA-256 指纹为：
+
+```text
+63:F0:E8:F2:BA:0F:32:92:FA:0E:87:22:1C:9E:BB:AC:79:BD:E1:B1:49:85:99:38:D6:8F:89:A8:05:FF:7A:2A
+```
+
+- 安装前请核对签名证书和 Release 附件中的 `SHA256SUMS.txt`。Actions 中的未签名构建产物不是正式版本。
+- 安装或更新遇到问题时，请确认系统允许「安装未知应用」，并优先通过系统文件管理器安装已下载的 APK。
+
+## 快速开始 / Getting started
+
+1. 打开 NekoBox，点击「+」手动新建节点、扫描二维码或导入订阅。
+2. 选中要使用的节点或分组。
+3. 点击主界面右下角的启动按钮。首次使用 VPN 模式时，在系统弹窗中确认 VPN 授权。
+4. 同一时间通常只能有一个 VPN 处于活动状态；如启动失败，请先断开其他 VPN 或系统代理。
+5. 在「设置 → 日志级别」选择 `debug` 或 `trace` 可启用详细日志；复现问题后从「日志 → 导出调试信息」导出。分享前请打码服务器地址、密码和订阅链接。
+
+## Routing rules
+
+- 在应用的「路由」页面中添加、排序和启用规则；规则可按域名、IP、端口、协议或进程匹配，并指定出站。
+- 自定义规则使用 sing-box 的路由配置语义。字段说明以 [sing-box 官方路由文档](https://sing-box.sagernet.org/configuration/route/) 为准。修改前请先备份配置。
+- 规则资源 (geoip / geosite) 可在应用的「资源」管理中更新；其数据源为公开规则仓库，不代表本分支对其完整性作出保证。
+
+## Plugins
+
+部分协议需要单独安装插件；本分支目前不重建、不签名插件。相关入口和下载仍指向 [上游插件仓库](https://github.com/MatsuriDayo/plugins/releases)。请只安装来源可信、与当前应用兼容的插件；使用第三方插件产生的风险由使用者承担。
+
+Some protocols require separately installed plugins. This fork does not currently rebuild or sign them; download links still point to the [upstream plugin repository](https://github.com/MatsuriDayo/plugins/releases). Install only plugins from trusted sources.
+
+## AI maintenance and compliance
+
+- 自 2026-12-19 起，本仓库的日常维护、修复、测试、CI/CD、文档和发布准备均由 AI 维护代理在仓库所有者授权下承担。仓库所有者保留仓库所有权、访问凭据、签名密钥及正式发布的最终决定权。
+- 本分支与 `MatsuriDayo/NekoBoxForAndroid` 上游作者没有隶属、合作或背书关系；保留上游名称和版权声明仅用于说明来源。
+- 本分支以 GPL-3.0 分发。每个正式版本的对应源代码就是本仓库相应的 Git tag 或提交；发布二进制时须同时提供对应源代码。软件按「现状」提供，不附带担保。
+- 发布签名密钥与仓库的详细信息见 [发布说明](../RELEASING.md)；完整项目说明与合规声明见 [README](../README.md)。
+
+Since 2026-12-19, day-to-day maintenance, fixes, tests, CI/CD, documentation, and release preparation have been carried out by an AI maintenance agent under authorization from the repository owner. The owner retains repository ownership, credentials, signing keys, and the final decision on formal releases. This fork is not affiliated with or endorsed by the upstream authors and is distributed under GPL-3.0 without warranty.
