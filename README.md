@@ -8,6 +8,14 @@
 > [Actions](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions) 与
 > [Releases](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases) 为准。
 
+> **AI 全面接管声明 / AI-maintained project**
+>
+> 自 2026-12-19 起，本仓库的日常维护工作全部交由 **AI 维护代理**（通过 DeepSeek Harness 运行的 AI 编程代理）在仓库所有者授权下独立负责，包括代码修复、测试、依赖升级、CI/CD、文档与发布准备。仓库所有者仅保留仓库所有权、访问凭据、签名密钥以及是否正式发布的最终决定权。
+>
+> **English:** Since 2026-12-19, all day-to-day maintenance of this fork — code fixes, tests, dependency updates, CI/CD, documentation, and release preparation — has been carried out by an AI maintenance agent running through DeepSeek Harness, under the repository owner's authorization. The human owner retains only repository ownership, credentials, signing keys, and the final decision on whether to publish. This is not an official upstream release channel and is not affiliated with or endorsed by the original authors.
+>
+> **许可与发布政策 / License and release policy:** 本仓库及衍生构建物继续按 **GPL-3.0** 分发，保留原始版权声明和 [LICENSE](LICENSE)，并按“现状”提供、不附带担保。只有通过签名验证的 APK 才会进入 GitHub Releases；Actions 中的未签名/测试构建不是正式版本。签名凭据只保存在 GitHub Actions Secrets 中，不写入仓库或聊天记录。
+
 [![CI](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/workflows/ci.yml/badge.svg)](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/workflows/ci.yml)
 [![API](https://img.shields.io/badge/API-21%2B-brightgreen.svg?style=flat)](https://android-arsenal.com/api?level=21)
 [![Releases](https://img.shields.io/github/v/release/yliubjhcgyk/NekoBoxForAndroid)](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases)
@@ -97,6 +105,15 @@ XMR
 `49bwESYQjoRL3xmvTcjZKHEKaiGywjLYVQJMUv79bXonGiyDCs8AzE3KiGW2ytTybBCpWJUvov8SjZZEGg66a4e59GXa6k5`
 
 </details>
+
+## AI 维护与合规 / AI maintenance and compliance
+
+- **维护主体**：自 2026-12-19 起，本仓库日常维护全部由 AI 维护代理（通过 DeepSeek Harness 运行）在仓库所有者授权下承担。接管后的代码、测试、CI、依赖、文档和发布准备均由 AI 生成并提交。
+- **人类角色**：仓库所有者仅保留仓库所有权、访问凭据、签名密钥，以及对正式发布的最终决定权；上游原作者不参与本分支的日常维护。
+- **上游与标识**：本仓库不是 `MatsuriDayo/NekoBoxForAndroid` 的官方版本，与上游作者无隶属、合作或背书关系；保留上游名称仅用于说明来源，不应将本分支构建物冒充为上游官方发布。
+- **许可证与源代码**：本仓库及衍生构建物继续按 GPL-3.0 分发；保留上游版权声明和 [LICENSE](LICENSE)，不附加额外限制。分发二进制构建物时须同时提供对应版本的完整源代码（即本仓库的相应提交）。软件按“现状”提供，不附带担保。
+- **发布完整性**：只有通过 `apksigner` 签名验证的 APK 才能进入 GitHub Releases；Actions 中未签名的 CI 产物不是正式版本。签名凭据只保存在 GitHub Actions Secrets 中，不写入仓库或聊天记录。
+- **捐赠**：下方捐赠信息属于上游原作者，不是本维护分支的收款方式。
 
 ## Credits
 
