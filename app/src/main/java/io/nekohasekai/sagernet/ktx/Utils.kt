@@ -244,8 +244,12 @@ fun Fragment.needReload() {
 }
 
 fun Fragment.needRestart() {
+    // The Snackbar outlives this Fragment when the user navigates back from
+    // advanced settings. Capture an application context now instead of calling
+    // requireContext() from the action after the Fragment has been detached.
+    val appContext = requireContext().applicationContext
     snackbar(R.string.need_restart).setAction(R.string.apply) {
-        triggerFullRestart(requireContext())
+        triggerFullRestart(appContext)
     }.show()
 }
 

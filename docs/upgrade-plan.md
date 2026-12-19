@@ -28,6 +28,12 @@
 - `:app:lintOssDebug` 通过（`No issues found.`），本地签名 `:app:assembleOssRelease` 通过；四个 ABI 的 APK 均为 1.7.0 / versionCode 255 / minSdkVersion 23。远端 CI 与 Release Build 由发布流水线复核。
 - 当前环境没有 Android 设备或模拟器；真实网络下的协议连接、TUN、订阅更新、分应用代理、测速和 Clash API 仍需灰度安装验证。
 
+## v1.7.1：高级设置返回后的提示按钮崩溃（2026-12-19）
+
+- 用户提供的 v1.7.0 日志显示：在高级设置修改需要重启的选项后返回上一页，再点击仍停留在 Activity 上的「应用」Snackbar 按钮，主线程抛出 `IllegalStateException: Fragment SettingsAdvancedFragment not attached to a context`，调用点为 `needRestart` 的点击回调 `requireContext()`。
+- 修复：`Fragment.needRestart()` 在显示 Snackbar 时捕获 `applicationContext`，点击回调不再引用 Fragment；`triggerFullRestart`、`SagerConnection.bindService` 和 `ProcessPhoenix` 均可使用应用上下文。
+- 验证：35 个单测通过，`lintOssDebug` 为 `No issues found.`，本地签名 `assembleOssRelease` 通过；版本 `1.7.1`（versionCode `52`，实际 `260`），继续沿用原签名证书。当前环境无 Android 设备/模拟器，未执行真机点击回归。
+
 ## 后续原则
 
 1. 核心、安全与解析/连接稳定性修复优先；不以界面工作挤占核心维护时间。
