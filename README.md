@@ -42,7 +42,7 @@ source version. Please do not download it.**
 ## 项目文档 / Documentation
 
 - [使用说明与维护文档](docs/README.md)
-- [下一版升级计划：精简体验](docs/upgrade-plan.md)
+- [更新计划：核心与必要更新优先](docs/upgrade-plan.md)
 - [下载与更新日志](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases)
 
 ## 支持的代理协议 / Supported Proxy Protocols
