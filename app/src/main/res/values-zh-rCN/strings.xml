@@ -195,7 +195,7 @@
     <string name="ws_path">WebSocket 路径</string>
     <string name="http_host">HTTP 主机</string>
     <string name="http_path">HTTP 路径</string>
-    <string name="show_bottom_bar">像 SagerNet 一样显示底栏</string>
+    <string name="show_bottom_bar">在所有页面显示底栏</string>
     <string name="utls_fingerprint">uTLS 指纹</string>
     <string name="grpc_service_name">gRPC 服务名称</string>
     <string name="alpn">应用层协议协商</string>
@@ -502,4 +502,18 @@
     <string name="minimize">最小化</string>
     <string name="app_list_permission_denied">无法读取已安装的应用。\n这通常是由于系统限制了应用的读取权限（例如某些中国厂商系统）。\n请在系统设置中授予权限。</string>
     <string name="open_app_settings">打开系统设置</string>
+    <!-- v1.6.0 settings and onboarding -->
+    <string name="settings_appearance">外观</string>
+    <string name="settings_connection">连接</string>
+    <string name="settings_notifications">通知与状态</string>
+    <string name="advanced_settings">高级设置</string>
+    <string name="advanced_settings_summary">路由、DNS、端口、日志等专家选项</string>
+    <string name="more_options">更多操作</string>
+    <string name="empty_profiles_title">从添加服务器开始</string>
+    <string name="empty_profiles_message">添加订阅或导入节点，之后可以随时切换服务器。</string>
+    <string name="add_subscription">添加订阅</string>
+    <string name="empty_subscription_title">订阅中暂无节点</string>
+    <string name="empty_subscription_message">更新订阅以获取最新节点。</string>
+    <string name="empty_subscription_action">更新订阅</string>
+    <string name="documentation_summary">使用、路由、插件与维护说明</string>
 </resources>

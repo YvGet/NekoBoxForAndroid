@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
+        android:id="@+id/action_edit_profile"
+        android:title="@string/edit" />
+    <item
         android:id="@+id/action_group_qr"
         android:title="@string/share_qr_nfc">
         <menu>
@@ -26,7 +29,6 @@
     </item>
     <item
         android:id="@+id/action_group_configuration"
-
         android:title="@string/menu_configuration">
         <menu>
             <item
@@ -37,4 +39,7 @@
                 android:title="@string/action_export_file" />
         </menu>
     </item>
+    <item
+        android:id="@+id/action_delete_profile"
+        android:title="@string/delete" />
 </menu>

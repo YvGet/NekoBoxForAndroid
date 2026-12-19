@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.ui
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.os.Bundle
@@ -194,6 +195,11 @@ class GroupSettingsActivity(
 
     companion object {
         const val EXTRA_GROUP_ID = "id"
+        const val EXTRA_GROUP_TYPE = "groupType"
+
+        fun newSubscriptionIntent(context: Context): Intent =
+            Intent(context, GroupSettingsActivity::class.java)
+                .putExtra(EXTRA_GROUP_TYPE, GroupType.SUBSCRIPTION)
     }
 
     @SuppressLint("CommitTransaction")
@@ -212,6 +218,10 @@ class GroupSettingsActivity(
             runOnDefaultDispatcher {
                 if (editingId == 0L) {
                     ProxyGroup().init()
+                    val requestedType = intent.getIntExtra(EXTRA_GROUP_TYPE, -1)
+                    when (requestedType) {
+                        GroupType.BASIC, GroupType.SUBSCRIPTION -> DataStore.groupType = requestedType
+                    }
                 } else {
                     val entity = SagerDatabase.groupDao.getById(editingId)
                     if (entity == null) {

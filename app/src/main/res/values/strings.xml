@@ -525,7 +525,7 @@
     <string name="domain_strategy_for_remote">Domain strategy for Remote</string>
     <string name="domain_strategy_for_direct">Domain strategy for Direct</string>
     <string name="domain_strategy_for_server">Domain strategy for Server address</string>
-    <string name="show_bottom_bar">Show bottom bar like SagerNet</string>
+    <string name="show_bottom_bar">Show bottom bar on all pages</string>
     <string name="utls_fingerprint">uTLS fingerprint</string>
     <string name="custom_outbound_json">Custom outbound JSON</string>
     <string name="custom_config_json">Custom config JSON</string>
@@ -582,4 +582,18 @@
     <string name="minimize">Minimize</string>
     <string name="app_list_permission_denied">Unable to read installed apps.\nThis is usually because the system has restricted app read permissions.\nPlease grant permissions in the system settings.</string>
     <string name="open_app_settings">Open System Settings</string>
+    <!-- v1.6.0 settings and onboarding -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_connection">Connection</string>
+    <string name="settings_notifications">Notifications &amp; status</string>
+    <string name="advanced_settings">Advanced settings</string>
+    <string name="advanced_settings_summary">Routing, DNS, ports, logs and other expert options</string>
+    <string name="more_options">More actions</string>
+    <string name="empty_profiles_title">Start with a server</string>
+    <string name="empty_profiles_message">Add a subscription or import a node. You can switch servers at any time.</string>
+    <string name="add_subscription">Add subscription</string>
+    <string name="empty_subscription_title">No servers in this subscription</string>
+    <string name="empty_subscription_message">Update the subscription to fetch the latest servers.</string>
+    <string name="empty_subscription_action">Update subscription</string>
+    <string name="documentation_summary">Setup, routing, plugins and maintenance notes</string>
 </resources>

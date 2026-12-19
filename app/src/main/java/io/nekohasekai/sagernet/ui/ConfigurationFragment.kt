@@ -2,7 +2,6 @@ package io.nekohasekai.sagernet.ui
 
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.OpenableColumns
@@ -33,6 +32,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
@@ -343,32 +343,48 @@ class ConfigurationFragment @JvmOverloads constructor(
 
     }
 
+    fun addSubscription() {
+        startActivity(GroupSettingsActivity.newSubscriptionIntent(requireContext()))
+    }
+
+    fun scanQrCode() {
+        startActivity(Intent(requireContext(), ScannerActivity::class.java))
+    }
+
+    fun importFromClipboard() {
+        val text = SagerNet.getClipboardText()
+        if (text.isBlank()) {
+            snackbar(getString(R.string.clipboard_empty)).show()
+        } else runOnDefaultDispatcher {
+            try {
+                val proxies = RawUpdater.parseRaw(text)
+                if (proxies.isNullOrEmpty()) onMainDispatcher {
+                    snackbar(getString(R.string.no_proxies_found_in_clipboard)).show()
+                } else import(proxies)
+            } catch (e: SubscriptionFoundException) {
+                (requireActivity() as MainActivity).importSubscription(e.link.toUri())
+            } catch (e: Exception) {
+                Logs.w(e)
+
+                onMainDispatcher {
+                    snackbar(e.readableMessage).show()
+                }
+            }
+        }
+    }
+
     override fun onMenuItemClick(item: MenuItem): Boolean {
         when (item.itemId) {
+            R.id.action_add_subscription -> {
+                addSubscription()
+            }
+
             R.id.action_scan_qr_code -> {
-                startActivity(Intent(context, ScannerActivity::class.java))
+                scanQrCode()
             }
 
             R.id.action_import_clipboard -> {
-                val text = SagerNet.getClipboardText()
-                if (text.isBlank()) {
-                    snackbar(getString(R.string.clipboard_empty)).show()
-                } else runOnDefaultDispatcher {
-                    try {
-                        val proxies = RawUpdater.parseRaw(text)
-                        if (proxies.isNullOrEmpty()) onMainDispatcher {
-                            snackbar(getString(R.string.no_proxies_found_in_clipboard)).show()
-                        } else import(proxies)
-                    } catch (e: SubscriptionFoundException) {
-                        (requireActivity() as MainActivity).importSubscription(e.link.toUri())
-                    } catch (e: Exception) {
-                        Logs.w(e)
-
-                        onMainDispatcher {
-                            snackbar(e.readableMessage).show()
-                        }
-                    }
-                }
+                importFromClipboard()
             }
 
             R.id.action_import_file -> {
@@ -921,7 +937,8 @@ class ConfigurationFragment @JvmOverloads constructor(
                     newGroupList = ArrayList(SagerDatabase.groupDao.allGroups())
                 }
                 newGroupList.find { it.ungrouped }?.let {
-                    if (SagerDatabase.proxyDao.countByGroup(it.id) == 0L) {
+                    val profileCount = SagerDatabase.proxyDao.countByGroup(it.id)
+                    if (shouldHideEmptyUngroupedGroup(newGroupList.size, profileCount)) {
                         newGroupList.remove(it)
                     }
                 }
@@ -1074,6 +1091,19 @@ class ConfigurationFragment @JvmOverloads constructor(
 
         lateinit var layoutManager: LinearLayoutManager
         lateinit var configurationListView: RecyclerView
+        private var emptyState: View? = null
+        private lateinit var emptyTitle: TextView
+        private lateinit var emptyMessage: TextView
+        private lateinit var emptyPrimary: MaterialButton
+        private lateinit var emptyScan: MaterialButton
+        private lateinit var emptyClipboard: MaterialButton
+        private val emptyStateObserver = object : RecyclerView.AdapterDataObserver() {
+            override fun onChanged() = updateEmptyState()
+            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = updateEmptyState()
+            override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) = updateEmptyState()
+            override fun onItemRangeMoved(fromPosition: Int, toPosition: Int, itemCount: Int) =
+                updateEmptyState()
+        }
 
         val select by lazy {
             try {
@@ -1165,6 +1195,9 @@ class ConfigurationFragment @JvmOverloads constructor(
             GroupManager.addListener(adapter!!)
             configurationListView.adapter = adapter
             configurationListView.setItemViewCacheSize(20)
+            bindEmptyState(view)
+            adapter!!.registerAdapterDataObserver(emptyStateObserver)
+            updateEmptyState()
 
             if (!select) {
 
@@ -1212,6 +1245,9 @@ class ConfigurationFragment @JvmOverloads constructor(
         }
 
         override fun onDestroy() {
+            if (::configurationListView.isInitialized) {
+                adapter?.unregisterAdapterDataObserver(emptyStateObserver)
+            }
             adapter?.let {
                 ProfileManager.removeListener(it)
                 GroupManager.removeListener(it)
@@ -1221,6 +1257,60 @@ class ConfigurationFragment @JvmOverloads constructor(
 
             if (!::undoManager.isInitialized) return
             undoManager.flush()
+        }
+
+        private fun bindEmptyState(view: View) {
+            emptyState = view.findViewById(R.id.empty_state)
+            emptyTitle = view.findViewById(R.id.empty_title)
+            emptyMessage = view.findViewById(R.id.empty_message)
+            emptyPrimary = view.findViewById(R.id.empty_primary)
+            emptyScan = view.findViewById(R.id.empty_scan)
+            emptyClipboard = view.findViewById(R.id.empty_clipboard)
+
+            emptyScan.setOnClickListener {
+                (parentFragment as? ConfigurationFragment)?.scanQrCode()
+            }
+            emptyClipboard.setOnClickListener {
+                (parentFragment as? ConfigurationFragment)?.importFromClipboard()
+            }
+        }
+
+        private fun updateEmptyState() {
+            val currentAdapter = adapter ?: return
+            val root = emptyState ?: return
+            val state = profileListEmptyState(
+                hasLoaded = currentAdapter.hasLoadedProfiles,
+                filterQuery = currentAdapter.filterQuery,
+                itemCount = currentAdapter.itemCount,
+                isSubscription = proxyGroup.type == GroupType.SUBSCRIPTION,
+            )
+            root.isVisible = state != ProfileListEmptyState.HIDDEN
+            when (state) {
+                ProfileListEmptyState.HIDDEN -> Unit
+                ProfileListEmptyState.EMPTY_GROUP -> {
+                    emptyTitle.setText(R.string.empty_profiles_title)
+                    emptyMessage.setText(R.string.empty_profiles_message)
+                    emptyPrimary.setText(R.string.add_subscription)
+                    emptyScan.isVisible = true
+                    emptyClipboard.isVisible = true
+                    emptyPrimary.setOnClickListener {
+                        (parentFragment as? ConfigurationFragment)?.addSubscription()
+                    }
+                }
+
+                ProfileListEmptyState.EMPTY_SUBSCRIPTION -> {
+                    emptyTitle.setText(R.string.empty_subscription_title)
+                    emptyMessage.setText(R.string.empty_subscription_message)
+                    emptyPrimary.setText(R.string.empty_subscription_action)
+                    emptyScan.isVisible = false
+                    emptyClipboard.isVisible = false
+                    emptyPrimary.setOnClickListener {
+                        runOnLifecycleDispatcher {
+                            GroupUpdater.startUpdate(proxyGroup, true)
+                        }
+                    }
+                }
+            }
         }
 
         inner class ConfigurationAdapter : RecyclerView.Adapter<ConfigurationHolder>(),
@@ -1234,6 +1324,10 @@ class ConfigurationFragment @JvmOverloads constructor(
 
             var configurationIdList: MutableList<Long> = mutableListOf()
             val configurationList = HashMap<Long, ProxyEntity>()
+            var filterQuery: String = ""
+                private set
+            var hasLoadedProfiles: Boolean = false
+                private set
 
             private fun getItem(profileId: Long): ProxyEntity {
                 var profile = configurationList[profileId]
@@ -1254,7 +1348,7 @@ class ConfigurationFragment @JvmOverloads constructor(
             ): ConfigurationHolder {
                 return ConfigurationHolder(
                     LayoutInflater.from(parent.context)
-                        .inflate(R.layout.layout_profile, parent, false)
+                        .inflate(R.layout.layout_profile_card, parent, false)
                 )
             }
 
@@ -1276,6 +1370,7 @@ class ConfigurationFragment @JvmOverloads constructor(
             private val updated = HashSet<ProxyEntity>()
 
             fun filter(name: String) {
+                filterQuery = name
                 if (name.isEmpty()) {
                     reloadProfiles()
                     return
@@ -1452,6 +1547,7 @@ class ConfigurationFragment @JvmOverloads constructor(
                 configurationListView.post {
                     configurationIdList.clear()
                     configurationIdList.addAll(newProfileIds)
+                    hasLoadedProfiles = true
                     notifyDataSetChanged()
 
                     if (selectedProfileIndex != -1) {
@@ -1480,11 +1576,7 @@ class ConfigurationFragment @JvmOverloads constructor(
 
             val trafficText: TextView = view.findViewById(R.id.traffic_text)
             val selectedView: LinearLayout = view.findViewById(R.id.selected_view)
-            val editButton: ImageView = view.findViewById(R.id.edit)
-            val shareLayout: LinearLayout = view.findViewById(R.id.share)
-            val shareLayer: LinearLayout = view.findViewById(R.id.share_layer)
-            val shareButton: ImageView = view.findViewById(R.id.shareIcon)
-            val removeButton: ImageView = view.findViewById(R.id.remove)
+            val moreButton: ImageView = view.findViewById(R.id.profile_more)
 
             fun bind(proxyEntity: ProxyEntity, trafficData: TrafficData? = null) {
                 val pf = parentFragment as? ConfigurationFragment ?: return
@@ -1591,81 +1683,60 @@ class ConfigurationFragment @JvmOverloads constructor(
                     profileStatus.setOnClickListener(null)
                 }
 
-                editButton.setOnClickListener {
-                    it.context.startActivity(
-                        proxyEntity.settingIntent(
-                            it.context, proxyGroup.type == GroupType.SUBSCRIPTION
-                        )
-                    )
-                }
-
-                removeButton.setOnClickListener {
-                    adapter?.let {
-                        val index = it.configurationIdList.indexOf(proxyEntity.id)
-                        it.remove(index)
-                        undoManager.remove(index to proxyEntity)
-                    }
-                }
-
-                val selectOrChain = select || proxyEntity.type == ProxyEntity.TYPE_CHAIN
-                shareLayout.isGone = selectOrChain
-                editButton.isGone = select
-                removeButton.isGone = select
-
-                proxyEntity.nekoBean?.apply {
-                    shareLayout.isGone = true
-                }
+                moreButton.isGone = select
+                moreButton.setOnClickListener(null)
 
                 runOnDefaultDispatcher {
                     val selected = (selectedItem?.id ?: DataStore.selectedProxy) == proxyEntity.id
-                    val started =
-                        selected && DataStore.serviceState.started && DataStore.currentProfile == proxyEntity.id
                     onMainDispatcher {
-                        editButton.isEnabled = !started
-                        removeButton.isEnabled = !started
+                        if (entity.id != proxyEntity.id) return@onMainDispatcher
                         selectedView.visibility = if (selected) View.VISIBLE else View.INVISIBLE
-                    }
-
-                    fun showShare(anchor: View) {
-                        val popup = PopupMenu(requireContext(), anchor)
-                        popup.menuInflater.inflate(R.menu.profile_share_menu, popup.menu)
-
-                        when {
-                            !proxyEntity.haveStandardLink() -> {
-                                popup.menu.findItem(R.id.action_group_qr).subMenu?.removeItem(R.id.action_standard_qr)
-                                popup.menu.findItem(R.id.action_group_clipboard).subMenu?.removeItem(
-                                    R.id.action_standard_clipboard
-                                )
-                            }
-
-                            !proxyEntity.haveLink() -> {
-                                popup.menu.removeItem(R.id.action_group_qr)
-                                popup.menu.removeItem(R.id.action_group_clipboard)
-                            }
-                        }
-
-                        if (proxyEntity.nekoBean != null) {
-                            popup.menu.removeItem(R.id.action_group_configuration)
-                        }
-
-                        popup.setOnMenuItemClickListener(this@ConfigurationHolder)
-                        popup.show()
-                    }
-
-                    if (!(select || proxyEntity.type == ProxyEntity.TYPE_CHAIN)) {
-                        onMainDispatcher {
-                            shareLayer.setBackgroundColor(Color.TRANSPARENT)
-                            shareButton.setImageResource(R.drawable.ic_social_share)
-                            shareButton.setColorFilter(Color.GRAY)
-                            shareButton.isVisible = true
-
-                            shareLayout.setOnClickListener {
-                                showShare(it)
-                            }
+                        moreButton.setOnClickListener {
+                            showProfileActions(it, proxyEntity)
                         }
                     }
                 }
 
+            }
+
+            private var popupEntity: ProxyEntity? = null
+
+            private fun isRunningProfile(proxyEntity: ProxyEntity): Boolean {
+                val selected = (selectedItem?.id ?: DataStore.selectedProxy) == proxyEntity.id
+                return selected && DataStore.serviceState.started && DataStore.currentProfile == proxyEntity.id
+            }
+
+            private fun showProfileActions(anchor: View, proxyEntity: ProxyEntity) {
+                val popup = PopupMenu(requireContext(), anchor)
+                popup.menuInflater.inflate(R.menu.profile_actions_menu, popup.menu)
+                popupEntity = proxyEntity
+                val started = isRunningProfile(proxyEntity)
+
+                val hideShare = select || proxyEntity.type == ProxyEntity.TYPE_CHAIN || proxyEntity.nekoBean != null
+                if (hideShare) {
+                    popup.menu.removeItem(R.id.action_group_qr)
+                    popup.menu.removeItem(R.id.action_group_clipboard)
+                    popup.menu.removeItem(R.id.action_group_configuration)
+                } else {
+                    when {
+                        !proxyEntity.haveStandardLink() -> {
+                            popup.menu.findItem(R.id.action_group_qr)
+                                ?.subMenu?.removeItem(R.id.action_standard_qr)
+                            popup.menu.findItem(R.id.action_group_clipboard)
+                                ?.subMenu?.removeItem(R.id.action_standard_clipboard)
+                        }
+
+                        !proxyEntity.haveLink() -> {
+                            popup.menu.removeItem(R.id.action_group_qr)
+                            popup.menu.removeItem(R.id.action_group_clipboard)
+                        }
+                    }
+                }
+
+                popup.menu.findItem(R.id.action_edit_profile)?.isEnabled = !started
+                popup.menu.findItem(R.id.action_delete_profile)?.isEnabled = !started
+                popup.setOnMenuItemClickListener(this@ConfigurationHolder)
+                popup.show()
             }
 
             var currentName = ""
@@ -1680,19 +1751,39 @@ class ConfigurationFragment @JvmOverloads constructor(
             }
 
             override fun onMenuItemClick(item: MenuItem): Boolean {
+                val target = popupEntity ?: return true
                 try {
-                    currentName = entity.displayName()!!
+                    currentName = target.displayName()!!
                     when (item.itemId) {
-                        R.id.action_standard_qr -> showCode(entity.toStdLink())
-                        R.id.action_standard_clipboard -> export(entity.toStdLink())
-                        R.id.action_universal_qr -> showCode(entity.requireBean().toUniversalLink())
+                        R.id.action_edit_profile -> {
+                            if (isRunningProfile(target)) return true
+                            startActivity(
+                                target.settingIntent(
+                                    requireContext(), proxyGroup.type == GroupType.SUBSCRIPTION
+                                )
+                            )
+                        }
+
+                        R.id.action_delete_profile -> {
+                            if (isRunningProfile(target)) return true
+                            val listAdapter = adapter
+                            val index = listAdapter?.configurationIdList?.indexOf(target.id) ?: -1
+                            if (listAdapter != null && index >= 0) {
+                                listAdapter.remove(index)
+                                undoManager.remove(index to target)
+                            }
+                        }
+
+                        R.id.action_standard_qr -> showCode(target.toStdLink())
+                        R.id.action_standard_clipboard -> export(target.toStdLink())
+                        R.id.action_universal_qr -> showCode(target.requireBean().toUniversalLink())
                         R.id.action_universal_clipboard -> export(
-                            entity.requireBean().toUniversalLink()
+                            target.requireBean().toUniversalLink()
                         )
 
-                        R.id.action_config_export_clipboard -> export(entity.exportConfig().first)
+                        R.id.action_config_export_clipboard -> export(target.exportConfig().first)
                         R.id.action_config_export_file -> {
-                            val cfg = entity.exportConfig()
+                            val cfg = target.exportConfig()
                             DataStore.serverConfig = cfg.first
                             startFilesForResult(
                                 (parentFragment as ConfigurationFragment).exportConfig, cfg.second

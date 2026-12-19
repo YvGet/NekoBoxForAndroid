@@ -92,4 +92,19 @@
     <string name="route_asset_no_update">沒有更新</string>
     <string name="insecure">不安全</string>
     <string name="connection_test_icmp_ping_unavailable">ICMPing 不可用</string>
+    <!-- v1.6.0 settings and onboarding -->
+    <string name="settings_appearance">外觀</string>
+    <string name="settings_connection">連線</string>
+    <string name="settings_notifications">通知與狀態</string>
+    <string name="advanced_settings">進階設定</string>
+    <string name="advanced_settings_summary">路由、DNS、連接埠、日誌等進階選項</string>
+    <string name="more_options">更多操作</string>
+    <string name="empty_profiles_title">從新增伺服器開始</string>
+    <string name="empty_profiles_message">新增訂閱或匯入節點，之後可以隨時切換伺服器。</string>
+    <string name="add_subscription">新增訂閱</string>
+    <string name="empty_subscription_title">訂閱中暫無節點</string>
+    <string name="empty_subscription_message">更新訂閱以獲取最新節點。</string>
+    <string name="empty_subscription_action">更新訂閱</string>
+    <string name="documentation_summary">使用、路由、外掛與維護說明</string>
+    <string name="show_bottom_bar">在所有頁面顯示底欄</string>
 </resources>

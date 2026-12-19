@@ -104,6 +104,15 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                                 .build())
                         .addItem(
                             MaterialAboutActionItem.Builder()
+                                .icon(R.drawable.ic_action_description)
+                                .text(R.string.document)
+                                .subText(R.string.documentation_summary)
+                                .setOnClickAction {
+                                    requireContext().launchCustomTab(AppLinks.DOCUMENTATION)
+                                }
+                                .build())
+                        .addItem(
+                            MaterialAboutActionItem.Builder()
                                 .icon(R.drawable.ic_baseline_layers_24)
                                 .text(getString(R.string.version_x, "sing-box"))
                                 .subText(Libcore.versionBox())
