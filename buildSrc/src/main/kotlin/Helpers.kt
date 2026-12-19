@@ -43,6 +43,7 @@ fun Project.setupCommon() {
     android.apply {
         buildToolsVersion = "35.0.1"
         compileSdk = 35
+        ndkVersion = "25.0.8775105"
         defaultConfig {
             minSdk = 21
             targetSdk = 35
