@@ -143,6 +143,8 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 文档：新增 [真机回归清单](regression-checklist.md)（安装与生命周期、订阅、DNS / 路由 / TUN、分应用、测速、Clash API、协议表与判定），README 与 docs/README 增加入口。
 - 本地验证：50 个 JUnit 测试通过（未设置 `SING_BOX_CLI` 时 49 通过、1 跳过；设置后 50 通过，含 3 个样本的 `sing-box check`）；`:app:lintOssDebug` 为 `No issues found.`；本地签名 `:app:assembleOssRelease` 通过，四个 APK 均为 1.7.4 / versionCode 275 / minSdk 23，证书 SHA-256 仍为既有指纹。版本元数据 `VERSION_NAME=1.7.4`、`PRE_VERSION_NAME=pre-1.7.4-20261220-1`、`VERSION_CODE=55`（实际 275）。
 - 未真机验证：当前环境没有 Android 设备或模拟器（`adb devices` 为空）。本版运行时代码只是等价提取，仍须按真机回归清单补做；发布说明已标注这一验证边界。
+- 远端验证：CI [50510529213](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/runs/50510529213)（1bfee38）成功（quality 报告 50 tests / 0 failures / 1 ignored，lint `No issues found.`）。首次 Release Build [50511703172](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/runs/50511703172) 在新增的签名指纹解析步骤失败：Linux 的 `apksigner verify --print-certs` 输出未被旧 `sed` 匹配，`actual_cert` 为空；提交 `348aa47` 改为大小写不敏感、兼容冒号格式的 64 位 hex 解析并校验长度，随后 CI [50512319842](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/runs/50512319842) 与 Release Build [50513360632](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/runs/50513360632) 成功。
+- 发布：Release id `489270333`，tag `v1.7.4` 指向 `348aa47`；附件为 4 个 APK + 自动生成的 `SHA256SUMS.txt`（369 字节，publish 前通过 `sha256sum -c`）。已下载四个 APK 复核：均 `versionName=1.7.4` / `versionCode=275` / `minSdkVersion=23` / `targetSdkVersion=35`，签名证书一致，SHA-256 与 GitHub API digest、`SHA256SUMS.txt` 一致；发布说明已补全（含未真机验证与校验值）。
 
 ### v1.7.0：sing-box 1.14 核心升级（2026-12-19）
 
