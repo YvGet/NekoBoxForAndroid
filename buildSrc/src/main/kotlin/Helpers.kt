@@ -45,7 +45,7 @@ fun Project.setupCommon() {
         compileSdk = 35
         ndkVersion = "25.0.8775105"
         defaultConfig {
-            minSdk = 21
+            minSdk = 23
             targetSdk = 35
         }
         buildTypes {

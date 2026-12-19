@@ -6,6 +6,7 @@ This is the **AI-maintained fork** of NekoBox for Android, continuing the archiv
 
 ## 下载与更新 / Download and updates
 
+- 系统要求：Android 6.0（API 23）及以上。v1.7.0 起随 sing-box 1.14 核心升级，不再支持 Android 5.0。
 - 正式构建只发布在 [GitHub Releases](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases)。ARM64 设备通常应选择 `arm64-v8a` APK。
 - 应用内「关于 → 检查更新」读取本仓库的最新正式 Release，不再检查已归档的上游仓库。
 - 每个 APK 都使用同一签名证书。SHA-256 指纹为：

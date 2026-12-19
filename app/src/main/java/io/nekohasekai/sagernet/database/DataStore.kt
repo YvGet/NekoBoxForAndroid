@@ -130,6 +130,11 @@ object DataStore : OnPreferenceDataStoreChangeListener {
         set(value) = saveLocalPort(Key.MIXED_PORT, value)
 
     fun initGlobal() {
+        // Sniff destination override was removed in sing-box 1.13 without a
+        // route-action replacement. Existing mode 2 now behaves as sniff-only.
+        if (trafficSniffing > 1) {
+            trafficSniffing = 1
+        }
         if (configurationStore.getString(Key.MIXED_PORT) == null) {
             mixedPort = mixedPort
         }

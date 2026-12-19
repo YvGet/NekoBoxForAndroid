@@ -26,16 +26,24 @@ fun genReserved(anyStr: String): String {
     }
 }
 
-fun buildSingBoxOutboundWireguardBean(bean: WireGuardBean): SingBoxOptions.Outbound_WireGuardOptions {
-    return SingBoxOptions.Outbound_WireGuardOptions().apply {
+fun buildSingBoxEndpointWireguardBean(bean: WireGuardBean): SingBoxOptions.Endpoint {
+    val peer = mutableMapOf<String, Any>(
+        "address" to bean.serverAddress,
+        "port" to bean.serverPort,
+        "public_key" to bean.peerPublicKey,
+        "allowed_ips" to listOf("0.0.0.0/0", "::/0"),
+    )
+    if (bean.peerPreSharedKey.isNotBlank()) {
+        peer["pre_shared_key"] = bean.peerPreSharedKey
+    }
+    if (bean.reserved.isNotBlank()) {
+        peer["reserved"] = genReserved(bean.reserved)
+    }
+    return SingBoxOptions.Endpoint().apply {
         type = "wireguard"
-        server = bean.serverAddress
-        server_port = bean.serverPort
-        local_address = bean.localAddress.listByLineOrComma()
-        private_key = bean.privateKey
-        peer_public_key = bean.peerPublicKey
-        pre_shared_key = bean.peerPreSharedKey
-        mtu = bean.mtu
-        if (bean.reserved.isNotBlank()) reserved = genReserved(bean.reserved)
+        _hack_config_map["mtu"] = bean.mtu
+        _hack_config_map["address"] = bean.localAddress.listByLineOrComma()
+        _hack_config_map["private_key"] = bean.privateKey
+        _hack_config_map["peers"] = listOf(peer)
     }
 }

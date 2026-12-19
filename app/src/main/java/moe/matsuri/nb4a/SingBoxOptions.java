@@ -130,6 +130,22 @@ public class SingBoxOptions {
         public String password;
     }
 
+    public static class Endpoint extends SingBoxOption {
+
+        public String type;
+
+        public String tag;
+
+    }
+
+    public static class DomainResolveOptions extends SingBoxOption {
+
+        public String server;
+
+        public String strategy;
+
+    }
+
     public static class MyOptions extends SingBoxOption {
         public LogOptions log;
 
@@ -140,6 +156,8 @@ public class SingBoxOptions {
         public List<Inbound> inbounds;
 
         public List<SingBoxOption> outbounds;
+
+        public List<Endpoint> endpoints;
 
         public RouteOptions route;
 
@@ -358,6 +376,20 @@ public class SingBoxOptions {
     public static class DNSServerOptions extends SingBoxOption {
 
         public String tag;
+
+        public String type;
+
+        public String server;
+
+        public Integer server_port;
+
+        public String path;
+
+        public DomainResolveOptions domain_resolver;
+
+        public String inet4_range;
+
+        public String inet6_range;
 
         public String address;
 
@@ -1090,6 +1122,8 @@ public class SingBoxOptions {
         public String default_interface;
 
         public Integer default_mark;
+
+        public DomainResolveOptions default_domain_resolver;
 
     }
 
@@ -2832,6 +2866,9 @@ public class SingBoxOptions {
         public Integer mtu;
 
         // Generate note: Listable
+        public List<String> address;
+
+        // Generate note: Listable
         public List<String> inet4_address;
 
         // Generate note: Listable
@@ -4484,6 +4521,8 @@ public class SingBoxOptions {
 
         public String outbound;
 
+        public String strategy;
+
     }
 
     public static class DNSRule_DefaultOptions extends DNSRule {
@@ -4561,6 +4600,12 @@ public class SingBoxOptions {
         public Boolean disable_cache;
 
         public Integer rewrite_ttl;
+
+        public String action;
+
+        public String rcode;
+
+        public String strategy;
 
     }
 
