@@ -1,7 +1,16 @@
-# NekoBox for Android
+# NekoBox for Android (maintenance fork)
 
+> **维护分支 / Maintenance fork**
+>
+> 本仓库是 [yliubjhcgyk/NekoBoxForAndroid](https://github.com/yliubjhcgyk/NekoBoxForAndroid)，基于已归档的
+> [MatsuriDayo/NekoBoxForAndroid](https://github.com/MatsuriDayo/NekoBoxForAndroid) 最后版本 `1.4.2` 继续维护。
+> 上游已于 2026 年归档；本分支的构建、修复和发布以本仓库的
+> [Actions](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions) 与
+> [Releases](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases) 为准。
+
+[![CI](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/workflows/ci.yml/badge.svg)](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/workflows/ci.yml)
 [![API](https://img.shields.io/badge/API-21%2B-brightgreen.svg?style=flat)](https://android-arsenal.com/api?level=21)
-[![Releases](https://img.shields.io/github/v/release/MatsuriDayo/NekoBoxForAndroid)](https://github.com/MatsuriDayo/NekoBoxForAndroid/releases)
+[![Releases](https://img.shields.io/github/v/release/yliubjhcgyk/NekoBoxForAndroid)](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-orange.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 sing-box / universal proxy toolchain for Android.
@@ -10,16 +19,18 @@ sing-box / universal proxy toolchain for Android.
 
 ## 下载 / Downloads
 
-[![GitHub All Releases](https://img.shields.io/github/downloads/Matsuridayo/NekoBoxForAndroid/total?label=downloads-total&logo=github&style=flat-square)](https://github.com/Matsuridayo/NekoBoxForAndroid/releases)
+[![GitHub All Releases](https://img.shields.io/github/downloads/yliubjhcgyk/NekoBoxForAndroid/total?label=downloads-total&logo=github&style=flat-square)](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases)
 
-[GitHub Releases 下载](https://github.com/Matsuridayo/NekoBoxForAndroid/releases)
+[GitHub Releases 下载](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases)
+
+构建产物可在 [Actions](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions) 中查看；请只安装带有有效签名的正式 Release APK。
 
 **Google Play 版本自 2024 年 5 月起已被第三方控制，为非开源版本，请不要下载。**
 
 **The Google Play version has been controlled by a third party since May 2024 and is a non-open
 source version. Please do not download it.**
 
-## 更新日志 & Telegram 发布频道 / Changelog & Telegram Channel
+## 上游更新日志 & Telegram 发布频道（归档参考）/ Upstream Changelog & Telegram Channel
 
 https://t.me/Matsuridayo
 
@@ -63,6 +74,8 @@ supports.
 Only resolving outbound, i.e. nodes, is supported. Information such as diversion rules are ignored.
 
 ## 捐助 / Donate
+
+以下为上游作者的捐赠信息，不是本维护分支的收款方式。
 
 <details>
 
