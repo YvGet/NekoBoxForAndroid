@@ -21,11 +21,7 @@ To unblock, the repository owner completes these steps:
    (fill in the values locally; do not save or share the result):
 
    ```powershell
-   $props = @"
-   KEYSTORE_PASS=...
-   ALIAS_NAME=...
-   ALIAS_PASS=...
-   "@
+   $props = "KEYSTORE_PASS=...`nALIAS_NAME=...`nALIAS_PASS=...`n"
    [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($props)) | Set-Clipboard
    ```
 
