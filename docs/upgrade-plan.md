@@ -47,7 +47,7 @@
 - 根因：sing-box 在 VMess 启用 TLS 且 `security` 为 `auto` 时，会把它改为已不安全的 `zero`（无加密）。Xray-core `26.7.11` 起已移除 VMess 的 `none`/`zero` 加密（PR #6303），新服务端会以 `unknown security type` 拒绝这类连接。其它客户端把 `auto` 视为 AES-128-GCM，所以仍然可用。
 - 复现与验证：本地运行 Xray-core `26.11.9` VMess+TLS 服务器（127.0.0.1）并用 sing-box `1.14.10-neko-1` CLI 作为客户端：`security: auto` 时 curl 返回 `Empty reply from server`，Xray 日志为 `encoding: unknown security type: UNKNOWN`；改为显式 `security: aes-128-gcm` 后同一请求返回 204。
 - 修复：`vmessSecurity()` 在 `encryption == "auto"` 且 `security == "tls"` 时向 sing-box 显式输出 `aes-128-gcm`；不启用 TLS 或用户显式选择其它加密时保持原值。新增 3 个单测覆盖（总计 38 个）。
-- 验证：38 个单测通过，`lintOssDebug` = `No issues found.`，签名 `assembleOssRelease` 通过；版本 `1.7.3`（versionCode `54`，实际 `270`）。测试期间设备随后断开，未再次在真机确认 v1.7.3，修复已由上述同版本 sing-box 客户端 + Xray 服务器本地复现验证。
+- 验证：38 个单测通过，`lintOssDebug` = `No issues found.`，签名 `assembleOssRelease` 通过；版本 `1.7.3`（versionCode `54`，实际 `270`）。测试期间设备随后断开，未立即再次在真机确认 v1.7.3，修复已由上述同版本 sing-box 客户端 + Xray 服务器本地复现验证；随后用户在安装 v1.7.3 后确认该 VMess 节点已可正常使用（此前出现的 `Get "http://cp.cloudflare.com/": EOF` 是修复前的测试错误）。
 
 ## 后续原则
 
