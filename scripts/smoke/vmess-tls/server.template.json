@@ -1,0 +1,48 @@
+{
+  "log": { "loglevel": "warning" },
+  "inbounds": [
+    {
+      "listen": "127.0.0.1",
+      "port": __VMESS_PORT__,
+      "protocol": "vmess",
+      "settings": {
+        "clients": [
+          {
+            "id": "11111111-1111-1111-1111-111111111111",
+            "alterId": 0
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "ws",
+        "security": "tls",
+        "tlsSettings": {
+          "certificates": [
+            {
+              "certificateFile": "__CERT_PATH__",
+              "keyFile": "__KEY_PATH__"
+            }
+          ]
+        },
+        "wsSettings": {
+          "path": "__WS_PATH__"
+        }
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "protocol": "freedom",
+      "settings": {
+        "finalRules": [
+          {
+            "action": "allow",
+            "network": "tcp",
+            "port": __ORIGIN_PORT__,
+            "ip": ["127.0.0.1/32"]
+          }
+        ]
+      }
+    }
+  ]
+}

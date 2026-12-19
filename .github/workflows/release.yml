@@ -95,15 +95,31 @@ jobs:
           APK=$(find app/build/outputs/apk -name '*arm64-v8a*.apk')
           APK=$(dirname $APK)
           echo "APK=$APK" >> $GITHUB_ENV
-      - name: Verify release APK signatures before publishing
-        if: github.event.inputs.publish != 'y'
+      - name: Verify release APKs and generate checksums
         run: |
+          set -euo pipefail
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
           test -n "$APKSIGNER"
+          AAPT2=$(find "$ANDROID_HOME/build-tools" -type f -name aapt2 | sort -V | tail -n 1)
+          test -n "$AAPT2"
+          VERSION_NAME=$(sed -n 's/^VERSION_NAME=//p' nb4a.properties | tr -d '\r')
+          VERSION_CODE=$(( $(sed -n 's/^VERSION_CODE=//p' nb4a.properties | tr -d '\r') * 5 ))
+          EXPECTED_CERT_SHA256="63f0e8f2ba0f3292fa0e87221c9ebbac79bde1b149859938d68f89a805ff7a2a"
+          count=0
           for apk in app/build/outputs/apk/oss/release/*.apk; do
             echo "Verifying $apk"
             "$APKSIGNER" verify --verbose "$apk"
+            actual_cert=$("$APKSIGNER" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+            actual_cert=$(echo "$actual_cert" | tr 'A-F' 'a-f')
+            test "$actual_cert" = "$EXPECTED_CERT_SHA256" || { echo "Unexpected signer for $apk: $actual_cert"; exit 1; }
+            "$AAPT2" dump badging "$apk" > badging.txt
+            grep -q "^package: name='moe.nb4a' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" badging.txt || { echo "Unexpected package metadata for $apk"; cat badging.txt; exit 1; }
+            grep -q "^minSdkVersion:'23'$" badging.txt || { echo "Unexpected minSdk for $apk"; grep '^minSdkVersion' badging.txt; exit 1; }
+            count=$((count + 1))
           done
+          test "$count" -eq 4
+          (cd app/build/outputs/apk/oss/release && sha256sum -- *.apk > SHA256SUMS.txt)
+          cat app/build/outputs/apk/oss/release/SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
         with:
           name: APKs
@@ -132,11 +148,16 @@ jobs:
           path: artifacts
       - name: Release
         run: |
+          set -euo pipefail
           wget -O ghr.tar.gz https://github.com/tcnksm/ghr/releases/download/v0.13.0/ghr_v0.13.0_linux_amd64.tar.gz
           tar -xvf ghr.tar.gz
           mv ghr*linux_amd64/ghr .
           mkdir apks
           find artifacts -name "*.apk" -exec cp {} apks \;
+          find artifacts -name "SHA256SUMS.txt" -exec cp {} apks \;
+          test "$(find apks -maxdepth 1 -name '*.apk' | wc -l)" -eq 4
+          test -f apks/SHA256SUMS.txt
+          (cd apks && sha256sum -c SHA256SUMS.txt)
           ./ghr -delete -t "${{ github.token }}" -n "${{ github.event.inputs.tag }}" "${{ github.event.inputs.tag }}" apks
   play:
     name: Build Play Bundle

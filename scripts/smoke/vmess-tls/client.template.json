@@ -1,0 +1,42 @@
+{
+  "log": { "level": "warn" },
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": __MIXED_PORT__
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "vmess",
+      "tag": "proxy",
+      "server": "127.0.0.1",
+      "server_port": __VMESS_PORT__,
+      "uuid": "11111111-1111-1111-1111-111111111111",
+      "alter_id": 0,
+      "security": "aes-128-gcm",
+      "tls": {
+        "enabled": true,
+        "server_name": "localhost",
+        "insecure": true,
+        "alpn": ["http/1.1"],
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "__WS_PATH__",
+        "headers": {
+          "Host": "localhost"
+        }
+      }
+    }
+  ],
+  "route": {
+    "final": "proxy"
+  }
+}

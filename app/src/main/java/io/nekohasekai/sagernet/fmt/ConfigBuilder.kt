@@ -212,14 +212,7 @@ fun buildConfig(
                 }
                 endpoint_independent_nat = true
                 mtu = DataStore.mtu
-                val tunAddress = mutableListOf<String>()
-                if (ipv6Mode != IPv6Mode.ONLY) {
-                    tunAddress += VpnService.PRIVATE_VLAN4_CLIENT + "/28"
-                }
-                if (ipv6Mode != IPv6Mode.DISABLE) {
-                    tunAddress += VpnService.PRIVATE_VLAN6_CLIENT + "/126"
-                }
-                address = tunAddress
+                address = buildTunAddresses(ipv6Mode)
             })
             inbounds.add(Inbound_MixedOptions().apply {
                 type = "mixed"
@@ -645,15 +638,7 @@ fun buildConfig(
         }
 
         fun addDnsServer(address: String, serverTag: String, resolver: DomainResolveOptions? = null) {
-            val parsed = parseDnsServerAddress(address)
-            dns.servers.add(DNSServerOptions().apply {
-                type = parsed.type
-                tag = serverTag
-                parsed.server?.let { server = it }
-                parsed.port?.let { server_port = it }
-                parsed.path?.let { path = it }
-                if (resolver != null) domain_resolver = resolver
-            })
+            dns.servers.add(buildDnsServerOptions(address, serverTag, resolver))
         }
 
         // Dialing without a detour already means direct in the 1.14 DNS
@@ -734,19 +719,14 @@ fun buildConfig(
             // Legacy inbound sniff/resolve fields were removed in sing-box 1.13.
             // Apply the same actions at the top of the route rule list instead.
             val inboundResolveStrategy = genDomainStrategy(DataStore.resolveDestination)
-            if (inboundResolveStrategy.isNotEmpty()) {
-                route.rules.add(0, Rule_DefaultOptions().apply {
-                    inbound = listOf("tun-in", TAG_MIXED)
-                    action = "resolve"
-                    strategy = inboundResolveStrategy
-                })
-            }
-            if (needSniff) {
-                route.rules.add(0, Rule_DefaultOptions().apply {
-                    inbound = listOf("tun-in", TAG_MIXED)
-                    action = "sniff"
-                })
-            }
+            route.rules.addAll(
+                0,
+                buildInboundActionRules(
+                    inboundTags = listOf("tun-in", TAG_MIXED),
+                    needSniff = needSniff,
+                    resolveStrategy = inboundResolveStrategy,
+                )
+            )
         }
 
         if (!forTest) _hack_custom_config = DataStore.globalCustomConfig

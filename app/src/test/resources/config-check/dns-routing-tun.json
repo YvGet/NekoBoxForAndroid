@@ -1,0 +1,127 @@
+{
+  "log": {
+    "level": "info"
+  },
+  "dns": {
+    "servers": [
+      {
+        "type": "local",
+        "tag": "dns-local"
+      },
+      {
+        "type": "https",
+        "tag": "dns-direct",
+        "server": "223.5.5.5",
+        "domain_resolver": {
+          "server": "dns-local"
+        }
+      },
+      {
+        "type": "https",
+        "tag": "dns-remote",
+        "server": "dns.google",
+        "path": "/custom-query",
+        "domain_resolver": {
+          "server": "dns-direct",
+          "strategy": "prefer_ipv4"
+        }
+      },
+      {
+        "type": "fakeip",
+        "tag": "dns-fake",
+        "inet4_range": "198.18.0.0/15",
+        "inet6_range": "fc00::/18"
+      }
+    ],
+    "rules": [
+      {
+        "inbound": ["tun-in"],
+        "server": "dns-fake",
+        "disable_cache": true,
+        "strategy": "ipv4_only"
+      },
+      {
+        "domain_suffix": ["blocked.example"],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
+        "domain_suffix": ["direct.example"],
+        "server": "dns-direct",
+        "strategy": "prefer_ipv4"
+      }
+    ],
+    "final": "dns-remote",
+    "strategy": "prefer_ipv4"
+  },
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "stack": "gvisor",
+      "endpoint_independent_nat": true,
+      "mtu": 9000,
+      "address": ["172.19.0.1/28", "fdfe:dcba:9876::1/126"]
+    },
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": 2080
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "direct",
+      "tag": "direct",
+      "domain_resolver": {
+        "server": "dns-direct",
+        "strategy": "prefer_ipv4"
+      }
+    },
+    {
+      "type": "direct",
+      "tag": "bypass",
+      "domain_resolver": {
+        "server": "dns-direct",
+        "strategy": "prefer_ipv4"
+      }
+    }
+  ],
+  "route": {
+    "auto_detect_interface": true,
+    "default_domain_resolver": {
+      "server": "dns-direct",
+      "strategy": "prefer_ipv4"
+    },
+    "final": "direct",
+    "rules": [
+      {
+        "inbound": ["tun-in", "mixed-in"],
+        "action": "sniff"
+      },
+      {
+        "inbound": ["tun-in", "mixed-in"],
+        "action": "resolve",
+        "strategy": "prefer_ipv4"
+      },
+      {
+        "protocol": ["dns"],
+        "action": "hijack-dns"
+      },
+      {
+        "port": [53],
+        "action": "hijack-dns"
+      },
+      {
+        "ip_cidr": ["224.0.0.0/3", "ff00::/8"],
+        "source_ip_cidr": ["224.0.0.0/3", "ff00::/8"],
+        "action": "reject"
+      },
+      {
+        "domain_suffix": ["direct.example"],
+        "outbound": "direct"
+      }
+    ]
+  }
+}

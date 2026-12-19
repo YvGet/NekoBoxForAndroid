@@ -2,6 +2,8 @@
 
 ## 后续维护升级计划（2026-12-19 制定）
 
+> 执行进展（2026-12-20）：v1.7.4 回归加固已完成并发布，见下方记录；下一版为 v1.7.5 工具链与发布维护。
+
 ### 方向
 
 **先稳住 sing-box 1.14，再偿还工具链与发布维护债；1.15 等正式版，界面继续冻结。**
@@ -11,9 +13,9 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 优先级从高到低：
 
 1. **P0 · 连接正确性、安全与发布完整性**：连不上、崩溃、隐私或签名风险随时处理，可跳过常规节奏单独发补丁版。
-2. **P1 · 1.14 回归加固（v1.7.4，下一版）**：配置生成回归测试、运行时冒烟、真机回归清单、发布校验自动化。
+2. **P1 · 1.14 回归加固（v1.7.4，已完成）**：配置生成回归测试、运行时冒烟、真机回归清单、发布校验自动化。
 3. **P1 · 跟随 1.14.x 稳定补丁**：有实质修复就按核心升级门槛发 PATCH 版。
-4. **P2 · 工具链与依赖维护（v1.7.5）**：compileSdk / targetSdk 36、AGP / Kotlin / Gradle 配套、NDK 与 16 KB 页、过期依赖、CI 供应链。
+4. **P2 · 工具链与依赖维护（v1.7.5，下一版）**：compileSdk / targetSdk 36、AGP / Kotlin / Gradle 配套、NDK 与 16 KB 页、过期依赖、CI 供应链。
 5. **P2 · sing-box 1.15 升级（v1.8.0）**：只接受正式版，满足进入条件才启动。
 6. **P3 · 界面功能**：继续冻结（设置搜索、工具页合并、历史资源清理、无障碍走查等）；最早等 1.15 稳定并完成验证后再按反馈重排。
 
@@ -28,9 +30,9 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 | v1.7.x | 1.14.x 补丁跟进 | 上游发布值得跟进的 1.14.x 稳定补丁 | 重放 Neko patch、按需适配 | 同核心升级门槛 |
 | v1.8.0 | sing-box 1.15 升级 | 1.15.0 正式版 + 观察期 + 补丁可重放 | 同 v1.7.0 的升级流程 | 全套核心升级门槛通过 |
 
-**立即开始：v1.7.4 的配置生成回归样本与发布校验自动化；其余条目满足触发条件后才启动。**
+**下一步：v1.7.5 工具链与发布维护；其余条目满足触发条件后才启动。**
 
-### v1.7.4：回归加固（下一版）
+### v1.7.4：回归加固（已于 2026-12-20 发布）
 
 目标：把本轮靠手工完成的验证固化下来，让以后每次核心相关改动都走同一条最低验证线。
 
@@ -125,11 +127,22 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 16 KB 页设备或模拟器的测试条件需在 v1.7.5 前确认。
 - 1.15 正式版时间由上游决定，不设日历承诺。
 
-**当前基线（2026-12-19，v1.7.3）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 38 个单测 · lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.3 已发布（4 个 APK + `SHA256SUMS.txt`）。
+**当前基线（2026-12-20，v1.7.4）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 50 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.4 已发布（4 个 APK + `SHA256SUMS.txt`）。
 
 ---
 
 ## 已完成的升级记录（倒序）
+
+### v1.7.4：回归加固与发布校验自动化（2026-12-20）
+
+- 范围：不新增界面功能，sing-box 核心仍为 `1.14.10-neko-1`；只补 v1.7.0 迁移后的回归验证与发布流程。
+- 配置生成：把 `ConfigBuilder` 中 DNS server、入站 sniff / resolve 动作与 TUN 地址的纯构建逻辑提取到 `ConfigBuilderParts.kt`，原调用路径保持不变；新增 `ConfigBuilderPartsTest` 6 项（DNS `type` + `server`、`domain_resolver` 对象、无 `detour`、sniff → resolve 的 action / strategy、TUN 地址随 IPv6 模式）。`V2RayFmtTest` 新增 2 项覆盖完整 VMess + TLS 出站的 `security: aes-128-gcm` 和 VLESS flow；`OutboundBuildersTest` 3 项覆盖 Shadowsocks、SOCKS5、SSH 出站。测试从 38 个增至 50 个。
+- 配置样本：新增 3 个固定样本（`dns-routing-tun.json`、`wireguard-endpoint-selector.json`、`outbounds-vmess-vless-ss-socks-ssh.json`），覆盖 DNS 旧写法转换 / FakeIP / 阻断、sniff / resolve、TUN `address`、WireGuard endpoint + selector、VMess / VLESS / Shadowsocks / SOCKS / SSH 出站；`SingBoxConfigFixtureTest` 在设置 `SING_BOX_CLI` 时逐个执行同一核心的 `sing-box check`（CI 无 CLI 时自动跳过）。
+- 运行时冒烟：新增 `scripts/smoke-vmess-tls.ps1` 和 `scripts/smoke/vmess-tls/` 测试夹具，本地 Xray 26.11.9 起 VMess + TLS + WebSocket 服务端、sing-box `1.14.10-neko-1` 作客户端，经 mixed 入站实际发一次 HTTP 请求，返回 HTTP 200 且响应体为 `nb4a-smoke-ok`。Xray 26 的 freedom 出站默认拦截私有地址，夹具用仅放行 127.0.0.1 与本次 origin 端口的 `finalRules` allow 规则。
+- 发布完整性：`.github/workflows/release.yml` 现在对所有构建（含 dry run）校验 `apksigner` 签名和证书 SHA-256，`aapt2 dump badging` 对照 `nb4a.properties` 的 versionName、versionCode（×5）与 minSdk 23，并自动生成 `SHA256SUMS.txt` 随 APK 上传；publish 前再执行 `sha256sum -c`。不再需要发布后手工补传校验和。
+- 文档：新增 [真机回归清单](regression-checklist.md)（安装与生命周期、订阅、DNS / 路由 / TUN、分应用、测速、Clash API、协议表与判定），README 与 docs/README 增加入口。
+- 本地验证：50 个 JUnit 测试通过（未设置 `SING_BOX_CLI` 时 49 通过、1 跳过；设置后 50 通过，含 3 个样本的 `sing-box check`）；`:app:lintOssDebug` 为 `No issues found.`；本地签名 `:app:assembleOssRelease` 通过，四个 APK 均为 1.7.4 / versionCode 275 / minSdk 23，证书 SHA-256 仍为既有指纹。版本元数据 `VERSION_NAME=1.7.4`、`PRE_VERSION_NAME=pre-1.7.4-20261220-1`、`VERSION_CODE=55`（实际 275）。
+- 未真机验证：当前环境没有 Android 设备或模拟器（`adb devices` 为空）。本版运行时代码只是等价提取，仍须按真机回归清单补做；发布说明已标注这一验证边界。
 
 ### v1.7.0：sing-box 1.14 核心升级（2026-12-19）
 
