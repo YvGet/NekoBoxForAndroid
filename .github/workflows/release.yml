@@ -109,8 +109,13 @@ jobs:
           for apk in app/build/outputs/apk/oss/release/*.apk; do
             echo "Verifying $apk"
             "$APKSIGNER" verify --verbose "$apk"
-            actual_cert=$("$APKSIGNER" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-            actual_cert=$(echo "$actual_cert" | tr 'A-F' 'a-f')
+            cert_output=$("$APKSIGNER" verify --print-certs "$apk" 2>&1)
+            actual_cert=$(printf '%s\n' "$cert_output" | tr 'A-Z' 'a-z' | grep -oE 'certificate sha-256 digest: *[0-9a-f:]+' | head -n 1 | sed 's/^.*digest: *//' | tr -d ':')
+            if [ "${#actual_cert}" -ne 64 ]; then
+              echo "Failed to parse certificate SHA-256 digest for $apk"
+              echo "$cert_output"
+              exit 1
+            fi
             test "$actual_cert" = "$EXPECTED_CERT_SHA256" || { echo "Unexpected signer for $apk: $actual_cert"; exit 1; }
             "$AAPT2" dump badging "$apk" > badging.txt
             grep -q "^package: name='moe.nb4a' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" badging.txt || { echo "Unexpected package metadata for $apk"; cat badging.txt; exit 1; }
