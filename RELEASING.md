@@ -2,68 +2,53 @@
 
 Releases are built by the manually dispatched [Release Build](.github/workflows/release.yml) workflow.
 
-## Current blocker: signed releases need an Actions secret
+## Signing material
 
-As of 2026-12-19 the repository has no Actions secrets, so a real signed release is intentionally
-blocked. The workflow has no access to the owner's local credentials, and the repository does not
-contain the keystore passwords in plaintext. Without `LOCAL_PROPERTIES`, Gradle produces unsigned
-APKs and the `Verify release APK signatures before publishing` step stops the build; this is the
-desired fail-closed behaviour rather than a workflow bug.
+The previous `release.keystore` was retired on 2026-12-19 and removed from the current tree. It is
+still present in older Git commits and must not be used for new releases.
 
-To unblock, the repository owner completes these steps:
+The current release key is a 4096-bit RSA key in PKCS#12 format with this certificate SHA-256
+fingerprint:
 
-1. Obtain the three existing signing values: `KEYSTORE_PASS` (keystore password), `ALIAS_NAME`
-   and `ALIAS_PASS` (key password). The alias can be listed with
-   `keytool -list -keystore release.keystore` (keytool asks for the store password).
-2. Open **GitHub → Settings → Secrets and variables → Actions → New repository secret**.
-   Use the name `LOCAL_PROPERTIES`.
-3. Set its value to the Base64 encoding of a UTF-8 properties file. For example, in PowerShell
-   (fill in the values locally; do not save or share the result):
-
-   ```powershell
-   $props = "KEYSTORE_PASS=...`nALIAS_NAME=...`nALIAS_PASS=...`n"
-   [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($props)) | Set-Clipboard
-   ```
-
-   Paste the clipboard value into the secret field in the browser and clear the clipboard
-   afterwards. Never put it in a file tracked by Git, an issue, a pull request, or a chat message.
-4. Tell the maintenance agent the target version/tag. The next Release Build run can then sign,
-   verify, and publish.
-
-If the original keystore password has been lost, do not guess it. This fork has no previous public
-releases, so rotating to a newly generated release keystore is an option; confirm that choice
-before replacing `release.keystore`. Prefer keeping the new keystore itself in a secret as well.
-
-## Prerequisites
-
-Add a repository Actions secret named `LOCAL_PROPERTIES`. It must be the Base64 encoding of a Java
-properties file containing the release keystore credentials:
-
-```properties
-KEYSTORE_PASS=...
-ALIAS_NAME=...
-ALIAS_PASS=...
+```text
+63:F0:E8:F2:BA:0F:32:92:FA:0E:87:22:1C:9E:BB:AC:79:BD:E1:B1:49:85:99:38:D6:8F:89:A8:05:FF:7A:2A
 ```
 
-The values must match the signing key checked in at `release.keystore`. Do not commit the plaintext
-properties file or paste the credentials into issues, pull requests, or commit messages.
+The current private key is not stored in the repository. Signing material is kept in GitHub Actions
+Secrets and in a separate offline backup:
 
-The build only signs a release when this secret is configured. Without it, the Release Build's
-`Verify release APK signatures before publishing` step fails and the publish job never runs.
+- `KEYSTORE_BASE64`: Base64 encoding of the PKCS#12 keystore file.
+- `LOCAL_PROPERTIES`: Base64 encoding of a UTF-8 Java properties file containing:
+
+  ```properties
+  KEYSTORE_PASS=...
+  ALIAS_NAME=release
+  ALIAS_PASS=...
+  ```
+
+During a release, the workflow restores the keystore from `KEYSTORE_BASE64` into a temporary file
+under `$RUNNER_TEMP`, restricts its permissions, and passes its path through `KEYSTORE_PATH`.
+`buildSrc` reads `KEYSTORE_PASS`, `ALIAS_NAME`, `ALIAS_PASS`, and `KEYSTORE_PATH` to configure the
+release signing config. The publish job refuses to run unless both secrets exist.
+
+Never commit the keystore, plaintext passwords, or their Base64 encodings. Never paste them into an
+issue, pull request, or chat message. Keep a secure offline backup outside GitHub; GitHub Actions
+secrets cannot be read back after they are saved.
 
 ## Running a release build
 
 Open **Actions → Release Build → Run workflow** and provide:
 
-- `tag`: the release tag, for example `v1.4.2`.
+- `tag`: the release tag, for example `v1.4.3`.
 - `publish`: leave empty to publish the GitHub Release; enter `y` to skip publishing.
 - `play`: leave empty to also build the Play AAB; enter `y` to skip it.
 
 Safety checks:
 
 1. The build job verifies every APK with Android SDK `apksigner` before any publishing can happen.
-2. The publish job refuses to run unless `LOCAL_PROPERTIES` exists.
+2. The publish job refuses to run unless `LOCAL_PROPERTIES` and `KEYSTORE_BASE64` exist.
 3. The publish job has `contents: write`; all other jobs only have `contents: read`.
+4. The restored keystore is written only under the ephemeral runner temp directory with mode 600.
 
 Useful dry runs (no GitHub Release is created):
 
@@ -78,3 +63,10 @@ Useful dry runs (no GitHub Release is created):
 
 Before publishing, confirm that the version in `nb4a.properties` matches the intended release and
 that the workflow commit is the one you want to release.
+
+## Rotating the key
+
+Generate a new key outside the repository, back it up securely, and update `KEYSTORE_BASE64` and
+`LOCAL_PROPERTIES` in GitHub Actions Secrets. Remove any old keystore from the working tree. Changing
+the signing key changes the Android signer identity; announce the rotation to users and never use a
+retired key for a new release.

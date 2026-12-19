@@ -116,15 +116,31 @@ fun Project.setupAppCommon() {
     setupCommon()
 
     val lp = requireLocalProperties()
-    val keystorePwd = lp.getProperty("KEYSTORE_PASS") ?: System.getenv("KEYSTORE_PASS")
-    val alias = lp.getProperty("ALIAS_NAME") ?: System.getenv("ALIAS_NAME")
-    val pwd = lp.getProperty("ALIAS_PASS") ?: System.getenv("ALIAS_PASS")
+    val keystorePwd = (lp.getProperty("KEYSTORE_PASS") ?: System.getenv("KEYSTORE_PASS"))
+        ?.takeIf { it.isNotBlank() }
+    val alias = (lp.getProperty("ALIAS_NAME") ?: System.getenv("ALIAS_NAME"))
+        ?.takeIf { it.isNotBlank() }
+    val pwd = (lp.getProperty("ALIAS_PASS") ?: System.getenv("ALIAS_PASS"))
+        ?.takeIf { it.isNotBlank() }
+    val keystorePath = lp.getProperty("KEYSTORE_PATH") ?: System.getenv("KEYSTORE_PATH")
+    val keystoreFile = if (keystorePath.isNullOrBlank()) {
+        rootProject.file("release.keystore")
+    } else {
+        rootProject.file(keystorePath)
+    }
 
     android.apply {
         if (keystorePwd != null) {
+            check(alias != null && pwd != null) {
+                "KEYSTORE_PASS is set, but ALIAS_NAME or ALIAS_PASS is missing"
+            }
+            check(keystoreFile.isFile) {
+                "Release signing keystore not found: ${keystoreFile.absolutePath}; set KEYSTORE_PATH"
+            }
             signingConfigs {
                 create("release") {
-                    storeFile = rootProject.file("release.keystore")
+                    storeFile = keystoreFile
+                    storeType = "PKCS12"
                     storePassword = keystorePwd
                     keyAlias = alias
                     keyPassword = pwd
