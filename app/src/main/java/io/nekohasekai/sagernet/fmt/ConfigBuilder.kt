@@ -644,7 +644,7 @@ fun buildConfig(
             }
         }
 
-        fun addDnsServer(address: String, serverTag: String, detour: String? = null, resolver: DomainResolveOptions? = null) {
+        fun addDnsServer(address: String, serverTag: String, resolver: DomainResolveOptions? = null) {
             val parsed = parseDnsServerAddress(address)
             dns.servers.add(DNSServerOptions().apply {
                 type = parsed.type
@@ -652,16 +652,18 @@ fun buildConfig(
                 parsed.server?.let { server = it }
                 parsed.port?.let { server_port = it }
                 parsed.path?.let { path = it }
-                if (detour != null) this.detour = detour
                 if (resolver != null) domain_resolver = resolver
             })
         }
 
-        addDnsServer("local", "dns-local", detour = TAG_DIRECT)
+        // Dialing without a detour already means direct in the 1.14 DNS
+        // transports. Explicitly pointing detour at an empty direct outbound is
+        // rejected at runtime ("detour to an empty direct outbound makes no sense").
+        addDnsServer("local", "dns-local")
 
         val directDnsAddress = directDNS.firstOrNull()
             ?: throw Exception("No direct DNS, check your settings!")
-        addDnsServer(directDnsAddress, "dns-direct", detour = TAG_DIRECT, resolver = domainResolver("dns-local"))
+        addDnsServer(directDnsAddress, "dns-direct", resolver = domainResolver("dns-local"))
 
         if (!forTest) {
             val remoteDnsAddress = remoteDns.firstOrNull()

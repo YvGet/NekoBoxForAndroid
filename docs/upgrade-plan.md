@@ -34,6 +34,13 @@
 - 修复：`Fragment.needRestart()` 在显示 Snackbar 时捕获 `applicationContext`，点击回调不再引用 Fragment；`triggerFullRestart`、`SagerConnection.bindService` 和 `ProcessPhoenix` 均可使用应用上下文。
 - 验证：35 个单测通过，`lintOssDebug` 为 `No issues found.`，本地签名 `assembleOssRelease` 通过；版本 `1.7.1`（versionCode `52`，实际 `260`），继续沿用原签名证书。当前环境无 Android 设备/模拟器，未执行真机点击回归。
 
+## v1.7.2：修复 1.14 DNS detour 导致连接无法启动（2026-12-19）
+
+- 连接真机（Xiaomi 13 / fuxi，Android 16 / API 36，arm64-v8a）测试 v1.7.1 时，点击连接后提示：`失败:: start dns-transport: start dns/https[dns-direct]: detour to an empty direct outbound makes no sense`。`sing-box check` 不触发该运行时检查，1.14 在 `common/dialer/detour.go` 创建 detour 时拒绝指向空 direct 出站的配置。
+- 根因：旧版 ConfigBuilder 给 `dns-local`、`dns-direct` 都设置了 `detour: direct`；1.14 的新 DNS transport 默认本身就走 direct dialer，显式指向一个空 direct 出站反而非法。修复为不为 DNS 服务器设置 detour，语义与旧版显式指向 direct 相同，仅需跟随 1.14 migration 文档。
+- 真机复测（v1.7.2 / versionCode 265）：设置日志级别 → 返回 → 点击 Snackbar「应用」后进程正常重启且无 `AndroidRuntime` FATAL；随后用现有 Hysteria2 节点点击连接，状态栏出现 VPN 标识，流量计数增长，应用内测速显示 `连接成功: HTTP 握手耗时 425ms`。测试后已停止 VPN，并恢复测试前的日志级别与分应用代理设置。
+- 本地：35 个单测通过，`lintOssDebug` = `No issues found.`，签名 `assembleOssRelease` 通过；无新增自动化测试（该错误只在 runtime dialer 初始化时触发，由真机连接测试覆盖）。
+
 ## 后续原则
 
 1. 核心、安全与解析/连接稳定性修复优先；不以界面工作挤占核心维护时间。
