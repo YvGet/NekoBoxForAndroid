@@ -96,9 +96,66 @@ class ConnectionTestRetryTest {
     }
 
     @Test
-    fun timeoutDetectionMatchesExistingMessages() {
-        assertTrue(ConnectionTestRetry.isTimeout("dial timeout"))
-        assertTrue(ConnectionTestRetry.isTimeout("context deadline exceeded"))
-        assertTrue(!ConnectionTestRetry.isTimeout("connection refused"))
+    fun retryableDetectionMatchesExistingMessages() {
+        assertTrue(ConnectionTestRetry.isRetryable("dial timeout"))
+        assertTrue(ConnectionTestRetry.isRetryable("context deadline exceeded"))
+        assertTrue(ConnectionTestRetry.isRetryable("Get \"http://cp.cloudflare.com/\": received a stateless reset"))
+        assertTrue(!ConnectionTestRetry.isRetryable("connection refused"))
+    }
+
+    @Test
+    fun statelessResetIsRetriedLikeATimeout() {
+        val (result, calls) = run(
+            listOf(
+                Result.failure(Exception("Get \"http://cp.cloudflare.com/\": received a stateless reset")),
+                Result.success(11),
+            )
+        )
+
+        assertEquals(11, result.getOrThrow())
+        assertEquals(listOf("attempt", "reset", "attempt"), calls)
+    }
+
+    @Test
+    fun staleBoxIsNotRetriedOrReset() {
+        val timedOut = timeout()
+        val scripted = ScriptedAttempts(listOf(Result.failure(timedOut)))
+        val result = runCatching {
+            ConnectionTestRetry.run(
+                attempt = scripted::attempt,
+                reset = scripted::reset,
+                describe = { it.message.orEmpty() },
+                log = {},
+                isCurrent = { false },
+            )
+        }
+
+        assertSame(timedOut, result.exceptionOrNull())
+        assertEquals(listOf("attempt"), scripted.calls)
+    }
+
+    @Test
+    fun boxChangeAfterResetStopsBeforeResettingAgain() {
+        val first = timeout()
+        val second = timeout()
+        val scripted = ScriptedAttempts(
+            listOf(Result.failure(first), Result.failure(second), Result.success(99))
+        )
+        var current = true
+        val result = runCatching {
+            ConnectionTestRetry.run(
+                attempt = scripted::attempt,
+                reset = {
+                    scripted.reset()
+                    current = false
+                },
+                describe = { it.message.orEmpty() },
+                log = {},
+                isCurrent = { current },
+            )
+        }
+
+        assertSame(second, result.exceptionOrNull())
+        assertEquals(listOf("attempt", "reset", "attempt"), scripted.calls)
     }
 }

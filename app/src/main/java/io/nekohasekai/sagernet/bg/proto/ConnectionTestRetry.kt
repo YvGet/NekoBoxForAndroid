@@ -10,14 +10,23 @@ package io.nekohasekai.sagernet.bg.proto
  * then a fresh connection succeeding about 1.5 s after the reset. So every
  * retry now starts with reset outbound connections: after the first timeout,
  * reset and try again, up to three fresh attempts in total (5 s each).
+ *
+ * A QUIC session can also die with `received a stateless reset` (the peer has
+ * forgotten the connection). That is retried the same way.
+ *
+ * The box captured before the test can be replaced while the test is running
+ * (the user switched nodes). A late timeout must then neither reset nor test
+ * the new box, so every retry first asks [isCurrent]; a stale box throws the
+ * retryable error and lets the caller discard the result.
  */
 internal object ConnectionTestRetry {
 
     const val MAX_ATTEMPTS = 3
 
-    fun isTimeout(message: String): Boolean {
+    fun isRetryable(message: String): Boolean {
         val lower = message.lowercase()
-        return lower.contains("timeout") || lower.contains("deadline")
+        return lower.contains("timeout") || lower.contains("deadline") ||
+            lower.contains("stateless reset")
     }
 
     fun run(
@@ -25,19 +34,18 @@ internal object ConnectionTestRetry {
         reset: () -> Unit,
         describe: (Exception) -> String,
         log: (String) -> Unit,
+        isCurrent: () -> Boolean = { true },
     ): Int {
+        var lastError: Exception
         try {
             return attempt()
         } catch (e: Exception) {
-            if (!isTimeout(describe(e))) throw e
+            if (!isRetryable(describe(e))) throw e
+            lastError = e
         }
-        var lastError: Exception? = null
         for (retry in 1 until MAX_ATTEMPTS) {
-            if (lastError == null) {
-                log("connection test timeout, reset outbound connections and retry ($retry/${MAX_ATTEMPTS - 1})")
-            } else {
-                log("connection test still failed (${describe(lastError)}), reset outbound connections and retry ($retry/${MAX_ATTEMPTS - 1})")
-            }
+            if (!isCurrent()) throw lastError
+            log("connection test failed (${describe(lastError)}), reset outbound connections and retry ($retry/${MAX_ATTEMPTS - 1})")
             reset()
             try {
                 return attempt()
@@ -45,6 +53,6 @@ internal object ConnectionTestRetry {
                 lastError = e
             }
         }
-        throw lastError ?: IllegalStateException("connection test retry did not run")
+        throw lastError
     }
 }

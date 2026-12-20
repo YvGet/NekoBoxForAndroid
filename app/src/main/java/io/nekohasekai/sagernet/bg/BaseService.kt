@@ -150,6 +150,7 @@ class BaseService {
                     reset = { Libcore.resetAllConnections(true) },
                     describe = { it.readableMessage },
                     log = { Logs.w(it) },
+                    isCurrent = { data?.proxy?.box === box },
                 )
             } catch (e: Exception) {
                 error(Protocols.genFriendlyMsg(e.readableMessage))
