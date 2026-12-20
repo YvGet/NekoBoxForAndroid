@@ -423,6 +423,23 @@ index 6bfd106..761e55d 100644
  	}
 +	return detour.Tag()
  }
+diff --git a/protocol/hysteria2/outbound.go b/protocol/hysteria2/outbound.go
+index 8376810..3179664 100644
+--- a/protocol/hysteria2/outbound.go
++++ b/protocol/hysteria2/outbound.go
+@@ -217,6 +217,12 @@ func (h *Outbound) InterfaceUpdated(ctx context.Context) {
+ 	h.client.CloseWithError(E.New("network changed"))
+ }
+ 
++// CancelPendingHandshake discards only an in-progress shared QUIC handshake.
++// It leaves established connections and the rest of the box untouched.
++func (h *Outbound) CancelPendingHandshake(err error) bool {
++	return h.client.CancelPending(err)
++}
++
+ func (h *Outbound) MultiplexEnabled() bool {
+ 	return true
+ }
 diff --git a/protocol/vless/outbound.go b/protocol/vless/outbound.go
 index b3cbaf0..dfd2516 100644
 --- a/protocol/vless/outbound.go

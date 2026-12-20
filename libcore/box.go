@@ -75,6 +75,38 @@ func ResetAllConnections(system bool) {
 	}
 }
 
+// CancelPendingHandshake discards only the in-progress shared handshake of the
+// selected outbound. Unlike ResetAllConnections it does not close established
+// connections or any other outbound. It returns true when a pending offer was
+// actually discarded.
+func CancelPendingHandshake(i *BoxInstance) bool {
+	if i == nil || i.Box == nil {
+		return false
+	}
+	manager := i.Outbound()
+	if manager == nil {
+		return false
+	}
+	outbound := manager.Default()
+	for depth := 0; outbound != nil && depth < 16; depth++ {
+		if resetter, ok := outbound.(interface{ CancelPendingHandshake(error) bool }); ok {
+			return resetter.CancelPendingHandshake(errors.New("connection test: restart pending handshake"))
+		}
+		selector, ok := outbound.(interface {
+			Selected(network string) adapter.Outbound
+		})
+		if !ok {
+			return false
+		}
+		selected := selector.Selected("tcp")
+		if selected == nil || selected == outbound {
+			return false
+		}
+		outbound = selected
+	}
+	return false
+}
+
 type BoxInstance struct {
 	access sync.Mutex
 

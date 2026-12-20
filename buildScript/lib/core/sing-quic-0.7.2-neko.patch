@@ -1,0 +1,50 @@
+diff --git a/hysteria2/client.go b/hysteria2/client.go
+index 18dac2b..344c0b4 100644
+--- a/hysteria2/client.go
++++ b/hysteria2/client.go
+@@ -672,6 +672,10 @@ func (c *Client) CloseWithError(err error) error {
+ 	c.conn = nil
+ 	pending := c.pending
+ 	if pending != nil {
++		// Detach the old offer immediately: a caller arriving after a reset
++		// must start a fresh handshake, not join an offer that is already
++		// discarded and about to return the reset error.
++		c.pending = nil
+ 		pending.discarded = true
+ 		pending.cause = err
+ 	}
+@@ -686,6 +690,34 @@ func (c *Client) CloseWithError(err error) error {
+ 	return nil
+ }
+ 
++// CancelPending discards the in-progress shared offer without closing an
++// already established connection. Callers waiting on the discarded offer
++// receive err; the next caller starts a fresh offer on a new socket.
++//
++// This is deliberately narrower than CloseWithError: it is for an explicit
++// retry/probe that must not wait behind a pre-existing pending handshake,
++// while existing streams and other connections must stay untouched.
++func (c *Client) CancelPending(err error) bool {
++	if err == nil {
++		err = context.Canceled
++	}
++	c.connAccess.Lock()
++	pending := c.pending
++	if pending == nil {
++		c.connAccess.Unlock()
++		return false
++	}
++	// Detach it under the same lock used by offer()/completeOffer(). The
++	// in-flight goroutine will observe pending.discarded when it returns and
++	// will close its late connection instead of installing it.
++	c.pending = nil
++	pending.discarded = true
++	pending.cause = err
++	c.connAccess.Unlock()
++	pending.cancel(err)
++	return true
++}
++
+ func (c *Client) SetKeepIdleConnections(keep bool) {
+ 	c.closeIdle.Store(!keep)
+ 	if !keep {

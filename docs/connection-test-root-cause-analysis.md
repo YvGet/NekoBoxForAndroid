@@ -3,6 +3,8 @@
 日期：2026-12-20  
 范围：NekoBox for Android v1.7.5–v1.7.9 的连接测试超时，以及产生这些补丁的排查方法。
 
+> 实施更新（2026-12-20 晚）：已按本报告的结论落地最小候选修复，见[第六节](#六已实施的候选修复2026-12-20-晚)。**尚未真机验证，版本号未改，未发布。**
+
 ## 结论先行
 
 **目前不能把连接测试标为“已修复”。** v1.7.5–v1.7.9 没有消除连接停顿，只改变了它在什么情况下抛异常、等多久才恢复、恢复时破坏多少其它连接。最新一份 v1.7.9 日志里，3 次测试的 Binder 总耗时分别是 **6437 ms、806 ms、11365 ms**。第 1、3 次都先发生了 5 秒超时，再靠全局 reset 后的新连接成功；“界面最终没有报超时”不等于问题消失。
@@ -56,7 +58,7 @@
 - v1.7.0 升级前的 `github.com/sagernet/sing-quic v0.5.2`：`Client.offer(ctx)` 持有 `connAccess` 锁并调用 `offerNew(ctx)`；握手认证使用调用方传入的 `ctx`（再包一层 15 秒超时）。发起握手的调用方 context 到期时，本次 offer 会随 RoundTrip 返回错误而结束，之后的调用方重新开始一次 offer。
 - v1.7.0 起 `libcore/go.mod` 使用 `sing-quic v0.7.2-...` 和 `quic-go v0.61.0-sing-box-mod.16`。`hysteria2/client.go` 的 `offer(ctx)` 现在会创建 `c.pending` 并以**客户端生命周期 context** `c.ctx` 运行 `completeOffer`；调用方的 `ctx` 只参与第 184–189、210–214 行的 `select`，到期就返回 `ctx.Err()`，**不会取消 pending 握手，也不会释放它**。等待者可以各自被 context 唤醒，但共享的 pending 只有 `CloseWithError()`（会置 discarded 并取消 pending）或握手自身结束才会结束。
 
-这不是只靠读代码得来的猜测。[hy2probe/probe_test.go](../libcore/internal/hy2probe/probe_test.go) 用本地一个永不回包的 UDP socket 构造了确定性实验（不需要真机、真实节点或凭据）：第一次调用用 250 ms context 超时、打开 1 个 UDP socket；第二次调用同样超时，但**没有打开新 socket**——它加入了第一次留下的 pending；只有在 `CloseWithError()` 之后第三次调用才新建第 2 个 socket。该测试在本版本上通过，正是为了把“旧缺陷行为”固定住；修复依赖后应把它改成新的预期。运行方式见 [README](../libcore/internal/hy2probe/README.md)。
+这不是只靠读代码得来的猜测。[hy2probe/probe_test.go](../libcore/internal/hy2probe/probe_test.go) 用本地一个永不回包的 UDP socket 构造了确定性实验（不需要真机、真实节点或凭据）：第一次调用用 250 ms context 超时、打开 1 个 UDP socket；第二次调用同样超时，但**没有打开新 socket**——它加入了第一次留下的 pending；在显式 `CloseWithError()` / `CancelPending()` 之后，下一次调用才立即新建第 2 个 socket（不再需要等后台异步清 pending）。第一个测试固定共享 pending 的事实，第二个测试固定修复后的“只取消 pending”契约。运行方式见 [README](../libcore/internal/hy2probe/README.md)。
 
 这不是说 sing-quic 的新语义本身一定是错的——避免某个前台请求超时就把后台仍在进行的共享 QUIC 握手拆掉，有其设计理由。问题在于本应用的连接测试和恢复逻辑仍按“调用方超时 = 本次握手结束”的旧语义设计：
 
@@ -184,7 +186,7 @@
 
 ### 4.4 实验确认后，修复应落在哪一层
 
-在 E1–E5 出结果前不下最终代码结论；但可以明确不能再做的是“在外层再加一次重试/reset”。若结果与当前证据一致，候选最小改动是：
+在 E1–E5 出结果前不下最终结论；但可以明确不能再做的是“在外层再加一次重试/reset”。若结果与当前证据一致，候选最小改动是：
 
 1. **Hysteria2 握手的归属**：在 sing-quic 的客户端里区分“共享后台握手”与“用户显式发起的连接测试”；超时后要么能被测试显式取消该 pending，要么测试不能加入一个已被前一个请求遗留的 pending。重连时只关闭/重建 Hysteria2 这个 outbound 的握手和连接，不调用全局 `trafficManager.CloseAllConnections()` / `Network().ResetNetwork()`。
 2. **连接测试本身**：把 DNS、代理握手、HTTP 首字节拆成可显示的阶段；使用一次清晰的总预算；不要用 3 秒内层 `ResponseHeaderTimeout` 偷偷截断 5 秒外层；两次 HTTP GET 不以“外层只有一次 5 秒”共享预算。失败显示真实卡在哪一步，不再用一个“超时”吞掉全部信息。
@@ -208,3 +210,35 @@
 - 5 秒外层、3 秒 `ResponseHeaderTimeout`、Hysteria2 15 秒握手超时互相打架；冷 DNS 实测 5.34 秒。超时值该由阶段耗时决定，而不是全局再加几秒。
 - 五个版本不收敛不是巧合：单条日志驱动、没有对照和复现、把“重试后成功”改定义成修复、把仅能证明调用顺序的单测当成网络验证。继续按同样方式发 v1.7.10 或第六个连接测试补丁，只会重演。
 - 下一步是暂停、加观测、做 E1–E5 的对照实验；先证明是哪一层卡住，再在握手归属/单 outbound reset/测试分阶段做最小修复。
+
+---
+
+## 六、已实施的候选修复（2026-12-20 晚）
+
+复核后已经落了一个**只改握手生命周期和自动恢复、不增加重试次数**的候选。没有改版本号，没有发布会，没有推送远端。
+
+### 6.1 改动
+
+- **sing-quic（本地可审计 patch）**：[sing-quic-0.7.2-neko.patch](../buildScript/lib/core/sing-quic-0.7.2-neko.patch) 在 `hysteria2.Client` 上新增 `CancelPending(err)`：在 `connAccess` 锁内把 `c.pending` 从 client 上摘除、标 discarded/cause，再取消它的 context；**不碰 `c.conn` 或已经建立的流**。下一次拨号立即创建新的 offer。同时 `CloseWithError` 也会同步摘除 pending，避免 reset 后立即重拨时又加入一个已经作废的 pending。
+- **sing-box patch**：Hysteria2 `Outbound` 增加 `CancelPendingHandshake(err)`，把上面这个能力暴露给 libcore。[sing-box-1.14.10-neko.patch](../buildScript/lib/core/sing-box-1.14.10-neko.patch) 已重新生成并验证能干净应用到 `v1.14.10` 基线。
+- **构建获取来源可复现**：[get_source_env.sh](../buildScript/lib/core/get_source_env.sh) 锁定 sing-quic commit `a512d100...`；[get_source.sh](../buildScript/lib/core/get_source.sh) 像 sing-box 一样检出并应用 patch；[libcore/go.mod](../libcore/go.mod) 用 `replace github.com/sagernet/sing-quic => ../../sing-quic`。不再修改 Go module cache。
+- **libcore**：[box.go](../libcore/box.go) 新增 `CancelPendingHandshake(box)`。它从 `box.Outbound().Default()` 开始，如果遇到 selector/URLTest 就沿 `Selected("tcp")` 下钻，只调用选中 Hysteria2 出站的 `CancelPendingHandshake`；**不读全局 `mainInstance`，不调用 `trafficManager.CloseAllConnections()`，也不调用 `Network().ResetNetwork()`**。非 Hysteria2 出站返回 false，无副作用。
+- **应用层**：[BaseService.kt](../app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt) 的 `urlTest()` 改为：先调用一次 `cancelPendingHandshake(box)`（只丢弃之前别人留下的 pending），再做且只做一次 `Libcore.urlTest(..., 5000)`。旧的 `ConnectionTestRetry` 和它的 3 次尝试/自动全局 reset 已删除。
+- **观测**：新增 [ConnectionTestOrchestrator.kt](../app/src/main/java/io/nekohasekai/sagernet/bg/proto/ConnectionTestOrchestrator.kt)；成功和失败都记录 `totalMs`（点击到返回）、`resultMs`（UrlTest 返回值）、`discardedPendingHandshake`。成功不再静默，也不再只有失败才有日志。
+
+### 6.2 已验证的内容
+
+- 确定性 Go probe（[probe_test.go](../libcore/internal/hy2probe/probe_test.go)）两项通过：
+  - `TestPendingOfferOutlivesCallerTimeout`：两次 250 ms 超时中第二次没有新建 socket（旧共享语义仍在，作为对照）；`CloseWithError` 后立即重试必须用新 socket（不再需要等它异步清 pending）。
+  - `TestCancelPendingStartsFreshOffer`：在未打补丁的 sing-quic 上不能通过；应用 patch 后，`CancelPending` 后下一次尝试立即创建第 2 个 UDP socket。这个用例验证的是“不调用 `CloseWithError`、不关闭已建立连接”的窄契约。
+- Android JVM 单测：`ConnectionTestOrchestratorTest` 3 项通过；全套共 **53 项（52 通过、1 个需 `SING_BOX_CLI` 的样本测试跳过，0 失败）**。新增测试断言：正好一次 discard → 一次 attempt；失败不重试、不 reset；耗时和 discarded 状态进入日志。
+- `:app:lintOssDebug`：`No issues found.`。
+- 本地重新构建 `libcore.aar`（四个 ABI）并确认生成的 `Libcore.cancelPendingHandshake(BoxInstance)` 存在；`:app:assembleOssDebug` 成功。
+- 两个 patch 均在对应的干净上游 commit 上通过 `git apply --check`。
+
+### 6.3 还没验证、因此还不能称“修好”
+
+- 当前 `adb devices` 为空，**没有真机结果**；E1–E5 没有做。首次握手为什么在手机上超过 5 秒（线路/服务端/ChromeParrot）仍未定位。
+- 这个候选修的是已验证的放大链：用户点测试时不再等别的请求留下的 pending，也不会再触发全实例 reset；它**不保证**首次拨号本身一定在 5 秒内成功。若新握手仍超时，界面会如实失败，不再靠第 3 次成功掩盖。
+- 没有改 `boxapi.CreateProxyHttpClient` 的内层 3 秒 `ResponseHeaderTimeout` 和 `speedtest.UrlTest` 的“5 秒包两次 GET”；这些仍需在观测与对照后单独处理，不混在这次候选里。
+- 版本仍为 v1.7.9，未制作正式 Release，也未恢复 v1.7.10。下一步仍是接真机，按 4.3 的 E1–E5 和 4.5 的门槛验证；通过前不把本候选写成“已修复”。

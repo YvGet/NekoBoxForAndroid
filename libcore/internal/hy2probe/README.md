@@ -1,24 +1,29 @@
 # Hysteria2 pending-offer probe
 
-This is a characterization test for the `sing-quic` version pinned by `libcore/go.mod`.
-It does not use a real server, the network or credentials: a bound UDP socket never
+These tests exercise the `sing-quic` version pinned by `libcore/go.mod` through the
+local `../../sing-quic` replacement. Run `buildScript/lib/core/get_source.sh` from
+the repository root first so the pinned patched sibling checkout exists. The tests
+do not use a real server, the network or credentials: a bound UDP socket never
 replies, so the Hysteria2 QUIC handshake stays pending.
 
 Run from `libcore`:
 
 ```sh
-go test ./internal/hy2probe -run TestPendingOfferOutlivesCallerTimeout -v
+go test ./internal/hy2probe -v
 ```
 
-The test currently **passes while the defect exists**. It records three facts:
+What the two tests mean:
 
-1. a 250 ms caller context times out and opens one UDP socket;
-2. a second 250 ms caller times out too, but opens **no new socket** — it joined the
-   pending offer left by the first caller;
-3. `Client.CloseWithError(...)` invalidates that pending offer, and the next caller
-   opens a second socket.
+- `TestPendingOfferOutlivesCallerTimeout` characterizes the shared-offer design.
+  A 250 ms caller context times out and opens one UDP socket; a second caller
+  also times out, but opens **no new socket** because it joined the first
+  caller's pending offer. `CloseWithError(...)` must detach that offer
+  synchronously so an immediate retry opens a second socket.
+- `TestCancelPendingStartsFreshOffer` is the contract used by the connection
+  test. After an explicit `CancelPending(...)`, the next caller must open a
+  new UDP socket immediately. On an unpatched `sing-quic v0.7.2` this test
+  cannot compile because the pending-only API does not exist. The local patch
+  is `buildScript/lib/core/sing-quic-0.7.2-neko.patch`.
 
-When the dependency is fixed so that a timed-out caller cannot leave a stuck pending
-offer behind, this test must be replaced with the new expected contract (the second
-caller opens a new socket or otherwise gets a fresh attempt). Do not treat its
-current green result as a pass for connection-test reliability.
+A green probe verifies the handshake-lifecycle contract only; it is not a
+substitute for the Android cold-start/real-traffic acceptance tests.

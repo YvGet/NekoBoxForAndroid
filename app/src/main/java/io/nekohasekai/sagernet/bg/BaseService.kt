@@ -13,7 +13,7 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.aidl.ISagerNetService
 import io.nekohasekai.sagernet.aidl.ISagerNetServiceCallback
-import io.nekohasekai.sagernet.bg.proto.ConnectionTestRetry
+import io.nekohasekai.sagernet.bg.proto.ConnectionTestOrchestrator
 import io.nekohasekai.sagernet.bg.proto.ProxyInstance
 import io.nekohasekai.sagernet.bg.proto.UrlTest
 import io.nekohasekai.sagernet.database.DataStore
@@ -143,15 +143,12 @@ class BaseService {
         override fun urlTest(): Int {
             val box = data?.proxy?.box ?: error("core not started")
             try {
-                return ConnectionTestRetry.run(
-                    attempt = {
-                        Libcore.urlTest(box, DataStore.connectionTestURL, UrlTest.TIMEOUT_MS)
-                    },
-                    reset = { Libcore.resetAllConnections(true) },
-                    describe = { it.readableMessage },
-                    log = { Logs.w(it) },
-                    isCurrent = { data?.proxy?.box === box },
-                )
+                return ConnectionTestOrchestrator(
+                    discardPendingHandshake = { Libcore.cancelPendingHandshake(box) },
+                    attempt = { Libcore.urlTest(box, DataStore.connectionTestURL, UrlTest.TIMEOUT_MS) },
+                    log = { Logs.d(it) },
+                    elapsedRealtime = { SystemClock.elapsedRealtime() },
+                ).run()
             } catch (e: Exception) {
                 error(Protocols.genFriendlyMsg(e.readableMessage))
             }
