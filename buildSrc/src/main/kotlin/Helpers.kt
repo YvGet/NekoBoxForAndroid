@@ -41,12 +41,12 @@ fun Project.requireLocalProperties(): Properties {
 
 fun Project.setupCommon() {
     android.apply {
-        buildToolsVersion = "35.0.1"
-        compileSdk = 35
+        buildToolsVersion = "36.0.0"
+        compileSdk = 36
         ndkVersion = "25.0.8775105"
         defaultConfig {
             minSdk = 23
-            targetSdk = 35
+            targetSdk = 36
         }
         buildTypes {
             getByName("release") {

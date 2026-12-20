@@ -63,6 +63,8 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 
 ### v1.7.10：工具链与发布维护（原计划 v1.7.5，因 v1.7.5–v1.7.9 五次补丁顺延）
 
+> **实施进展（2026-12-20 晚，第一批）：** `buildToolsVersion` 35.0.1→36.0.0、`compileSdk` 35→36、`targetSdk` 35→36，AGP 8.8.1→8.9.3，Gradle 8.10.2→8.11.1；Android 36 平台/build-tools 已装入本地工具链。AGP 8.9 的新 lint 查出 10 项（`UseRequiresApi` 5 项、`UseKtx` 5 项），已按建议修复（`@TargetApi`→`@RequiresApi`，`Uri.parse`→`toUri`，`Bitmap` KTX），未改变行为。验证：53 项单测（52 通过、1 跳过）、`:app:lintOssDebug` `No issues found.`、`:app:assembleOssDebug` 与 `:app:assembleOssRelease` 成功；release APK `compileSdkVersion=36`、`targetSdkVersion=36`。**尚未升版本号、未签名发布、未真机安装**；本批只覆盖 SDK/AGP/Gradle，Kotlin/KSP、NDK 16 KB、依赖批次、CI 供应链仍待做。
+
 1. **Android 平台适配**：当前 compileSdk / targetSdk 为 35（buildTools 35.0.1），平台已到 Android 16 / API 36。升级 compileSdk / targetSdk 36 以及配套的 AGP（现 8.8.1）、Kotlin（现 2.0.21）、Gradle（现 8.10.2），处理 Android 16 行为变更。先确定目标组合，不同时升核心。
 2. **16 KB 页兼容性**：已核对 v1.7.3 arm64 的 `libgojni.so`，ELF LOAD 段对齐为 `0x1000`（4 KB）；APK 的 `zipalign -P 16` 检查通过，问题在 ELF 段本身。Android 15+ 的 16 KB 页设备要求原生库按 16 KB 对齐。把 NDK（现 25.0.8775105）升到支持 16 KB 页的版本（r28+），确认 `gomobile-matsuri` 与该 NDK 的组合，重新构建四 ABI，使 LOAD 对齐为 `0x4000`；用 `llvm-readelf -l` 与 `zipalign -c -P 16` 复核，并在 16 KB 页设备或模拟器上安装验证。
 3. **依赖批次**：先处理仍是 alpha / rc 的 OkHttp `5.0.0-alpha.3`、material-about-library `3.2.0-rc01`，再按 AndroidX 与其它库分组升级。每批单独跑测试、lint 和基础连接验证，可回退；不顺手重构。
@@ -134,7 +136,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 16 KB 页设备或模拟器的测试条件需在 v1.7.10 前确认。
 - 1.15 正式版时间由上游决定，不设日历承诺。
 
-**当前基线（2026-12-20，v1.7.9）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 60 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.9 已发布（4 个 APK + `SHA256SUMS.txt`）。
+**当前基线（2026-12-20 晚，v1.7.10 第一批后、未发布）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 53 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，跳过）· lint 通过 · minSdk 23 / targetSdk 36 · AGP 8.9.3 / Kotlin 2.0.21 / Gradle 8.11.1 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.9 为最新已发布版本（4 个 APK + `SHA256SUMS.txt`）。
 
 ---
 
