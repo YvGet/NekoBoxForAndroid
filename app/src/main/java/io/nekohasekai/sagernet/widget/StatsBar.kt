@@ -30,6 +30,7 @@ class StatsBar @JvmOverloads constructor(
     private lateinit var behavior: YourBehavior
 
     var allowShow = true
+    private var stateGeneration = 0
 
     override fun getBehavior(): YourBehavior {
         if (!this::behavior.isInitialized) behavior = YourBehavior { allowShow }
@@ -86,6 +87,9 @@ class StatsBar @JvmOverloads constructor(
             delay(100L)
             activity.whenStarted { what() }
         }
+        if (state != BaseService.State.Connected) {
+            stateGeneration++
+        }
         if ((state == BaseService.State.Connected).also { hideOnScroll = it }) {
             postWhenStarted {
                 if (allowShow) performShow()
@@ -124,6 +128,7 @@ class StatsBar @JvmOverloads constructor(
 
     fun testConnection() {
         val activity = context as MainActivity
+        val generation = stateGeneration
         isEnabled = false
         setStatus(app.getText(R.string.connection_test_testing))
         runOnDefaultDispatcher {
@@ -131,6 +136,15 @@ class StatsBar @JvmOverloads constructor(
                 val elapsed = activity.urlTest()
                 onMainDispatcher {
                     isEnabled = true
+                    // A node switch / stop while the test was running owns the
+                    // status text now; this result belongs to the old box.
+                    if (generation != stateGeneration) {
+                        return@onMainDispatcher
+                    }
+                    if (!DataStore.serviceState.connected) {
+                        changeState(DataStore.serviceState)
+                        return@onMainDispatcher
+                    }
                     setStatus(
                         app.getString(
                             if (DataStore.connectionTestURL.startsWith("https://")) {
@@ -146,14 +160,20 @@ class StatsBar @JvmOverloads constructor(
                 Logs.w(e.toString())
                 onMainDispatcher {
                     isEnabled = true
+                    // Do not report "context canceled", "use of closed network
+                    // connection" etc. after the user already stopped or
+                    // switched the node. Those are interruptions, not failures.
+                    if (generation != stateGeneration) {
+                        return@onMainDispatcher
+                    }
+                    if (!DataStore.serviceState.connected) {
+                        changeState(DataStore.serviceState)
+                        return@onMainDispatcher
+                    }
                     // The test may fail because the box was closed while it was
                     // running ("dns router closed"). Restore the state that is
                     // actually current instead of always claiming "已连接".
-                    if (DataStore.serviceState.connected) {
-                        setStatus(app.getText(R.string.vpn_connected))
-                    } else {
-                        changeState(DataStore.serviceState)
-                    }
+                    setStatus(app.getText(R.string.vpn_connected))
 
                     activity.snackbar(
                         app.getString(
