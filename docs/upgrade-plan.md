@@ -129,7 +129,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 16 KB 页设备或模拟器的测试条件需在 v1.7.7 前确认。
 - 1.15 正式版时间由上游决定，不设日历承诺。
 
-**当前基线（2026-12-20，v1.7.6）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 50 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.6 已提交，待发布。
+**当前基线（2026-12-20，v1.7.6）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 50 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.6 已发布（4 个 APK + `SHA256SUMS.txt`）。
 
 ---
 
@@ -143,6 +143,8 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 相关提交：`fc845e1`（失败文案按实际 state）、`c469322`（忽略被状态切换打断的测试结果）、`本次发布提交`（network reset + timeout retry + version）。
 - 版本：`VERSION_NAME=1.7.6`、`PRE_VERSION_NAME=pre-1.7.6-20261220-1`、`VERSION_CODE=57`（实际 285）；sing-box 仍为 `1.14.10-neko-1`。
 - 本地验证：50 个 JUnit 测试通过（未设置 `SING_BOX_CLI` 时 49 通过、1 跳过）；`:app:lintOssDebug` 为 `No issues found.`；本地签名 `:app:assembleOssRelease` 通过，四 APK 均 1.7.6 / 285 / minSdk 23 / targetSdk 35，证书一致。
+- 发布（2026-12-20）：commit `5851ac7`；CI [50585539705](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/runs/50585539705) success；Release Build [50585990650](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/runs/50585990650)（tag=v1.7.6、play=y、publish 留空，head 5851ac7）success。Release id `489736806`，tag `v1.7.6` → `5851ac7`；附件 4 APK + 自动生成 `SHA256SUMS.txt`（369 字节，asset digest `sha256:ba3182597f72dc71912f328fdc900de9dec7a79b89f54d4b7433f0571f52f7e0`），正文 2922 字符，名称 `NekoBox for Android 1.7.6`。
+- 远端复核（下载到 `.toolchain/release-artifacts/v1.7.6/`）：四个 APK 均 versionName 1.7.6 / versionCode 285 / minSdk 23 / targetSdk 35，证书一致，SHA-256 与 API digest、SHA256SUMS.txt 一致：arm64 `3fc45d58c703725c505ef49fac323284c0b00e13b26f0165ba6055e509a431e6`；armeabi-v7a `c2c688942edf65bcc57faeba3ca198a4d7b830006e41ce3706970c3004c9b42f`；x86 `410799cad3987536347561581c8aeb055a605b1ab9a45c8ffb861e4b0b3289fb`；x86_64 `8c2cc7dda6b11ac6f25cfbc8bdb841fa72ae2a89318db73e4797430a50c654d9`。
 
 
 ### v1.7.5：连接测试超时误报与失败后状态栏残留（2026-12-20）
