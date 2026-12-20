@@ -146,9 +146,14 @@ class StatsBar @JvmOverloads constructor(
                 Logs.w(e.toString())
                 onMainDispatcher {
                     isEnabled = true
-                    // The test failed, but the VPN is still connected. Do not
-                    // leave the bar stuck on "测试中…" after showing the error.
-                    setStatus(app.getText(R.string.vpn_connected))
+                    // The test may fail because the box was closed while it was
+                    // running ("dns router closed"). Restore the state that is
+                    // actually current instead of always claiming "已连接".
+                    if (DataStore.serviceState.connected) {
+                        setStatus(app.getText(R.string.vpn_connected))
+                    } else {
+                        changeState(DataStore.serviceState)
+                    }
 
                     activity.snackbar(
                         app.getString(
