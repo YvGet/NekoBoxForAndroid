@@ -29,6 +29,12 @@ What the two tests mean:
   `probe-password`. It verifies on a real QUIC session that `CancelPending`
   returns false while a connection is established and that a second dial
   reuses that session (one UDP socket). It is skipped by default.
+- `TestTransientLossMatchesDeviceSymptom` is also opt-in with the same env.
+  A local UDP relay drops every client-to-server datagram during the first
+  5-second call. The call times out after the UDP socket is ready (the phone
+  log's shape). After `CancelPending` and restoring the path, an immediate
+  fresh call succeeds through a second socket. It demonstrated that transient
+  UDP loss alone is sufficient to produce the observed mobile-network stall.
 
 A green probe verifies the handshake-lifecycle contract only; it is not a
 substitute for the Android cold-start/real-traffic acceptance tests.

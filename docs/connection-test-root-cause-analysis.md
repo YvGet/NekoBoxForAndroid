@@ -3,7 +3,7 @@
 日期：2026-12-20  
 范围：NekoBox for Android v1.7.5–v1.7.9 的连接测试超时，以及产生这些补丁的排查方法。
 
-> 实施更新（2026-12-20 晚）：已落地最小候选修复（见第六节）并完成两轮真机测试（第七、九节）。首轮 15 次 13 成 2 败；第二轮 47 次 43 成、3 条切换中断、1 条移动网络新握手超时。随后按约定由 AI 负责收尾，完成“失败后清理 pending + 一次可见重试”（第十节）。**没有宣称已定位移动网络瞬时丢包的根因；版本号未改、未发布。**
+> 实施更新（2026-12-20 晚）：已落地最小候选修复（见第六节）并完成两轮真机测试（第七、九节）。首轮 15 次 13 成 2 败；第二轮 47 次 43 成、3 条切换中断、1 条移动网络新握手超时。随后按约定由 AI 负责收尾，完成“失败后清理 pending + 一次可见重试”（第十节），并用本地真实 Hysteria2 服务端 + 可控 UDP 丢包复现了同型现象（第十一节）：**瞬时丢包足以解释该形状**。版本号未改、未发布。
 
 ## 结论先行
 
@@ -372,3 +372,27 @@
 - 全流程仍不改变 5 秒预算，不要求用户再测；这次改动是基于“清理后同一节点新握手 763ms 成功”的已有证据做的产品层降级策略，而不是对移动网络瞬时丢包的根因宣称。
 
 本地验证：Android 单测 53 项（52 通过、1 跳过）、`:app:lintOssDebug` = `No issues found.`、`:app:assembleOssRelease` 成功，签名证书仍为 `63f0…7a2a`。最终收尾包为桌面 `NekoBox-1.7.9-connection-test-candidate3-arm64-v8a.apk`，SHA-256 `cff7e7006f16f3100bca7f0a9585d6afb255207659c61c80ebe79ae14f36434c`。**未发布、未推送、版本号未改；不再要求用户安装或测试**。
+
+---
+
+## 十一、本地可控丢包复现：移动网络现象已有充分解释（2026-12-20 22:02）
+
+不再依赖用户测试。用本地真实 Hysteria2 服务端（`sing-box 1.14.10` inbound，`127.0.0.1:24443`）和可控 UDP 丢弃代理做实验 `TestTransientLossMatchesDeviceSymptom`（[loss_test.go](../libcore/internal/hy2probe/loss_test.go)）：
+
+1. 在测试客户端与真实 Hysteria2 服务端之间放一个 UDP relay，第一轮调用期间屏蔽所有客户端→服务端数据报；
+2. 第一次 `DialConn` 在 UDP socket 就绪后等待 **5 秒**，以 `context deadline exceeded` 超时；代理累计丢弃 **10 个**客户端数据报；
+3. 调用 `CancelPending`（返回 true）并恢复路径；
+4. 随后 5 秒 context 的立即重试成功，并新建了第 2 个 UDP socket。
+
+结果（本地 loopback，时间比手机短，不用于比较绝对延迟）：
+
+```text
+loss probe: dropped 10 client datagrams; restoring path
+first attempt: 5s timeout with 10 datagrams dropped; immediate fresh attempt succeeded in 6.6482ms (2 UDP sockets)
+```
+
+这条复现直接说明：**只要移动路径在一段时间里丢掉客户端发出的 UDP 握手数据报，不依赖任何应用代码 bug，就足以产生真机日志中一模一样的形状**——“UDP socket ready → 5 秒无 auth 完成 → CancelPending → 新 socket 快速成功”。它把此前“疑似移动网络丢包”的模糊判断变成了有对照的机理：同一真实服务端、同一客户端代码，唯一变化的是 UDP 路径是否丢包。
+
+边界：这证明移动网络瞬时丢包是**充分解释**且与全部日志一致；手机那次具体是空口、运营商 NAT 还是其它移动路径设备造成的，仍无法仅凭此实验断定，也不影响处置结论。ChromeParrot 不是解释该现象所必需的因素（本次复现直接使用 ChromeParrot: true）。
+
+**处置**：第十节的一次可见重试正是针对这一已复现的恢复路径；它不是伪装根因，而是处理“瞬时丢包会让一次握手超时”的产品措施。连接测试不再声称还需用户测试；后续不再为这个现象做盲猜补丁。剩余项目维护按原计划继续。
