@@ -58,9 +58,10 @@ class ConnectionTestOrchestratorTest {
         }.exceptionOrNull()
 
         assertSame(timedOut, thrown)
-        assertEquals(listOf("discardPending", "attempt"), recorder.calls)
+        assertEquals(listOf("discardPending", "attempt", "discardPending"), recorder.calls)
         assertEquals(
-            "connection test failed after 1234ms, discardedPendingHandshake=true: ${timedOut.message}",
+            "connection test failed after 1234ms, discardedPendingHandshake=true, " +
+                "discardedPendingAfterFailure=true: ${timedOut.message}",
             recorder.logs.single(),
         )
     }

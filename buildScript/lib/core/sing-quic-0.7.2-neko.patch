@@ -1,8 +1,95 @@
 diff --git a/hysteria2/client.go b/hysteria2/client.go
-index 18dac2b..344c0b4 100644
+index 18dac2b..bd5db01 100644
 --- a/hysteria2/client.go
 +++ b/hysteria2/client.go
-@@ -672,6 +672,10 @@ func (c *Client) CloseWithError(err error) error {
+@@ -84,6 +84,12 @@ type Client struct {
+ 	pending    *clientOffer
+ }
+ 
++func (c *Client) logDebug(args ...any) {
++	if c.logger != nil {
++		c.logger.Debug(args...)
++	}
++}
++
+ func NewClient(options ClientOptions) (*Client, error) {
+ 	quicConfig := &quic.Config{
+ 		DisablePathMTUDiscovery:        !(runtime.GOOS == "windows" || runtime.GOOS == "linux" || runtime.GOOS == "android" || runtime.GOOS == "darwin"),
+@@ -180,6 +186,7 @@ func (c *Client) offer(ctx context.Context) (*clientQUICConnection, error) {
+ 	}
+ 	pending := c.pending
+ 	if pending != nil {
++		c.logDebug("hysteria2: join pending offer age=", time.Since(pending.createdAt))
+ 		c.connAccess.Unlock()
+ 		select {
+ 		case <-pending.done:
+@@ -199,9 +206,11 @@ func (c *Client) offer(ctx context.Context) (*clientQUICConnection, error) {
+ 	}
+ 	offerCtx, cancel := context.WithCancelCause(offerCtx)
+ 	pending = &clientOffer{
+-		done:   make(chan struct{}),
+-		cancel: cancel,
++		done:      make(chan struct{}),
++		cancel:    cancel,
++		createdAt: time.Now(),
+ 	}
++	c.logDebug("hysteria2: start new offer")
+ 	c.pending = pending
+ 	c.connAccess.Unlock()
+ 
+@@ -230,6 +239,7 @@ func (c *Client) offerWithStream(ctx context.Context) (*clientQUICConnection, er
+ func (c *Client) completeOffer(pending *clientOffer, offerCtx context.Context) {
+ 	conn, err := c.offerNew(offerCtx)
+ 	pending.cancel(nil)
++	c.logDebug("hysteria2: offer finished after ", time.Since(pending.createdAt), " err=", err)
+ 
+ 	discardErr := err
+ 	shouldDiscard := false
+@@ -262,6 +272,7 @@ func (c *Client) offerNew(ctx context.Context) (*clientQUICConnection, error) {
+ 	if c.realmOptions != nil {
+ 		return c.offerNewRealm(ctx)
+ 	}
++	offerStarted := time.Now()
+ 	dialCtx := ctx
+ 	hopCtx := c.ctx
+ 	if hopCtx == nil {
+@@ -295,14 +306,17 @@ func (c *Client) offerNew(ctx context.Context) (*clientQUICConnection, error) {
+ 	if len(c.serverPorts) == 0 {
+ 		rawConn, err = dialFunc(c.serverAddr)
+ 		if err != nil {
++			c.logDebug("hysteria2: UDP socket failed after ", time.Since(offerStarted), " err=", err)
+ 			return nil, err
+ 		}
+ 	} else {
+ 		rawConn, err = hysteria.NewHopConn(dialFunc, c.serverAddr, c.serverPorts, c.hopInterval, c.hopIntervalMax)
+ 		if err != nil {
++			c.logDebug("hysteria2: UDP hop socket failed after ", time.Since(offerStarted), " err=", err)
+ 			return nil, err
+ 		}
+ 	}
++	c.logDebug("hysteria2: UDP socket ready after ", time.Since(offerStarted), " local=", rawConn.LocalAddr())
+ 	return c.authenticateAndWrap(ctx, rawConn, func(quicConnPtr **quic.Conn) (http.RoundTripper, error) {
+ 		return qtls.CreateTransport(rawConn, quicConnPtr, c.tlsConfig, c.quicConfig)
+ 	})
+@@ -571,14 +585,17 @@ func (c *Client) authenticateAndWrap(ctx context.Context, rawConn io.Closer, cre
+ 	}
+ 	authCtx, authCancel := context.WithTimeout(ctx, handshakeTimeout)
+ 	defer authCancel()
++	authStarted := time.Now()
+ 	response, err := http3Transport.RoundTrip(request.WithContext(authCtx))
+ 	if err != nil {
++		c.logDebug("hysteria2: auth round trip failed after ", time.Since(authStarted), " err=", err)
+ 		if quicConn != nil {
+ 			quicConn.CloseWithError(0, "")
+ 		}
+ 		rawConn.Close()
+ 		return nil, err
+ 	}
++	c.logDebug("hysteria2: auth round trip succeeded after ", time.Since(authStarted))
+ 	response.Body.Close()
+ 	if response.StatusCode != protocol.StatusAuthOK {
+ 		if quicConn != nil {
+@@ -672,6 +689,10 @@ func (c *Client) CloseWithError(err error) error {
  	c.conn = nil
  	pending := c.pending
  	if pending != nil {
@@ -13,7 +100,7 @@ index 18dac2b..344c0b4 100644
  		pending.discarded = true
  		pending.cause = err
  	}
-@@ -686,6 +690,34 @@ func (c *Client) CloseWithError(err error) error {
+@@ -686,6 +707,35 @@ func (c *Client) CloseWithError(err error) error {
  	return nil
  }
  
@@ -40,6 +127,7 @@ index 18dac2b..344c0b4 100644
 +	c.pending = nil
 +	pending.discarded = true
 +	pending.cause = err
++	c.logDebug("hysteria2: cancel pending offer age=", time.Since(pending.createdAt), " err=", err)
 +	c.connAccess.Unlock()
 +	pending.cancel(err)
 +	return true
@@ -48,3 +136,11 @@ index 18dac2b..344c0b4 100644
  func (c *Client) SetKeepIdleConnections(keep bool) {
  	c.closeIdle.Store(!keep)
  	if !keep {
+@@ -715,6 +765,7 @@ type clientOffer struct {
+ 	err       error
+ 	discarded bool
+ 	cause     error
++	createdAt time.Time
+ }
+ 
+ type clientQUICConnection struct {

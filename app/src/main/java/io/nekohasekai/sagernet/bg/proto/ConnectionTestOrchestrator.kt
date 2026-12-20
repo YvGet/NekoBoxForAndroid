@@ -11,6 +11,11 @@ package io.nekohasekai.sagernet.bg.proto
  * first discard a pre-existing pending handshake (established connections are
  * untouched), then make exactly one bounded attempt. There is no retry and no
  * box-wide reset on failure; failure is returned to the UI with its total time.
+ *
+ * If the attempt fails, discard a pending offer that is still hanging. The
+ * device log showed that such an offer otherwise keeps blocking normal traffic
+ * for another ten seconds until its own 15-second timeout. This cleanup is not
+ * a retry and the test still fails.
  */
 internal class ConnectionTestOrchestrator(
     private val discardPendingHandshake: () -> Boolean,
@@ -30,9 +35,11 @@ internal class ConnectionTestOrchestrator(
             )
             return latency
         } catch (e: Exception) {
+            val discardedPendingAfterFailure = discardPendingHandshake()
             log(
                 "connection test failed after ${elapsedRealtime() - startedAt}ms, " +
-                    "discardedPendingHandshake=$discardedPending: ${e.message}"
+                    "discardedPendingHandshake=$discardedPending, " +
+                    "discardedPendingAfterFailure=$discardedPendingAfterFailure: ${e.message}"
             )
             throw e
         }

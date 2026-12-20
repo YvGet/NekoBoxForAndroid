@@ -3,7 +3,7 @@
 日期：2026-12-20  
 范围：NekoBox for Android v1.7.5–v1.7.9 的连接测试超时，以及产生这些补丁的排查方法。
 
-> 实施更新（2026-12-20 晚）：已落地最小候选修复（见第六节）并完成首轮真机测试（见第七节）。首轮 15 次测试 13 成 2 败；**仍不能标为修复，版本号未改、未发布。**
+> 实施更新（2026-12-20 晚）：已落地最小候选修复（见第六节）并完成首轮真机测试（见第七节）。首轮 15 次测试 13 成 2 败；随后加入失败后清理与握手阶段日志，构建第二轮诊断候选（见第八节）。**仍不能标为修复，版本号未改、未发布。**
 
 ## 结论先行
 
@@ -273,3 +273,24 @@
 - **取消旧 pending 是有作用的**：旧版冷启动首次测试通常卡满 5 秒；现在有 pending 的 7 次中 5 次在约 1 秒内完成。它消除了“等别人留下的 pending”这一层放大。
 - **但它不是完整根因**：2 次在取消旧 pending 后，**新发起的握手自己**也没在 5 秒内完成，并继续挡住后续真实流量到 15 秒。不能再用“pending 共享”解释全部超时；也不应再调大 5 秒阈值来掩盖它。
 - 下一步必须定位“新的 Hysteria2 握手为何有时会卡住 15 秒”：候选侧尚未在 sing-quic 内打点，无法从这份日志区分 UDP 包没发出、QUIC Initial 没收到回包、TLS/认证没完成，还是服务端/线路本身。需要对这一个节点做 A/B（换网络、关闭 ChromeParrot）并给 `offerNew`/QUIC 增加阶段日志或抓包，而不是再改重试策略。
+
+---
+
+## 八、第二轮诊断候选（2026-12-20 21:27 本地时间）
+
+针对第七节暴露的两个事实——失败后新 pending 会继续挡住正常流量约 10 秒，以及日志没有阶段信息——做了只增诊断/清理、不改协议参数的改动：
+
+1. **失败后释放卡住的 pending，但不重试**：`ConnectionTestOrchestrator` 在 `attempt()` 失败后会再调用一次 `discardPendingHandshake()`，记录 `discardedPendingAfterFailure=true/false`，然后把原错误原样交给 UI。这样卡住的新握手不会继续拖住 GMS/其它连接到 15 秒；连接测试仍如实失败，不把第二次机会算成功。成功路径不会多调这一次。
+2. **pending 年龄与握手的阶段日志**（均走 sing-quic debug 日志，不影响正常功能）：
+   - `hysteria2: start new offer`
+   - `hysteria2: join pending offer age=...`
+   - `hysteria2: UDP socket ready after ... local=...` / `UDP socket failed ...`
+   - `hysteria2: auth round trip succeeded after ...` / `failed after ... err=...`
+   - `hysteria2: offer finished after ... err=...`
+   - `hysteria2: cancel pending offer age=... err=...`
+   其中 `offer finished` 会揭示那次卡住的 pending 是在 5 秒后就被取消、还是拖到 15 秒认证超时；`UDP socket ready` 与 `auth round trip` 的差值可区分卡在本地 socket 创建还是 QUIC+认证往返。
+3. **测试**：`ConnectionTestOrchestratorTest` 更新为断言失败路径是 `discard → attempt → discard`、成功后不再多 discard；53 项 Android 单测（52 过、1 跳过）、lint、Go probe 仍全过；重新构建 AAR 与签名候选 APK。
+
+第二轮候选 APK（arm64-v8a，同签名证书，版本仍 1.7.9 / 300）：桌面 `NekoBox-1.7.9-connection-test-candidate2-arm64-v8a.apk`，SHA-256 `6a20d603088d4483d648e07aa3787566c7741062e4cd8bac9e1a2ab546a9bd6c`。尚未有第二轮真机结果。
+
+下一轮只看三件事：失败日志是否出现 `discardedPendingAfterFailure=true`；失败后 GMS/其它流量是否不再等到 15 秒；`offer finished`/`UDP socket ready`/`auth round trip` 的时间差说明新握手到底卡在哪一段。仍然不能仅凭“更少报错”宣布修复。
