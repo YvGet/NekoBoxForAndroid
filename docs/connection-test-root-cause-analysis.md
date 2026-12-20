@@ -294,3 +294,68 @@
 第二轮候选 APK（arm64-v8a，同签名证书，版本仍 1.7.9 / 300）：桌面 `NekoBox-1.7.9-connection-test-candidate2-arm64-v8a.apk`，SHA-256 `6a20d603088d4483d648e07aa3787566c7741062e4cd8bac9e1a2ab546a9bd6c`。尚未有第二轮真机结果。
 
 下一轮只看三件事：失败日志是否出现 `discardedPendingAfterFailure=true`；失败后 GMS/其它流量是否不再等到 15 秒；`offer finished`/`UDP socket ready`/`auth round trip` 的时间差说明新握手到底卡在哪一段。仍然不能仅凭“更少报错”宣布修复。
+
+---
+
+## 九、第二轮真机结果：移动网络切换后的一次新握手卡住（2026-12-20 21:32 本地时间导出）
+
+证据：`NB4A 2501142774532390365.log`，Xiaomi 13 / Android 16。日志里已有 `hysteria2: start new offer`、`UDP socket ready`、`auth round trip`、`discardedPendingAfterFailure` 等新字段，确认安装的是第二轮诊断候选。用户反馈：Wi-Fi 下反复切换没出现，切到移动网络后来回切换几次出现一次，“过几秒再测又可以了”。
+
+### 9.1 先把“失败”分类
+
+全日志共 **47 次测试：43 成功，4 条失败**。其中 **3 条不是超时**：
+
+- 13:30:41、13:31:00、13:31:41 的 `use of closed network connection` 都在同一秒紧接着新的 `ProxyInstance` 配置（用户已在测试返回前切了节点，旧 box 被关闭）。这是切换中断，不应混入“连接测试超时”。
+- 真正由 5 秒预算到期的超时只有 **1 次**：13:31:50 UTC（本地 21:31:50）的 `connection test failed after 5002ms, discardedPendingHandshake=true, discardedPendingAfterFailure=true: ... context deadline exceeded`。
+
+按 WiFi/移动网络分段（由阶段日志的本地地址与 13:31:36 的 `Network changed: wlan0 -> rmnet_data2` 划分）：
+
+| 网络 | 测试数 | 成功 | 切换中断 | 真正超时 |
+| --- | ---: | ---: | ---: | ---: |
+| Wi-Fi，`192.168.1.6`（13:29:57–13:31:33） | 39 | 37 | 2 | 0 |
+| 移动网络，`10.42.230.116`（13:31:40–13:32:00） | 8 | 6 | 1 | 1 |
+
+移动网络这 8 次的成功耗时：2352 / 1091 / 615 / 619 / 1136 / 629 ms；Wi-Fi 成功中位 577 ms。**样本只有移动网络 8 次、真正超时 1 次，不能据此宣布“移动网必然有问题”，但和用户“Wi-Fi 没出现、移动网出现”的观察方向一致。**
+
+### 9.2 唯一一次超时的精确阶段
+
+实例 19 是 13:31:44 在移动网络下新建的 Hysteria2:443 box：
+
+1. `[0000]` GMS 先发起 `mtalk` 握手，`UDP socket ready after 414µs local=10.42.230.116:43965`。
+2. 测试到来，取消这个 pending（年龄 509 ms），旧 `auth round trip` 以 `context canceled` 结束；
+3. 测试发起的**新 offer**：`UDP socket ready after 1.187ms local=10.42.230.116:44821`；
+4. `[0001]` GMS 重试，`join pending offer age=666ms`；
+5. 5 秒内没有任何认证完成日志；`[0005]` 测试超时，随后 `cancel pending offer age=5.000337s`，`auth round trip failed after 5.000338s err=connection test: restart pending handshake`，`offer finished after 5.00319s`；
+6. 第二次清理（`discardedPendingAfterFailure=true`）没有让等待者拖到 15 秒。
+7. `[0010]`（同一 box、同一 H2:443 节点，未换节点）新发一次 offer：UDP socket 本地端口 41723，`auth round trip succeeded after 762.9ms`，`offer finished after 765.2ms`；结果 `totalMs=1136, discardedPendingHandshake=false`。
+
+由此可以排除/确认：
+
+- **不是本地 UDP socket 创建卡住**（新 socket 1.2 ms 就绪）；卡点在 `UDP socket ready` 之后的 `http3Transport.RoundTrip` 认证往返（QUIC 握手/TLS/认证）。
+- **不是全局 reset 或 pending 旧对象阻塞**：旧 pending 在 509 ms 已被摘除，新 pending 是独立 44821 socket；5 秒后 `discardedPendingAfterFailure` 也把它正常摘除。
+- **不是该节点永久不可用**：几秒后同一实例、同一节点新开 socket 在 763 ms 内认证成功，正是“过几秒再测又可以”。
+- 移动网络从 13:31:36 切换后已有多笔成功（含 2352 ms、1091 ms、615 ms、619 ms），所以也不是移动网完全不通。
+
+### 9.3 当前判断与下一步
+
+现在剩下的现象是：**移动网络下偶尔一次全新的 QUIC/TLS 握手在 5 秒内没有完成；这是网络路径/服务端/UDP 瞬时丢包层面的停顿，还是 ChromeParrot 等握手特征在移动网上的影响，现有日志仍分不清。**
+
+第二轮证明了两件有价值的事：
+
+- 第一轮的 pending 共享确实是放大链，取消后多数冷启动约 1 秒成功；
+- `discardedPendingAfterFailure` 生效，失败后不再把正常流量拖到 15 秒，所以用户能“过几秒再测又可以”。
+
+但不能把“重试后好了”算修复。下一步应在这个精确阶段继续：
+
+1. 在同一声称可复现的移动网络、同一 H2:443 节点下，做 **Wi-Fi / 移动网对照各 10–20 次冷启动**，不要中途切节点（避免把切换中断误当超时）；
+2. 增加 QUIC 层诊断：记录一个 offer 的出站 UDP 包/TLS 握手阶段（是否收到 Initial 回包、是否进入 handshake/confirmed、connection_closed 原因），可用 quic-go qlog/tracer 或系统抓包；当前 `auth round trip failed after5s` 只知等待超时，不知包到了哪里；
+3. 在移动网络上对同一节点做 ChromeParrot 开/关 A/B，以及另一移动网络或另一个 H2 节点对照；
+4. 如果确认是移动网络/线路的瞬时丢包，就不应该再改连接测试逻辑，而应让 UI 明确提示“线路握手超时，可稍后重试”，或建议在移动网使用 TCP 协议节点（本次移动网络下 VMess 1 次成功，但样本很少）。
+
+### 9.4 当前版本状态
+
+候选 2 仍为本地测试包（版本 1.7.9 / 300，未发布）。这份日志已经验证：
+
+- 首轮“取消旧 pending”和本轮“失败后清理”按设计工作；
+- 没有全局 reset、没有重复尝试；3 条切换中断和 1 条 5 秒超时被正确区分；
+- 真正超时只剩在移动网络下的一次新握手等待，仍需包级/网络级数据才能定位并决定是否需要改 ChromeParrot、握手参数或仅改文案。
