@@ -130,7 +130,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 16 KB 页设备或模拟器的测试条件需在 v1.7.8 前确认。
 - 1.15 正式版时间由上游决定，不设日历承诺。
 
-**当前基线（2026-12-20，v1.7.7）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 57 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.7 已提交，待发布。
+**当前基线（2026-12-20，v1.7.7）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 57 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.7 已发布（4 个 APK + `SHA256SUMS.txt`）。
 
 ---
 
@@ -144,6 +144,8 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 修复：超时恢复移入 `ConnectionTestRetry.run()`。第一次超时后**先不 reset**，立即重试一次，让重试复用进行中的 QUIC 握手；若仍失败，才 `Libcore.resetAllConnections(true)` 并做第三次尝试；仍失败才报错。非超时错误不重试，沿用 `Protocols.genFriendlyMsg`。新增 `ConnectionTestRetryTest` 7 项（成功、非超时失败、超时后不 reset 重试、第二次失败后 reset、最终异常透传、超时判定）。
 - 版本：`VERSION_NAME=1.7.7`、`PRE_VERSION_NAME=pre-1.7.7-20261220-1`、`VERSION_CODE=58`（实际 290）；sing-box 仍为 `1.14.10-neko-1`。
 - 本地验证：57 个 JUnit 测试（56 通过、1 个 `sing-box check` 样本测试跳过）；`:app:lintOssDebug` `No issues found.`；本地签名 `:app:assembleOssRelease` 通过，四 APK 均 1.7.7 / 290 / minSdk 23 / targetSdk 35，证书一致。
+- 发布（2026-12-20）：commit `336d128`；CI [50600585868](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/runs/50600585868) success（57 tests / 0 failures / 1 ignored，lint 无问题）；Release Build [50601108240](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/runs/50601108240)（tag=v1.7.7、play=y、publish 留空，head 336d128）success。Release id `489832519`，tag `v1.7.7` → `336d128`；附件 4 APK + 自动生成 `SHA256SUMS.txt`（369 字节，asset digest `sha256:59b63a092da1cbb03a8fad9ea598807dcc83dfa62e397f1225d8befffbefee25`），正文 2932 字符，名称 `NekoBox for Android 1.7.7`。
+- 远端复核（下载到 `.toolchain/release-artifacts/v1.7.7/`）：四个 APK 均 versionName 1.7.7 / versionCode 290 / minSdk 23 / targetSdk 35，证书一致，SHA-256 与 API digest、SHA256SUMS.txt 一致：arm64 `eb7ff0c4311242a13524229d7f09a55c430b34b4bde37aec64ecfd73bbdc2972`；armeabi-v7a `9e89e9d2f234d8a1ad16f28ded946f22973019b7cb1a426c9eca18c5192b415d`；x86 `99586fdafe49e9412dac8e963cad54260a6e909abee316ea66ca374b358d260f`；x86_64 `24b62f6a35fa51419532530944b673556359df6e31e722ad895b44c25943948d`。
 
 ### v1.7.6：连接测试超时恢复与状态同步（2026-12-20）
 
