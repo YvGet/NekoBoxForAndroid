@@ -131,7 +131,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 16 KB 页设备或模拟器的测试条件需在 v1.7.9 前确认。
 - 1.15 正式版时间由上游决定，不设日历承诺。
 
-**当前基线（2026-12-20，v1.7.8）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 57 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.8 已提交，待发布。
+**当前基线（2026-12-20，v1.7.8）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 57 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.8 已发布（4 个 APK + `SHA256SUMS.txt`）。
 
 ---
 
@@ -144,6 +144,8 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 变更：`ConnectionTestRetry.MAX_ATTEMPTS = 3`；第一次尝试失败若为超时则进入 `reset → attempt` 循环（最多再两次），每轮日志 `connection test timeout, reset outbound connections and retry (1/2)` 或 `connection test still failed (...), reset outbound connections and retry (2/2)`；首次非超时错误仍直接返回。`ConnectionTestRetryTest` 7 项改为断言「每次重试前 reset、最多三次 attempt」的调用序列（测试总数不变）。
 - 版本：`VERSION_NAME=1.7.8`、`PRE_VERSION_NAME=pre-1.7.8-20261220-1`、`VERSION_CODE=59`（实际 295）；sing-box 仍为 `1.14.10-neko-1`。
 - 本地验证：57 个 JUnit 测试（56 通过、1 个 `sing-box check` 样本测试跳过）；`:app:lintOssDebug` `No issues found.`；本地签名 `:app:assembleOssRelease` 通过，四 APK 均 1.7.8 / 295 / minSdk 23 / targetSdk 35，证书一致。
+- 发布（2026-12-20）：commit `d6234c1`；CI [50604364453](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/runs/50604364453) success；Release Build [50604815735](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/runs/50604815735)（tag=v1.7.8、play=y、publish 留空，head d6234c1）success。Release id `489857797`，tag `v1.7.8` → `d6234c1`；附件 4 APK + 自动生成 `SHA256SUMS.txt`（369 字节，asset digest `sha256:5c2d7ac866c07c60a57b554311e42ec13ff8b3e86bea8fe6a2f35d1239c70e9e`），正文 2889 字符，名称 `NekoBox for Android 1.7.8`。
+- 远端复核（下载到 `.toolchain/release-artifacts/v1.7.8/`）：四个 APK 均 versionName 1.7.8 / versionCode 295 / minSdk 23 / targetSdk 35，证书一致，SHA-256 与 API digest、SHA256SUMS.txt 一致：arm64 `c8c1985d9a16dcd401a9025d8ca6855a675d7e5f07663d43ea6a6d81c247f7d3`；armeabi-v7a `53d5b8e5329f78824fd06c623c4225b6459f3081b05ccf331593e2fb53295e5f`；x86 `355548dfac4aa2c9b267cb970fbdfa0b9652d6ac354798f638c679f2fc91fa6a`；x86_64 `83d11e720920cf57a939e8504635d0f7502a4e66f70b12cdb6bdf36f640edfe5`。
 
 ### v1.7.7：连接测试超时先复用进行中的握手（2026-12-20）
 
