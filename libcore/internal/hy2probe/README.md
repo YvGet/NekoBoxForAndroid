@@ -24,6 +24,11 @@ What the two tests mean:
   new UDP socket immediately. On an unpatched `sing-quic v0.7.2` this test
   cannot compile because the pending-only API does not exist. The local patch
   is `buildScript/lib/core/sing-quic-0.7.2-neko.patch`.
+- `TestLiveServerCancelPendingKeepsEstablishedConnection` is opt-in: set
+  `HY2_E2E_ADDR=127.0.0.1:24443` with a local Hysteria2 server using password
+  `probe-password`. It verifies on a real QUIC session that `CancelPending`
+  returns false while a connection is established and that a second dial
+  reuses that session (one UDP socket). It is skipped by default.
 
 A green probe verifies the handshake-lifecycle contract only; it is not a
 substitute for the Android cold-start/real-traffic acceptance tests.

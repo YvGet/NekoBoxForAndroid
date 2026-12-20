@@ -234,6 +234,7 @@
   - `TestPendingOfferOutlivesCallerTimeout`：两次 250 ms 超时中第二次没有新建 socket（旧共享语义仍在，作为对照）；`CloseWithError` 后立即重试必须用新 socket（不再需要等它异步清 pending）。
   - `TestCancelPendingStartsFreshOffer`：在未打补丁的 sing-quic 上不能通过；应用 patch 后，`CancelPending` 后下一次尝试立即创建第 2 个 UDP socket。这个用例验证的是“不调用 `CloseWithError`、不关闭已建立连接”的窄契约。
 - 确定性 URL-test probe（[urltest_probe_test.go](../libcore/internal/urltestprobe/urltest_probe_test.go)）三项通过：transport 的 TLS/响应头超时为 0（交给 request context）；单请求模式只发 1 次 GET；本地 server 故意延迟 3.2 秒才回头时，在 5 秒 caller timeout 内能成功（旧的硬编码 3 秒 ResponseHeaderTimeout 会在这里失败）。
+- 本地真实 Hysteria2 回路（不会提交测试私钥）：启动 `sing-box 1.14.10` 的 Hysteria2 inbound 监听 `127.0.0.1:24443`，通过真实 QUIC 握手建立连接；`CancelPending` 此时返回 false，下一次 `DialConn` 复用同一连接且仍只有 1 个 UDP socket。这验证了 pending-only 取消不会把已建立的会话一起关掉。该用例默认跳过，接口见 [hy2probe README](../libcore/internal/hy2probe/README.md)。
 - Android JVM 单测：`ConnectionTestOrchestratorTest` 3 项通过；全套共 **53 项（52 通过、1 个需 `SING_BOX_CLI` 的样本测试跳过，0 失败）**。新增测试断言：正好一次 discard → 一次 attempt；失败不重试、不 reset；耗时和 discarded 状态进入日志。
 - `:app:lintOssDebug`：`No issues found.`。
 - 本地重新构建 `libcore.aar`（四个 ABI）并确认生成的 `Libcore.cancelPendingHandshake(BoxInstance)`、`Libcore.urlTestOnce(BoxInstance, String, int)` 存在；`:app:assembleOssDebug` 和 `:app:assembleOssRelease` 成功。
