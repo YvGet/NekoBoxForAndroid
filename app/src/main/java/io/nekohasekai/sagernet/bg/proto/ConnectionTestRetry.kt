@@ -3,18 +3,17 @@ package io.nekohasekai.sagernet.bg.proto
 /**
  * Recovery sequence used by the in-app connection test.
  *
- * A timeout of the HTTP request context does not mean that the outbound dial
- * has failed: the hysteria2 (QUIC) client keeps its shared handshake alive
- * after the caller's context expires (the client's own handshake timeout is
- * longer), so a retry can join that in-flight dial. Resetting first cancels
- * the handshake and starts it over. Therefore:
- *
- * 1. try once;
- * 2. on a timeout, retry without resetting so the retry can reuse the
- *    in-flight dial;
- * 3. only if that also fails, reset the outbound connections and try again.
+ * A timeout of the HTTP request context does not cancel the hysteria2 (QUIC)
+ * handshake: the client keeps its shared pending dial alive until its own
+ * handshake timeout. Waiting on that dial did not help in the field: the
+ * v1.7.7 log shows both the initial attempt and the no-reset retry timing out,
+ * then a fresh connection succeeding about 1.5 s after the reset. So every
+ * retry now starts with reset outbound connections: after the first timeout,
+ * reset and try again, up to three fresh attempts in total (5 s each).
  */
 internal object ConnectionTestRetry {
+
+    const val MAX_ATTEMPTS = 3
 
     fun isTimeout(message: String): Boolean {
         val lower = message.lowercase()
@@ -32,13 +31,20 @@ internal object ConnectionTestRetry {
         } catch (e: Exception) {
             if (!isTimeout(describe(e))) throw e
         }
-        log("connection test timeout, retry without reset to reuse the in-flight dial")
-        try {
-            return attempt()
-        } catch (e: Exception) {
-            log("connection test still failed (${describe(e)}), reset outbound connections and retry")
+        var lastError: Exception? = null
+        for (retry in 1 until MAX_ATTEMPTS) {
+            if (lastError == null) {
+                log("connection test timeout, reset outbound connections and retry ($retry/${MAX_ATTEMPTS - 1})")
+            } else {
+                log("connection test still failed (${describe(lastError)}), reset outbound connections and retry ($retry/${MAX_ATTEMPTS - 1})")
+            }
+            reset()
+            try {
+                return attempt()
+            } catch (e: Exception) {
+                lastError = e
+            }
         }
-        reset()
-        return attempt()
+        throw lastError ?: IllegalStateException("connection test retry did not run")
     }
 }

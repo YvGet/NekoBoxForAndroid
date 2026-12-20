@@ -56,43 +56,43 @@ class ConnectionTestRetryTest {
     }
 
     @Test
-    fun timeoutRetriesWithoutResettingFirst() {
+    fun timeoutResetsBeforeTheFirstRetry() {
         val (result, calls) = run(listOf(Result.failure(timeout()), Result.success(17)))
 
         assertEquals(17, result.getOrThrow())
-        assertEquals(listOf("attempt", "attempt"), calls)
+        assertEquals(listOf("attempt", "reset", "attempt"), calls)
     }
 
     @Test
-    fun repeatedTimeoutResetsAndTriesOnceMore() {
+    fun secondTimeoutResetsAgainBeforeTheThirdAttempt() {
         val (result, calls) = run(
             listOf(Result.failure(timeout()), Result.failure(timeout()), Result.success(21))
         )
 
         assertEquals(21, result.getOrThrow())
-        assertEquals(listOf("attempt", "attempt", "reset", "attempt"), calls)
+        assertEquals(listOf("attempt", "reset", "attempt", "reset", "attempt"), calls)
     }
 
     @Test
-    fun finalTimeoutIsPropagatedAfterTheLastAttempt() {
+    fun finalTimeoutIsPropagatedAfterThreeAttempts() {
         val finalTimeout = timeout()
         val (result, calls) = run(
             listOf(Result.failure(timeout()), Result.failure(timeout()), Result.failure(finalTimeout))
         )
 
         assertSame(finalTimeout, result.exceptionOrNull())
-        assertEquals(listOf("attempt", "attempt", "reset", "attempt"), calls)
+        assertEquals(listOf("attempt", "reset", "attempt", "reset", "attempt"), calls)
     }
 
     @Test
-    fun secondAttemptFailureStillResetsBeforeTheLastAttempt() {
+    fun nonTimeoutFailureAfterResetStillGetsTheLastAttempt() {
         val refused = Exception("connection refused")
         val (result, calls) = run(
             listOf(Result.failure(timeout()), Result.failure(refused), Result.success(3))
         )
 
         assertEquals(3, result.getOrThrow())
-        assertEquals(listOf("attempt", "attempt", "reset", "attempt"), calls)
+        assertEquals(listOf("attempt", "reset", "attempt", "reset", "attempt"), calls)
     }
 
     @Test
