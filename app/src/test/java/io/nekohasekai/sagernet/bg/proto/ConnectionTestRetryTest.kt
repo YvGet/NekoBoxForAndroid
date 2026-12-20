@@ -1,0 +1,104 @@
+package io.nekohasekai.sagernet.bg.proto
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ConnectionTestRetryTest {
+
+    private class ScriptedAttempts(private val outcomes: List<Result<Int>>) {
+        val calls = mutableListOf<String>()
+        private var index = 0
+
+        fun attempt(): Int {
+            calls += "attempt"
+            return outcomes[index++].getOrThrow()
+        }
+
+        fun reset() {
+            calls += "reset"
+        }
+    }
+
+    private fun timeout() =
+        Exception("Get \"http://cp.cloudflare.com/\": context deadline exceeded")
+
+    private fun run(outcomes: List<Result<Int>>): Pair<Result<Int>, List<String>> {
+        val scripted = ScriptedAttempts(outcomes)
+        val logs = mutableListOf<String>()
+        val result = runCatching {
+            ConnectionTestRetry.run(
+                attempt = scripted::attempt,
+                reset = scripted::reset,
+                describe = { it.message.orEmpty() },
+                log = { logs += it },
+            )
+        }
+        return result to scripted.calls
+    }
+
+    @Test
+    fun successOnTheFirstAttemptDoesNotRetryOrReset() {
+        val (result, calls) = run(listOf(Result.success(42)))
+
+        assertEquals(42, result.getOrThrow())
+        assertEquals(listOf("attempt"), calls)
+    }
+
+    @Test
+    fun nonTimeoutFailureIsReportedWithoutRetry() {
+        val refused = Exception("connection refused")
+        val (result, calls) = run(listOf(Result.failure(refused)))
+
+        assertSame(refused, result.exceptionOrNull())
+        assertEquals(listOf("attempt"), calls)
+    }
+
+    @Test
+    fun timeoutRetriesWithoutResettingFirst() {
+        val (result, calls) = run(listOf(Result.failure(timeout()), Result.success(17)))
+
+        assertEquals(17, result.getOrThrow())
+        assertEquals(listOf("attempt", "attempt"), calls)
+    }
+
+    @Test
+    fun repeatedTimeoutResetsAndTriesOnceMore() {
+        val (result, calls) = run(
+            listOf(Result.failure(timeout()), Result.failure(timeout()), Result.success(21))
+        )
+
+        assertEquals(21, result.getOrThrow())
+        assertEquals(listOf("attempt", "attempt", "reset", "attempt"), calls)
+    }
+
+    @Test
+    fun finalTimeoutIsPropagatedAfterTheLastAttempt() {
+        val finalTimeout = timeout()
+        val (result, calls) = run(
+            listOf(Result.failure(timeout()), Result.failure(timeout()), Result.failure(finalTimeout))
+        )
+
+        assertSame(finalTimeout, result.exceptionOrNull())
+        assertEquals(listOf("attempt", "attempt", "reset", "attempt"), calls)
+    }
+
+    @Test
+    fun secondAttemptFailureStillResetsBeforeTheLastAttempt() {
+        val refused = Exception("connection refused")
+        val (result, calls) = run(
+            listOf(Result.failure(timeout()), Result.failure(refused), Result.success(3))
+        )
+
+        assertEquals(3, result.getOrThrow())
+        assertEquals(listOf("attempt", "attempt", "reset", "attempt"), calls)
+    }
+
+    @Test
+    fun timeoutDetectionMatchesExistingMessages() {
+        assertTrue(ConnectionTestRetry.isTimeout("dial timeout"))
+        assertTrue(ConnectionTestRetry.isTimeout("context deadline exceeded"))
+        assertTrue(!ConnectionTestRetry.isTimeout("connection refused"))
+    }
+}

@@ -7,8 +7,9 @@ class UrlTest {
 
     companion object {
         // Also used by the in-app connection test (BaseService.urlTest). Keep the
-        // two paths on the same budget so a slow handshake does not turn into a
-        // false "超时" on the status bar before the node list would time out.
+        // two paths on the same per-attempt budget so a slow handshake does not
+        // turn into a false "超时" on the status bar before the node list would
+        // time out.
         const val TIMEOUT_MS = 5000
     }
 

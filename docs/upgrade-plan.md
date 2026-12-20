@@ -2,7 +2,7 @@
 
 ## 后续维护升级计划（2026-12-19 制定）
 
-> 执行进展（2026-12-20）：v1.7.4 回归加固已发布并完成首轮真机回归；随后按用户日志修复连接测试超时误报并发布 v1.7.5（期间 GitHub 曾自动停用本 fork 的 Actions，维护者重新启用后恢复）。随后又根据多份真机日志修复连接测试的状态同步与超时恢复，发布 v1.7.6；原定的工具链与发布维护顺延为 v1.7.7。
+> 执行进展（2026-12-20）：v1.7.4 回归加固已发布并完成首轮真机回归；随后按用户日志修复连接测试超时误报并发布 v1.7.5（期间 GitHub 曾自动停用本 fork 的 Actions，维护者重新启用后恢复）。随后又根据多份真机日志修复连接测试的状态同步与超时恢复，发布 v1.7.6；v1.7.6 安装后连接测试仍会超时，再发布 v1.7.7 调整超时重试顺序；原定的工具链与发布维护顺延为 v1.7.8。
 
 ### 方向
 
@@ -15,7 +15,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 1. **P0 · 连接正确性、安全与发布完整性**：连不上、崩溃、隐私或签名风险随时处理，可跳过常规节奏单独发补丁版。
 2. **P1 · 1.14 回归加固（v1.7.4，已完成）**：配置生成回归测试、运行时冒烟、真机回归清单、发布校验自动化。
 3. **P1 · 跟随 1.14.x 稳定补丁**：有实质修复就按核心升级门槛发 PATCH 版。
-4. **P2 · 工具链与依赖维护（v1.7.7，下一版）**：compileSdk / targetSdk 36、AGP / Kotlin / Gradle 配套、NDK 与 16 KB 页、过期依赖、CI 供应链。
+4. **P2 · 工具链与依赖维护（v1.7.8，下一版）**：compileSdk / targetSdk 36、AGP / Kotlin / Gradle 配套、NDK 与 16 KB 页、过期依赖、CI 供应链。
 5. **P2 · sing-box 1.15 升级（v1.8.0）**：只接受正式版，满足进入条件才启动。
 6. **P3 · 界面功能**：继续冻结（设置搜索、工具页合并、历史资源清理、无障碍走查等）；最早等 1.15 稳定并完成验证后再按反馈重排。
 
@@ -28,11 +28,12 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 | v1.7.4 | 回归加固 | 立即开始，下一版 | 配置回归样本、运行时冒烟、真机清单、发布完整性自动化 | 新增验证全过；签名构建通过；真机清单有结果或明确标注未验证 |
 | v1.7.5 | 连接测试超时误报修复 | 2026-12-20 用户日志反馈，立即 | 连接测试 3s→5s 与节点延迟测试统一；失败后状态栏恢复「已连接」 | 单测 / lint / 签名构建；日志根因与修复记录 |
 | v1.7.6 | 连接测试超时恢复与状态同步 | 2026-12-20 真机日志反馈，立即 | 超时后重置并重试一次；同接口换网也重置出站；丢弃被切换打断的旧结果；状态文案按实际 state | 单测 / lint / 签名构建；日志根因与修复记录 |
-| v1.7.7 | 工具链与发布维护 | v1.7.6 后，且 1.14.x 无未结 P0/P1 | SDK 36、AGP / Kotlin、NDK 16 KB 页、依赖批次、CI 供应链 | 四 ABI 可安装、可启动、关键连接回归通过 |
+| v1.7.7 | 连接测试超时重试顺序 | 2026-12-20 用户 1.7.6 日志反馈，立即 | 超时后先不重置重试一次（复用进行中的 QUIC 握手），仍失败才 reset 再试 | 单测 / lint / 签名构建；日志根因与修复记录 |
+| v1.7.8 | 工具链与发布维护 | v1.7.7 后，且 1.14.x 无未结 P0/P1 | SDK 36、AGP / Kotlin、NDK 16 KB 页、依赖批次、CI 供应链 | 四 ABI 可安装、可启动、关键连接回归通过 |
 | v1.7.x | 1.14.x 补丁跟进 | 上游发布值得跟进的 1.14.x 稳定补丁 | 重放 Neko patch、按需适配 | 同核心升级门槛 |
 | v1.8.0 | sing-box 1.15 升级 | 1.15.0 正式版 + 观察期 + 补丁可重放 | 同 v1.7.0 的升级流程 | 全套核心升级门槛通过 |
 
-**下一步：v1.7.7 工具链与发布维护；其余条目满足触发条件后才启动。**
+**下一步：v1.7.8 工具链与发布维护；其余条目满足触发条件后才启动。**
 
 ### v1.7.4：回归加固（已于 2026-12-20 发布）
 
@@ -56,7 +57,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 
 验收：`:app:testOssDebugUnitTest`、`:app:lintOssDebug`、签名 `assembleOssRelease` 通过；新增配置断言与 `sing-box check` 通过；四 ABI 版本信息正确；真机清单逐项有结果；Release 同时带 4 个 APK + `SHA256SUMS.txt`。
 
-### v1.7.7：工具链与发布维护（原计划 v1.7.5，因 v1.7.5、v1.7.6 两次补丁顺延）
+### v1.7.8：工具链与发布维护（原计划 v1.7.5，因 v1.7.5、v1.7.6、v1.7.7 三次补丁顺延）
 
 1. **Android 平台适配**：当前 compileSdk / targetSdk 为 35（buildTools 35.0.1），平台已到 Android 16 / API 36。升级 compileSdk / targetSdk 36 以及配套的 AGP（现 8.8.1）、Kotlin（现 2.0.21）、Gradle（现 8.10.2），处理 Android 16 行为变更。先确定目标组合，不同时升核心。
 2. **16 KB 页兼容性**：已核对 v1.7.3 arm64 的 `libgojni.so`，ELF LOAD 段对齐为 `0x1000`（4 KB）；APK 的 `zipalign -P 16` 检查通过，问题在 ELF 段本身。Android 15+ 的 16 KB 页设备要求原生库按 16 KB 对齐。把 NDK（现 25.0.8775105）升到支持 16 KB 页的版本（r28+），确认 `gomobile-matsuri` 与该 NDK 的组合，重新构建四 ABI，使 LOAD 对齐为 `0x4000`；用 `llvm-readelf -l` 与 `zipalign -c -P 16` 复核，并在 16 KB 页设备或模拟器上安装验证。
@@ -126,14 +127,23 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 ### 待确认 / 外部依赖
 
 - 真机回归需要可用的 Android 设备（当前环境没有）；短期无法提供时先完成自动化部分，需要真机结论的版本再正式发布。
-- 16 KB 页设备或模拟器的测试条件需在 v1.7.7 前确认。
+- 16 KB 页设备或模拟器的测试条件需在 v1.7.8 前确认。
 - 1.15 正式版时间由上游决定，不设日历承诺。
 
-**当前基线（2026-12-20，v1.7.6）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 50 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.6 已发布（4 个 APK + `SHA256SUMS.txt`）。
+**当前基线（2026-12-20，v1.7.7）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 57 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.7 已提交，待发布。
 
 ---
 
 ## 已完成的升级记录（倒序）
+
+### v1.7.7：连接测试超时先复用进行中的握手（2026-12-20）
+
+- 触发：用户反馈「又出现了」并提供 `NB4A 4654995309805463413.log`（NekoBox 1.7.6 / 285，Xiaomi 2211133C / fuxi，Android 16 / API 36，导出 07:53:16 UTC）。
+- 日志证据：8 次 BpBinder `ISagerNetService code=5`（urlTest）中前 7 次成功（13:38:52 2236ms、13:38:57 807ms、13:39:01 1851ms、13:43:02 1433ms、15:52:45 836ms、15:52:49 939ms、15:52:55 2293ms），唯一一次超时是 15:53:09 的 10015ms。15:52:34 亮屏（DisplayState 1→2）触发了一次 `wakeResetConnections` 的 reset；随后用户依次切 C → A → B → C 并测速，切回 C（hysteria2 192.3.100.44:443，SNI yv3.dpdns.org）后 15:52:58.949 的测试超时：07:53:04 出现 `connection test timeout, reset outbound connections and retry`（v1.7.6 的新逻辑确实触发）→ `Reset system connections done` → 新连接 `outbound connection to cp.cloudflare.com:80`（[0007]）→ 07:53:09 再次 `StatsBar ... 超时`。即 reset 后的第二次尝试是一条新连接，仍 5 秒没有响应。
+- 代码检查：sing-quic 的 hysteria2 `Client.offer()` 的共享握手上下文归 client 生命周期所有；`speedtest.UrlTest` 的 5 秒 context 到期只停止等待，并不取消进行中的 QUIC 握手（sing-box 的 TLS 默认握手超时是 `C.TCPTimeout` 15 秒）。v1.7.6 的 `Libcore.resetAllConnections(true)` 会走 `NetworkManager.ResetNetwork` → hysteria2 `Outbound.InterfaceUpdated` → `Client.CloseWithError("network changed")`，把启动时（[0000] 的 `outbound connection to mtalk.google.com:5228` 已开始同一个 client 的 offer）还在进行的握手取消，再从头开始一个新的 5 秒尝试。日志时序吻合：[0002] 的测试加入了这次 offer，5 秒后被 reset 打断。
+- 修复：超时恢复移入 `ConnectionTestRetry.run()`。第一次超时后**先不 reset**，立即重试一次，让重试复用进行中的 QUIC 握手；若仍失败，才 `Libcore.resetAllConnections(true)` 并做第三次尝试；仍失败才报错。非超时错误不重试，沿用 `Protocols.genFriendlyMsg`。新增 `ConnectionTestRetryTest` 7 项（成功、非超时失败、超时后不 reset 重试、第二次失败后 reset、最终异常透传、超时判定）。
+- 版本：`VERSION_NAME=1.7.7`、`PRE_VERSION_NAME=pre-1.7.7-20261220-1`、`VERSION_CODE=58`（实际 290）；sing-box 仍为 `1.14.10-neko-1`。
+- 本地验证：57 个 JUnit 测试（56 通过、1 个 `sing-box check` 样本测试跳过）；`:app:lintOssDebug` `No issues found.`；本地签名 `:app:assembleOssRelease` 通过，四 APK 均 1.7.7 / 290 / minSdk 23 / targetSdk 35，证书一致。
 
 ### v1.7.6：连接测试超时恢复与状态同步（2026-12-20）
 

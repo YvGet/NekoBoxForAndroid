@@ -13,6 +13,7 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.aidl.ISagerNetService
 import io.nekohasekai.sagernet.aidl.ISagerNetServiceCallback
+import io.nekohasekai.sagernet.bg.proto.ConnectionTestRetry
 import io.nekohasekai.sagernet.bg.proto.ProxyInstance
 import io.nekohasekai.sagernet.bg.proto.UrlTest
 import io.nekohasekai.sagernet.database.DataStore
@@ -140,34 +141,18 @@ class BaseService {
         }
 
         override fun urlTest(): Int {
-            if (data?.proxy?.box == null) {
-                error("core not started")
-            }
+            val box = data?.proxy?.box ?: error("core not started")
             try {
-                return Libcore.urlTest(
-                    data!!.proxy!!.box, DataStore.connectionTestURL, UrlTest.TIMEOUT_MS
+                return ConnectionTestRetry.run(
+                    attempt = {
+                        Libcore.urlTest(box, DataStore.connectionTestURL, UrlTest.TIMEOUT_MS)
+                    },
+                    reset = { Libcore.resetAllConnections(true) },
+                    describe = { it.readableMessage },
+                    log = { Logs.w(it) },
                 )
             } catch (e: Exception) {
-                val message = e.readableMessage
-                val lower = message.lowercase()
-                if (!lower.contains("timeout") && !lower.contains("deadline")) {
-                    error(Protocols.genFriendlyMsg(message))
-                }
-                // A long-lived QUIC/TCP connection can be left behind by a
-                // Wi-Fi / mobile transition or by the device sleeping. The
-                // socket may still look alive, so the first probe just waits
-                // for the whole timeout. Reset the outbounds (the same action
-                // as "reset connections") and give the new connection one
-                // more chance instead of reporting a false "timeout".
-                Logs.w("connection test timeout, reset outbound connections and retry")
-                Libcore.resetAllConnections(true)
-                try {
-                    return Libcore.urlTest(
-                        data!!.proxy!!.box, DataStore.connectionTestURL, UrlTest.TIMEOUT_MS
-                    )
-                } catch (e: Exception) {
-                    error(Protocols.genFriendlyMsg(e.readableMessage))
-                }
+                error(Protocols.genFriendlyMsg(e.readableMessage))
             }
         }
 
