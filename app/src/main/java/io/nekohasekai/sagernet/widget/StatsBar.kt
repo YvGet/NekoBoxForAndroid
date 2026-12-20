@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.widget
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.SystemClock
 import android.text.format.Formatter
 import android.util.AttributeSet
 import android.view.View
@@ -132,6 +133,7 @@ class StatsBar @JvmOverloads constructor(
         isEnabled = false
         setStatus(app.getText(R.string.connection_test_testing))
         runOnDefaultDispatcher {
+            val startedAt = SystemClock.elapsedRealtime()
             try {
                 val elapsed = activity.urlTest()
                 onMainDispatcher {
@@ -158,31 +160,66 @@ class StatsBar @JvmOverloads constructor(
 
             } catch (e: Exception) {
                 Logs.w(e.toString())
-                onMainDispatcher {
-                    isEnabled = true
-                    // Do not report "context canceled", "use of closed network
-                    // connection" etc. after the user already stopped or
-                    // switched the node. Those are interruptions, not failures.
+                val shouldRetry = onMainDispatcher {
                     if (generation != stateGeneration) {
-                        return@onMainDispatcher
-                    }
-                    if (!DataStore.serviceState.connected) {
+                        isEnabled = true
+                        false
+                    } else if (!DataStore.serviceState.connected) {
+                        isEnabled = true
                         changeState(DataStore.serviceState)
-                        return@onMainDispatcher
+                        false
+                    } else if (e.message == app.getString(R.string.connection_test_timeout)) {
+                        setStatus(app.getString(R.string.connection_test_retrying))
+                        Logs.i("connection test timed out; retrying once")
+                        true
+                    } else {
+                        showConnectionTestFailure(activity, generation, e)
+                        false
                     }
-                    // The test may fail because the box was closed while it was
-                    // running ("dns router closed"). Restore the state that is
-                    // actually current instead of always claiming "已连接".
-                    setStatus(app.getText(R.string.vpn_connected))
-
-                    activity.snackbar(
-                        app.getString(
-                            R.string.connection_test_error, e.readableMessage
+                }
+                if (!shouldRetry) return@runOnDefaultDispatcher
+                try {
+                    activity.urlTest()
+                    val totalElapsed = SystemClock.elapsedRealtime() - startedAt
+                    onMainDispatcher {
+                        isEnabled = true
+                        if (generation != stateGeneration) return@onMainDispatcher
+                        if (!DataStore.serviceState.connected) {
+                            changeState(DataStore.serviceState)
+                            return@onMainDispatcher
+                        }
+                        setStatus(
+                            app.getString(
+                                R.string.connection_test_available_after_retry,
+                                totalElapsed
+                            )
                         )
-                    ).show()
+                    }
+                } catch (retryError: Exception) {
+                    Logs.w(retryError.toString())
+                    onMainDispatcher {
+                        showConnectionTestFailure(activity, generation, retryError)
+                    }
                 }
             }
         }
+    }
+
+    private fun showConnectionTestFailure(activity: MainActivity, generation: Int, e: Exception) {
+        isEnabled = true
+        // Do not report "context canceled", "use of closed network connection"
+        // etc. after the user stopped or switched the node.
+        if (generation != stateGeneration) return
+        if (!DataStore.serviceState.connected) {
+            changeState(DataStore.serviceState)
+            return
+        }
+        // The box may have been closed while the test was running ("dns router
+        // closed"). Restore the state that is actually current.
+        setStatus(app.getText(R.string.vpn_connected))
+        activity.snackbar(
+            app.getString(R.string.connection_test_error, e.readableMessage)
+        ).show()
     }
 
 }

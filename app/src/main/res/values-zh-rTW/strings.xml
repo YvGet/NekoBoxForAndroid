@@ -57,6 +57,8 @@
 \n直連： %3$s↑ %4$s↓</string>
     <string name="speed">%s/s</string>
     <string name="connection_test_testing">正在測試…</string>
+    <string name="connection_test_retrying">首次握手逾時，正在重試一次…</string>
+    <string name="connection_test_available_after_retry">重試後連線成功：總耗時 %dms</string>
     <string name="connection_test_available">成功：HTTPS 握手花費 %dms</string>
     <string name="connection_test_error">失敗：%s</string>
     <string name="connection_test_fail">網路不可用</string>
