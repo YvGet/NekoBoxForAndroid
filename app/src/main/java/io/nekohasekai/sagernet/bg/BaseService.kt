@@ -148,7 +148,26 @@ class BaseService {
                     data!!.proxy!!.box, DataStore.connectionTestURL, UrlTest.TIMEOUT_MS
                 )
             } catch (e: Exception) {
-                error(Protocols.genFriendlyMsg(e.readableMessage))
+                val message = e.readableMessage
+                val lower = message.lowercase()
+                if (!lower.contains("timeout") && !lower.contains("deadline")) {
+                    error(Protocols.genFriendlyMsg(message))
+                }
+                // A long-lived QUIC/TCP connection can be left behind by a
+                // Wi-Fi / mobile transition or by the device sleeping. The
+                // socket may still look alive, so the first probe just waits
+                // for the whole timeout. Reset the outbounds (the same action
+                // as "reset connections") and give the new connection one
+                // more chance instead of reporting a false "timeout".
+                Logs.w("connection test timeout, reset outbound connections and retry")
+                Libcore.resetAllConnections(true)
+                try {
+                    return Libcore.urlTest(
+                        data!!.proxy!!.box, DataStore.connectionTestURL, UrlTest.TIMEOUT_MS
+                    )
+                } catch (e: Exception) {
+                    error(Protocols.genFriendlyMsg(e.readableMessage))
+                }
             }
         }
 
@@ -273,20 +292,18 @@ class BaseService {
         var upstreamInterfaceName: String?
 
         suspend fun preInit() {
-            DefaultNetworkListener.start(this) {
-                SagerNet.connectivity.getLinkProperties(it)?.also { link ->
-                    SagerNet.underlyingNetwork = it
-                    DataStore.vpnService?.updateUnderlyingNetwork()
-                    //
-                    val oldName = upstreamInterfaceName
-                    if (oldName != link.interfaceName) {
-                        upstreamInterfaceName = link.interfaceName
-                    }
-                    if (oldName != null && upstreamInterfaceName != null && oldName != upstreamInterfaceName) {
-                        Logs.d("Network changed: $oldName -> $upstreamInterfaceName")
-                        if (DataStore.networkChangeResetConnections) {
-                            Libcore.resetAllConnections(true)
-                        }
+            DefaultNetworkListener.start(this) { network ->
+                val link = network?.let { SagerNet.connectivity.getLinkProperties(it) } ?: return@start
+                val oldNetwork = SagerNet.underlyingNetwork
+                SagerNet.underlyingNetwork = network
+                DataStore.vpnService?.updateUnderlyingNetwork()
+                //
+                val oldName = upstreamInterfaceName
+                upstreamInterfaceName = link.interfaceName
+                if (oldName != null && (oldName != link.interfaceName || oldNetwork != network)) {
+                    Logs.d("Network changed: $oldName -> ${link.interfaceName}")
+                    if (DataStore.networkChangeResetConnections) {
+                        Libcore.resetAllConnections(true)
                     }
                 }
             }

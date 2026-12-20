@@ -2,7 +2,7 @@
 
 ## 后续维护升级计划（2026-12-19 制定）
 
-> 执行进展（2026-12-20）：v1.7.4 回归加固已发布并完成首轮真机回归；随后按用户日志修复连接测试超时误报并发布 v1.7.5（期间 GitHub 曾自动停用本 fork 的 Actions，维护者重新启用后恢复）。原定的工具链与发布维护顺延为 v1.7.6。
+> 执行进展（2026-12-20）：v1.7.4 回归加固已发布并完成首轮真机回归；随后按用户日志修复连接测试超时误报并发布 v1.7.5（期间 GitHub 曾自动停用本 fork 的 Actions，维护者重新启用后恢复）。随后又根据多份真机日志修复连接测试的状态同步与超时恢复，发布 v1.7.6；原定的工具链与发布维护顺延为 v1.7.7。
 
 ### 方向
 
@@ -15,7 +15,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 1. **P0 · 连接正确性、安全与发布完整性**：连不上、崩溃、隐私或签名风险随时处理，可跳过常规节奏单独发补丁版。
 2. **P1 · 1.14 回归加固（v1.7.4，已完成）**：配置生成回归测试、运行时冒烟、真机回归清单、发布校验自动化。
 3. **P1 · 跟随 1.14.x 稳定补丁**：有实质修复就按核心升级门槛发 PATCH 版。
-4. **P2 · 工具链与依赖维护（v1.7.6，下一版）**：compileSdk / targetSdk 36、AGP / Kotlin / Gradle 配套、NDK 与 16 KB 页、过期依赖、CI 供应链。
+4. **P2 · 工具链与依赖维护（v1.7.7，下一版）**：compileSdk / targetSdk 36、AGP / Kotlin / Gradle 配套、NDK 与 16 KB 页、过期依赖、CI 供应链。
 5. **P2 · sing-box 1.15 升级（v1.8.0）**：只接受正式版，满足进入条件才启动。
 6. **P3 · 界面功能**：继续冻结（设置搜索、工具页合并、历史资源清理、无障碍走查等）；最早等 1.15 稳定并完成验证后再按反馈重排。
 
@@ -27,11 +27,12 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 | --- | --- | --- | --- | --- |
 | v1.7.4 | 回归加固 | 立即开始，下一版 | 配置回归样本、运行时冒烟、真机清单、发布完整性自动化 | 新增验证全过；签名构建通过；真机清单有结果或明确标注未验证 |
 | v1.7.5 | 连接测试超时误报修复 | 2026-12-20 用户日志反馈，立即 | 连接测试 3s→5s 与节点延迟测试统一；失败后状态栏恢复「已连接」 | 单测 / lint / 签名构建；日志根因与修复记录 |
-| v1.7.6 | 工具链与发布维护 | v1.7.5 后，且 1.14.x 无未结 P0/P1 | SDK 36、AGP / Kotlin、NDK 16 KB 页、依赖批次、CI 供应链 | 四 ABI 可安装、可启动、关键连接回归通过 |
+| v1.7.6 | 连接测试超时恢复与状态同步 | 2026-12-20 真机日志反馈，立即 | 超时后重置并重试一次；同接口换网也重置出站；丢弃被切换打断的旧结果；状态文案按实际 state | 单测 / lint / 签名构建；日志根因与修复记录 |
+| v1.7.7 | 工具链与发布维护 | v1.7.6 后，且 1.14.x 无未结 P0/P1 | SDK 36、AGP / Kotlin、NDK 16 KB 页、依赖批次、CI 供应链 | 四 ABI 可安装、可启动、关键连接回归通过 |
 | v1.7.x | 1.14.x 补丁跟进 | 上游发布值得跟进的 1.14.x 稳定补丁 | 重放 Neko patch、按需适配 | 同核心升级门槛 |
 | v1.8.0 | sing-box 1.15 升级 | 1.15.0 正式版 + 观察期 + 补丁可重放 | 同 v1.7.0 的升级流程 | 全套核心升级门槛通过 |
 
-**下一步：v1.7.6 工具链与发布维护；其余条目满足触发条件后才启动。**
+**下一步：v1.7.7 工具链与发布维护；其余条目满足触发条件后才启动。**
 
 ### v1.7.4：回归加固（已于 2026-12-20 发布）
 
@@ -55,7 +56,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 
 验收：`:app:testOssDebugUnitTest`、`:app:lintOssDebug`、签名 `assembleOssRelease` 通过；新增配置断言与 `sing-box check` 通过；四 ABI 版本信息正确；真机清单逐项有结果；Release 同时带 4 个 APK + `SHA256SUMS.txt`。
 
-### v1.7.6：工具链与发布维护（原计划 v1.7.5，因 v1.7.5 超时修复顺延）
+### v1.7.7：工具链与发布维护（原计划 v1.7.5，因 v1.7.5、v1.7.6 两次补丁顺延）
 
 1. **Android 平台适配**：当前 compileSdk / targetSdk 为 35（buildTools 35.0.1），平台已到 Android 16 / API 36。升级 compileSdk / targetSdk 36 以及配套的 AGP（现 8.8.1）、Kotlin（现 2.0.21）、Gradle（现 8.10.2），处理 Android 16 行为变更。先确定目标组合，不同时升核心。
 2. **16 KB 页兼容性**：已核对 v1.7.3 arm64 的 `libgojni.so`，ELF LOAD 段对齐为 `0x1000`（4 KB）；APK 的 `zipalign -P 16` 检查通过，问题在 ELF 段本身。Android 15+ 的 16 KB 页设备要求原生库按 16 KB 对齐。把 NDK（现 25.0.8775105）升到支持 16 KB 页的版本（r28+），确认 `gomobile-matsuri` 与该 NDK 的组合，重新构建四 ABI，使 LOAD 对齐为 `0x4000`；用 `llvm-readelf -l` 与 `zipalign -c -P 16` 复核，并在 16 KB 页设备或模拟器上安装验证。
@@ -125,14 +126,24 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 ### 待确认 / 外部依赖
 
 - 真机回归需要可用的 Android 设备（当前环境没有）；短期无法提供时先完成自动化部分，需要真机结论的版本再正式发布。
-- 16 KB 页设备或模拟器的测试条件需在 v1.7.6 前确认。
+- 16 KB 页设备或模拟器的测试条件需在 v1.7.7 前确认。
 - 1.15 正式版时间由上游决定，不设日历承诺。
 
-**当前基线（2026-12-20，v1.7.5）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 50 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.5 已发布（4 个 APK + `SHA256SUMS.txt`）。
+**当前基线（2026-12-20，v1.7.6）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 50 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.6 已提交，待发布。
 
 ---
 
 ## 已完成的升级记录（倒序）
+
+### v1.7.6：连接测试超时恢复与状态同步（2026-12-20）
+
+- 背景：v1.7.5 在 Xiaomi 13（Android 16，1.7.5 / 280）多份日志里仍有 5 秒超时（BpBinder 5002–5007ms）；03:15 段超时后还有 28.11s 才结束的连接及 49.95s 后 `endpoint not connected` 的连接。Huawei HMA-AL00 上快速切换节点/停止重连时出现 `dns router closed` / `context canceled` / `Application error 0x0 (local)` / `use of closed network connection`，并且 App 显示「已连接」而系统已无 VPN / tun0。
+- 代码检查：(1) `BaseService.preInit()` 的网络回调只在 `LinkProperties.interfaceName` 变化时 reset；`onAvailable` 给同一个 `wlan0` 换了新的 Network 对象（Wi-Fi 重连、路由变化）不会 reset，旧 QUIC/TCP 出站会话会继续被复用。(2) `Binder.urlTest()` 超时后只是报错，不重置出站连接也不重试。(3) `StatsBar.testConnection()` 的终止路径会用过期结果覆盖当前状态（之前无条件写「已连接」，且切节点过程中返回的 canceled/closed 错误也照常弹出）。
+- 修复：`BaseService.kt` 对同一个接口的新 Network 对象也执行 `networkChangeResetConnections` 的 reset；`Libcore.urlTest` 超时（错误文本含 timeout/deadline）时 `Libcore.resetAllConnections(true)` 后重试一次、仍超时才报错；`StatsBar.kt` 用 `stateGeneration` 丢弃在状态已切换/停止后返回的旧测试结果，失败仅在 `DataStore.serviceState.connected` 时写回「已连接」。
+- 相关提交：`fc845e1`（失败文案按实际 state）、`c469322`（忽略被状态切换打断的测试结果）、`本次发布提交`（network reset + timeout retry + version）。
+- 版本：`VERSION_NAME=1.7.6`、`PRE_VERSION_NAME=pre-1.7.6-20261220-1`、`VERSION_CODE=57`（实际 285）；sing-box 仍为 `1.14.10-neko-1`。
+- 本地验证：50 个 JUnit 测试通过（未设置 `SING_BOX_CLI` 时 49 通过、1 跳过）；`:app:lintOssDebug` 为 `No issues found.`；本地签名 `:app:assembleOssRelease` 通过，四 APK 均 1.7.6 / 285 / minSdk 23 / targetSdk 35，证书一致。
+
 
 ### v1.7.5：连接测试超时误报与失败后状态栏残留（2026-12-20）
 
