@@ -215,15 +215,17 @@
 
 ## 六、已实施的候选修复（2026-12-20 晚）
 
-复核后已经落了一个**只改握手生命周期和自动恢复、不增加重试次数**的候选。没有改版本号，没有发布会，没有推送远端。
+复核后已经落了一个**只改握手生命周期、超时归属和自动恢复，不增加重试次数**的候选。没有改版本号，没有发布会，没有推送远端。没有真机的情况下又完成了两项不依赖设备的修复：请求上下文成为唯一超时来源，以及连接测试真正只发一次 HTTP 请求。
 
 ### 6.1 改动
 
 - **sing-quic（本地可审计 patch）**：[sing-quic-0.7.2-neko.patch](../buildScript/lib/core/sing-quic-0.7.2-neko.patch) 在 `hysteria2.Client` 上新增 `CancelPending(err)`：在 `connAccess` 锁内把 `c.pending` 从 client 上摘除、标 discarded/cause，再取消它的 context；**不碰 `c.conn` 或已经建立的流**。下一次拨号立即创建新的 offer。同时 `CloseWithError` 也会同步摘除 pending，避免 reset 后立即重拨时又加入一个已经作废的 pending。
 - **sing-box patch**：Hysteria2 `Outbound` 增加 `CancelPendingHandshake(err)`，把上面这个能力暴露给 libcore。[sing-box-1.14.10-neko.patch](../buildScript/lib/core/sing-box-1.14.10-neko.patch) 已重新生成并验证能干净应用到 `v1.14.10` 基线。
+- **移除内层 3 秒截断**：同一个 sing-box patch 中，`boxapi.CreateProxyHttpClient` 不再硬编码 `TLSHandshakeTimeout: 3s` / `ResponseHeaderTimeout: 3s`。现在传给 HTTP client 的 request context 是唯一超时来源，不再出现外层还剩余 5 秒、内层 3 秒先报 `timeout awaiting response headers` 的情况。
 - **构建获取来源可复现**：[get_source_env.sh](../buildScript/lib/core/get_source_env.sh) 锁定 sing-quic commit `a512d100...`；[get_source.sh](../buildScript/lib/core/get_source.sh) 像 sing-box 一样检出并应用 patch；[libcore/go.mod](../libcore/go.mod) 用 `replace github.com/sagernet/sing-quic => ../../sing-quic`。不再修改 Go module cache。
 - **libcore**：[box.go](../libcore/box.go) 新增 `CancelPendingHandshake(box)`。它从 `box.Outbound().Default()` 开始，如果遇到 selector/URLTest 就沿 `Selected("tcp")` 下钻，只调用选中 Hysteria2 出站的 `CancelPendingHandshake`；**不读全局 `mainInstance`，不调用 `trafficManager.CloseAllConnections()`，也不调用 `Network().ResetNetwork()`**。非 Hysteria2 出站返回 false，无副作用。
-- **应用层**：[BaseService.kt](../app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt) 的 `urlTest()` 改为：先调用一次 `cancelPendingHandshake(box)`（只丢弃之前别人留下的 pending），再做且只做一次 `Libcore.urlTest(..., 5000)`。旧的 `ConnectionTestRetry` 和它的 3 次尝试/自动全局 reset 已删除。
+- **单请求模式**：`libcore` 新增 `UrlTestOnce(box, link, timeout)`，调用 `speedtest.UrlTest` 的单次请求模式（`UrlTestStandard_FisrtHandshake`）；它的返回值是从发起请求到首字节的总耗时。节点列表原有的 `UrlTest` 两请求 RTT 逻辑保持不变。
+- **应用层**：[BaseService.kt](../app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt) 的 `urlTest()` 改为：先调用一次 `cancelPendingHandshake(box)`（只丢弃之前别人留下的 pending），再做且只做一次 `Libcore.urlTestOnce(..., 5000)`。旧的 `ConnectionTestRetry` 和它的 3 次尝试/自动全局 reset 已删除。
 - **观测**：新增 [ConnectionTestOrchestrator.kt](../app/src/main/java/io/nekohasekai/sagernet/bg/proto/ConnectionTestOrchestrator.kt)；成功和失败都记录 `totalMs`（点击到返回）、`resultMs`（UrlTest 返回值）、`discardedPendingHandshake`。成功不再静默，也不再只有失败才有日志。
 
 ### 6.2 已验证的内容
@@ -231,14 +233,15 @@
 - 确定性 Go probe（[probe_test.go](../libcore/internal/hy2probe/probe_test.go)）两项通过：
   - `TestPendingOfferOutlivesCallerTimeout`：两次 250 ms 超时中第二次没有新建 socket（旧共享语义仍在，作为对照）；`CloseWithError` 后立即重试必须用新 socket（不再需要等它异步清 pending）。
   - `TestCancelPendingStartsFreshOffer`：在未打补丁的 sing-quic 上不能通过；应用 patch 后，`CancelPending` 后下一次尝试立即创建第 2 个 UDP socket。这个用例验证的是“不调用 `CloseWithError`、不关闭已建立连接”的窄契约。
+- 确定性 URL-test probe（[urltest_probe_test.go](../libcore/internal/urltestprobe/urltest_probe_test.go)）三项通过：transport 的 TLS/响应头超时为 0（交给 request context）；单请求模式只发 1 次 GET；本地 server 故意延迟 3.2 秒才回头时，在 5 秒 caller timeout 内能成功（旧的硬编码 3 秒 ResponseHeaderTimeout 会在这里失败）。
 - Android JVM 单测：`ConnectionTestOrchestratorTest` 3 项通过；全套共 **53 项（52 通过、1 个需 `SING_BOX_CLI` 的样本测试跳过，0 失败）**。新增测试断言：正好一次 discard → 一次 attempt；失败不重试、不 reset；耗时和 discarded 状态进入日志。
 - `:app:lintOssDebug`：`No issues found.`。
-- 本地重新构建 `libcore.aar`（四个 ABI）并确认生成的 `Libcore.cancelPendingHandshake(BoxInstance)` 存在；`:app:assembleOssDebug` 成功。
+- 本地重新构建 `libcore.aar`（四个 ABI）并确认生成的 `Libcore.cancelPendingHandshake(BoxInstance)`、`Libcore.urlTestOnce(BoxInstance, String, int)` 存在；`:app:assembleOssDebug` 和 `:app:assembleOssRelease` 成功。
 - 两个 patch 均在对应的干净上游 commit 上通过 `git apply --check`。
 
 ### 6.3 还没验证、因此还不能称“修好”
 
 - 当前 `adb devices` 为空，**没有真机结果**；E1–E5 没有做。首次握手为什么在手机上超过 5 秒（线路/服务端/ChromeParrot）仍未定位。
 - 这个候选修的是已验证的放大链：用户点测试时不再等别的请求留下的 pending，也不会再触发全实例 reset；它**不保证**首次拨号本身一定在 5 秒内成功。若新握手仍超时，界面会如实失败，不再靠第 3 次成功掩盖。
-- 没有改 `boxapi.CreateProxyHttpClient` 的内层 3 秒 `ResponseHeaderTimeout` 和 `speedtest.UrlTest` 的“5 秒包两次 GET”；这些仍需在观测与对照后单独处理，不混在这次候选里。
+- 没有真机验证“取消旧 pending 后新握手能稳定在 5 秒内建立”这个核心假设；本地 probe 只验证了 pending 生命周期和超时归属。线路/服务端的真实慢阶段仍需设备或网络级数据。
 - 版本仍为 v1.7.9，未制作正式 Release，也未恢复 v1.7.10。下一步仍是接真机，按 4.3 的 E1–E5 和 4.5 的门槛验证；通过前不把本候选写成“已修复”。

@@ -145,7 +145,7 @@ class BaseService {
             try {
                 return ConnectionTestOrchestrator(
                     discardPendingHandshake = { Libcore.cancelPendingHandshake(box) },
-                    attempt = { Libcore.urlTest(box, DataStore.connectionTestURL, UrlTest.TIMEOUT_MS) },
+                    attempt = { Libcore.urlTestOnce(box, DataStore.connectionTestURL, UrlTest.TIMEOUT_MS) },
                     log = { Logs.d(it) },
                     elapsedRealtime = { SystemClock.elapsedRealtime() },
                 ).run()

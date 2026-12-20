@@ -6,10 +6,9 @@ import io.nekohasekai.sagernet.database.ProxyEntity
 class UrlTest {
 
     companion object {
-        // Also used by the in-app connection test (BaseService.urlTest). Keep the
-        // two paths on the same per-attempt budget so a slow handshake does not
-        // turn into a false "超时" on the status bar before the node list would
-        // time out.
+        // The in-app connection test passes this to Libcore.urlTestOnce (one
+        // request); the node list uses it for UrlTest's two-request RTT loop.
+        // A slow path is reported as a timeout, never retried into a fake pass.
         const val TIMEOUT_MS = 5000
     }
 

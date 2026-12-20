@@ -285,6 +285,28 @@ func UrlTest(i *BoxInstance, link string, timeout int32) (latency int32, err err
 	return speedtest.UrlTest(boxapi.CreateProxyHttpClient(mainInstance.Box, connectionTracker), link, timeout, speedtest.UrlTestStandard_RTT)
 }
 
+// UrlTestOnce runs one HTTP request inside the caller's total timeout and
+// returns the elapsed time from starting that request until its first response
+// byte. The in-app connection test uses this instead of UrlTest's two-request
+// RTT loop so one user-visible attempt is genuinely one bounded attempt.
+func UrlTestOnce(i *BoxInstance, link string, timeout int32) (latency int32, err error) {
+	defer device.DeferPanicToError("box.UrlTestOnce", func(err_ error) { err = err_ })
+	var connectionTracker adapter.ConnectionTracker
+	if i != nil {
+		if i.v2api != nil {
+			connectionTracker = i.v2api.StatsService()
+		}
+		return speedtest.UrlTest(boxapi.CreateProxyHttpClient(i.Box, connectionTracker), link, timeout, speedtest.UrlTestStandard_FisrtHandshake)
+	}
+	if mainInstance == nil {
+		return speedtest.UrlTest(boxapi.CreateProxyHttpClient(nil, nil), link, timeout, speedtest.UrlTestStandard_FisrtHandshake)
+	}
+	if mainInstance.v2api != nil {
+		connectionTracker = mainInstance.v2api.StatsService()
+	}
+	return speedtest.UrlTest(boxapi.CreateProxyHttpClient(mainInstance.Box, connectionTracker), link, timeout, speedtest.UrlTestStandard_FisrtHandshake)
+}
+
 var protectCloser io.Closer
 
 func goServeProtect(start bool) {

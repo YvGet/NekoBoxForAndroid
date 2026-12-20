@@ -13,7 +13,7 @@ index 91cfa7d..14412a4 100644
  	if experimentalOptions.ClashAPI != nil {
 diff --git a/boxapi/go_http.go b/boxapi/go_http.go
 new file mode 100644
-index 0000000..3cba5eb
+index 0000000..7b7f0e0
 --- /dev/null
 +++ b/boxapi/go_http.go
 @@ -0,0 +1,30 @@
@@ -23,17 +23,17 @@ index 0000000..3cba5eb
 +	"context"
 +	"net"
 +	"net/http"
-+	"time"
 +
 +	box "github.com/sagernet/sing-box"
 +	"github.com/sagernet/sing-box/adapter"
 +)
 +
 +func CreateProxyHttpClient(box *box.Box, tracker adapter.ConnectionTracker) *http.Client {
-+	transport := &http.Transport{
-+		TLSHandshakeTimeout:   time.Second * 3,
-+		ResponseHeaderTimeout: time.Second * 3,
-+	}
++	// The request context owns the complete timeout. The old 3-second
++	// TLSHandshakeTimeout/ResponseHeaderTimeout silently capped the caller's
++	// larger URL-test budget and produced "timeout awaiting response headers"
++	// errors that were unrelated to the Hysteria2 handshake.
++	transport := &http.Transport{}
 +
 +	if box != nil {
 +		transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
