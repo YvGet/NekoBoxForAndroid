@@ -25,7 +25,7 @@ This is the **AI-maintained fork** of NekoBox for Android, continuing the archiv
 3. 点击主界面右下角的启动按钮。首次使用 VPN 模式时，在系统弹窗中确认 VPN 授权。
 4. 同一时间通常只能有一个 VPN 处于活动状态；如启动失败，请先断开其他 VPN 或系统代理。
 5. 常用选项集中在「设置」首页；路由、DNS、入站端口、日志与其他专家选项在「设置 → 高级设置」。在日志级别中选择 `debug` 或 `trace` 可启用详细日志；复现问题后从「日志 → 导出调试信息」导出。分享前请打码服务器地址、密码和订阅链接。
-6. 使用文档入口位于「关于」页；核心升级评估与后续安排见[更新计划](upgrade-plan.md)，发版前的真机核对项见[真机回归清单](regression-checklist.md)。
+6. 使用文档入口位于「关于」页；核心升级评估与后续安排见[更新计划](upgrade-plan.md)，发版前的真机核对项见[真机回归清单](regression-checklist.md)。连接测试多次补丁未收敛的根因复盘与后续验证门槛见[连接测试超时根因复核](connection-test-root-cause-analysis.md)。
 
 ## Routing rules
 

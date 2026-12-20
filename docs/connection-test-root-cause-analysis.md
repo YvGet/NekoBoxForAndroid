@@ -1,0 +1,208 @@
+# 连接测试超时：为什么五个补丁没有收敛
+
+日期：2026-12-20  
+范围：NekoBox for Android v1.7.5–v1.7.9 的连接测试超时，以及产生这些补丁的排查方法。
+
+## 结论先行
+
+**目前不能把连接测试标为“已修复”。** v1.7.5–v1.7.9 没有消除连接停顿，只改变了它在什么情况下抛异常、等多久才恢复、恢复时破坏多少其它连接。最新一份 v1.7.9 日志里，3 次测试的 Binder 总耗时分别是 **6437 ms、806 ms、11365 ms**。第 1、3 次都先发生了 5 秒超时，再靠全局 reset 后的新连接成功；“界面最终没有报超时”不等于问题消失。
+
+这次复核发现至少四层问题叠在一起：
+
+1. **直接的回归机制**：v1.7.0 带入的 sing-quic 0.7.2 把 Hysteria2 拨号改成了“共享的一次进行中握手”。请求自己的 5 秒 context 到期只让该请求停止等待，**不会取消共享握手**。一个卡住的握手会被后续请求反复加入；v1.7.7 的“不 reset 重试”因此必然再次超时。
+2. **超时不是一层，而是多层且互相矛盾**：外层 context 是 5 秒、要覆盖两次 HTTP 请求；`boxapi.CreateProxyHttpClient` 里还硬编码了 3 秒 `ResponseHeaderTimeout` / `TLSHandshakeTimeout`；Hysteria2 自己还有 15 秒握手超时。v1.7.5 只改了最外层，后来日志里的 `timeout awaiting response headers` 就可能是内层 3 秒超时。
+3. **冷路径确实可能超过 5 秒**：v1.7.5 的 VMess 日志有代理域名的一次 DoH 解析耗时 5.34 秒；v1.7.9 的 Hysteria2 每次新建实例后，首个握手也常超过 5 秒。超时既可能是测量问题，也可能是真的连不上。现有证据不足以把后者归因于节点、运营商或 ChromeParrot。
+4. **修法本身有副作用**：恢复手段是 `trafficManager.CloseAllConnections()` + `Network().ResetNetwork()`，会拆掉整个实例的全部连接。最新日志里，连接测试的 reset 把 Google Play Services 正在使用的连接以 `network changed` 杀掉了。测试从“观察者”变成了“破坏者”，又产生了 stale box、误杀新节点、stateless reset 等下一层问题。
+
+更深一层，**连续五个版本不收敛的原因在方法**：每个版本都由一份新日志里的单个现象触发，改一个重试顺序或阈值就发版；没有可重复的复现、没有对照组、没有成功耗时的统计，甚至把“最坏 15 秒后仍会超时”“没有真机复测”写进了正式版发布说明。单测只验证“按什么顺序调用 reset”，不能证明网络会恢复。这正说明需要停止补丁循环，而不是发第 6 个补丁。
+
+---
+
+## 一、v1.7.9 最新日志实际发生了什么
+
+证据：用户导出的 v1.7.9（300）日志，导出时间 2026-12-20 09:47:00 UTC，Xiaomi 13 / Android 16。以下时间来自 Binder 计时、应用 Warning 与核心日志的相对耗时，不使用节点地址或凭据。
+
+| 测试 | Binder 总耗时 | 内部发生的事 | 最终结果 |
+| --- | ---: | --- | --- |
+| 第 1 次，实例刚启动 | 6437 ms | 约 5 秒后 `context deadline exceeded` → log 1/2 → reset；reset 后第二次拨号约 1.4 秒返回 | 成功，无最终错误日志 |
+| 第 2 次，紧接第 1 次 | 806 ms | 没有超时和 reset，复用已建立的会话 | 成功 |
+| 第 3 次，切回 Hysteria2 节点后 | 11365 ms | 5 秒超时 → reset → 再 5 秒超时 → reset → 第三次约 1.4 秒返回 | 成功，无最终错误日志 |
+
+具体日志证据：
+
+- 第 1 次：核心 `[0000]` 时 Google Play Services 的 `mtalk.google.com:5228` 先发起 Hysteria2 连接；`[0003]` 测试发起 `cp.cloudflare.com:80`，两者等待同一个 Hysteria2 客户端。09:46:19 出现 `connection test failed (... context deadline exceeded), reset outbound connections and retry (1/2)` 和 `Reset system connections done`；随后旧的 mtalk 连接报 `network changed`（存续 7.86 秒）。Binder 在 09:46:20.672 以 6437 ms 返回。之后没有 2/2 的警告，因此是第二次尝试成功。
+- 第 2 次：Binder 以 806 ms 返回，期间没有任何超时或 reset 日志。
+- 第 3 次：新实例 `[0000]` 同样先由 mtalk 发起握手，`[0004]` 测试加入。09:46:45 出现 1/2、reset；09:46:50 出现 2/2、reset；随后 `[0014]` 又有新的 `outbound connection to cp.cloudflare.com:80`。Binder 最终于 09:46:52.136 返回，总计 11365 ms。mtalk 旧连接被 reset 拆除时报 `use of closed network connection`（9.8 秒）。
+
+判断“最终成功”的依据：`StatsBar.testConnection()` 只在 `catch` 中写 `Logs.w(e.toString())`；成功路径不写日志。这份日志中没有任何 `StatsBar` 错误，却有三次 Binder 返回，因此三次都成功返回（第 2 次直接成功，第 1、3 次经重试）。这也暴露了另一个观测缺口：**成功没有日志，更没有总耗时和重试次数日志**。
+
+这说明：
+
+- 问题不是“3 秒太短”。5 秒之后首个尝试仍超时。
+- 问题也不是“重置一次就能恢复”。第 3 次在第一次 reset 后仍然又耗了完整的 5 秒，第二次 reset 后才成功。
+- 问题仍然存在于每一次新建 Hysteria2 实例后的冷启动。第 2 次 806 ms 只证明“会话已经建立后很快”，不能证明冷启动路径已修好。
+- 把最多三次尝试都包在同一个 Binder 调用里，使界面只看到“最终成功”，但用户实际等 6.4–11.4 秒，并在此期间失去正常代理连接。**这是把失败改成等待，不是消除失败。**
+
+---
+
+## 二、技术根因链
+
+### 2.1 共享 pending 握手与调用方超时的所有权错位
+
+这是本次复核发现的最强技术线索。
+
+版本对照：
+
+- v1.7.0 升级前的 `github.com/sagernet/sing-quic v0.5.2`：`Client.offer(ctx)` 持有 `connAccess` 锁并调用 `offerNew(ctx)`；握手认证使用调用方传入的 `ctx`（再包一层 15 秒超时）。发起握手的调用方 context 到期时，本次 offer 会随 RoundTrip 返回错误而结束，之后的调用方重新开始一次 offer。
+- v1.7.0 起 `libcore/go.mod` 使用 `sing-quic v0.7.2-...` 和 `quic-go v0.61.0-sing-box-mod.16`。`hysteria2/client.go` 的 `offer(ctx)` 现在会创建 `c.pending` 并以**客户端生命周期 context** `c.ctx` 运行 `completeOffer`；调用方的 `ctx` 只参与第 184–189、210–214 行的 `select`，到期就返回 `ctx.Err()`，**不会取消 pending 握手，也不会释放它**。等待者可以各自被 context 唤醒，但共享的 pending 只有 `CloseWithError()`（会置 discarded 并取消 pending）或握手自身结束才会结束。
+
+这不是说 sing-quic 的新语义本身一定是错的——避免某个前台请求超时就把后台仍在进行的共享 QUIC 握手拆掉，有其设计理由。问题在于本应用的连接测试和恢复逻辑仍按“调用方超时 = 本次握手结束”的旧语义设计：
+
+1. 打开 VPN 或切换节点会新建整个 box。Android 上的 GMS 几乎立刻向 `mtalk.google.com:5228` 发起连接，于是它先创建了一个 Hysteria2 pending offer（最新日志的 `[0000]`）。
+2. 用户点连接测试，测试通过 `boxapi.CreateProxyHttpClient(box)` 走**同一个生产 outbound 的同一个 Hysteria2 Client**，调用 `offer` 时看到 pending，就加入等待（最新日志的 `[0003]`）。
+3. 5 秒后测试的 HTTP context 到期，测试得到 `context deadline exceeded`；但共享握手还在。后续“不 reset 直接 retry”的请求会再次加入同一个 pending，再次等满 5 秒——v1.7.7 的重试顺序从机制上就不会有效。
+4. `Libcore.resetAllConnections(true)` 最终走到 `Network().ResetNetwork()`，对 Hysteria2 调 `InterfaceUpdated()` → `client.CloseWithError("network changed")`，这才把 pending 标成 discarded 并开新的 UDP socket。新握手约 1.4 秒成功。v1.7.8 把这套动作变成每次超时后的自动流程，所以日志里看起来“reset 能修好”。
+
+**reset 之后成功，只证明旧的 pending/旧会话被放弃后能建立新连接；不证明 reset 是最小修复，更不证明握手慢是 reset 治好的。** 第 3 次需要两次 reset 才成功，就是反例：至少有一次 reset 后新握手仍在 5 秒内没完成。可能还有源端口、路由、服务端或线路的瞬时因素。
+
+另一个直接后果：连接测试和真实流量共享同一个 Hysteria2 Client 的 pending。一个测试超时留下的坏 pending 会挡住之后的 GMS/浏览器流量；反之任何后台连接发起的慢握手也会挡住测试。**这不是连接测试 URL 的问题，更不是 `UrlTest.TIMEOUT_MS` 一个常量的问题。**
+
+### 2.2 “5 秒统一超时”并没有真的统一
+
+相关代码：
+
+- [UrlTest.kt](../app/src/main/java/io/nekohasekai/sagernet/bg/proto/UrlTest.kt) 的 `TIMEOUT_MS = 5000`，被 [BaseService.kt](../app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt) 的 `urlTest()` 传给 `Libcore.urlTest`。
+- `libneko/speedtest/speedtest.go` 的 `UrlTest()` 创建一个**只创建一次**的 5 秒 `context.WithTimeout`，然后循环 `times = 2` 对同一 URL 做两次 GET。**两次请求共享这 5 秒**，不是各 5 秒。
+- `boxapi.CreateProxyHttpClient()` 创建的 `http.Transport` 上固定了 `TLSHandshakeTimeout: 3s` 和 `ResponseHeaderTimeout: 3s`。v1.7.5 只改 `UrlTest.TIMEOUT_MS`，没有改这两个内层超时。
+- Hysteria2 的认证还有自己的握手超时：TLS 默认 `C.TCPTimeout = 15s`，`authenticateAndWrap` 用该值包 `authCtx`；QUIC 层也有自己的 idle timeout。
+
+所以实际预算至少是：
+
+```text
+外层 5s（含两次 HTTP GET）
+  ├─ TCP/TUN 入站握手 / 代理拨号：可能等共享 Hysteria2 pending，外层 5s 只停止等待
+  │    └─ Hysteria2 自己的认证/QUIC 超时最长可到 15s/30s，不随外层 5s 取消
+  └─ HTTP 响应头：内层固定 3s（ResponseHeaderTimeout）
+```
+
+项目记录中 v1.7.7 的日志出现过 `timeout awaiting response headers`；这个错误文案正是 `ResponseHeaderTimeout` 到期时 net/http 返回的，不是 Hysteria2 握手失败。把它并入“握手需要更久”的叙事，会掩盖真正耗时的阶段。
+
+另外，`speedtest.UrlTest` 返回的是最后一次请求 `time_end - hsk_end`，即发送完请求头到首字节的区间，不是从点击到结束的总耗时。因此即使内部已经花了 11 秒、发生两次超时和两次 reset，界面仍可能显示一个很小的“握手耗时”。**成功指标从根上就不能代表用户等待时间。**
+
+### 2.3 冷路径本身确实可能超过 5 秒
+
+不能把所有超时都归给客户端 bug；日志里有真实的慢阶段：
+
+- v1.7.5（1.7.5 / 280）一份日志的 03:24:56 UTC 段，切到 VMess 域名节点后，`dns: lookup domain gearclaw.top` 从实例启动时开始；到 `[0005]` 才返回，日志标明 `dns: exchanged gearclaw.top NOERROR ... 5.34s`。Binder 本次测试是 5003 ms，在 DNS 返回后约 1.3 秒就以超时结束。也就是说，冷 DNS 已经吃掉了 5 秒预算的大部分，随后 TLS/WebSocket 来不及完成。之后 DNS 缓存热了，测试就能在 837 ms 内完成。这类超时是“5 秒端到端预算包含冷 DNS”造成的，不是 Hysteria2 pending 造成的；只改重试顺序对域名节点没有帮助。
+- 最新 v1.7.9 日志的 Hysteria2 服务器是 IP（不走本地 DNS），但每次新建实例后的第一次握手仍超过 5 秒，reset 后新 socket 约 1.4 秒成功。这可能是 Wi-Fi/运营商丢包、NAT、服务端处理、ChromeParrot 指纹或抖动。现有应用日志没有记录 UDP socket、发送/确认包、握手阶段或服务端日志，**无法判定第一跳是哪一个**。
+- 已有唯一一次 ChromeParrot 对照是在 PC 上对同一节点各做 6 次（开启/关闭 `disable_chrome_parrot`），全部 HTTP 204，耗时约 0.75–2.29 秒。它只能说明 PC 路径没有必现差异，不能排除手机网络或 Android 特有实现的问题；不能据此认定 ChromeParrot 有罪或无罪。
+- “received a stateless reset” 是 QUIC 对端/路径状态丢失的信号，可以来自对端重启、连接空闲过久、路径变化或伪造包。把它直接归为“需要多 reset 一次”的同类超时，证据同样不足。
+
+因此根因判断应写成：**冷路径存在超过 5 秒的真实停顿；sing-quic 的 pending 共享语义把一次停顿放大为后续所有请求共同等待；外层超时/全局 reset 又在错误层处理它。** 至于最初那一次停顿的来源，仍需要用 4.3 节的实验定位；在此之前不应再宣称某个节点、某个协议参数或“休眠唤醒”是全部根因。
+
+### 2.4 全局 reset 作为恢复手段的代价和新问题
+
+`libcore/box.go` 的 `ResetAllConnections(system=true)` 做两件事：
+
+1. `instance.trafficManager.CloseAllConnections()`：关闭全部被跟踪的用户连接；
+2. `networkManager.ResetNetwork(context.Background())`：对所有 endpoint/inbound/outbound 调 `InterfaceUpdated`。Hysteria2 的处理是 `client.CloseWithError("network changed")`，同时清掉 active conn 和 pending offer。
+
+这解释了为什么 reset 能解除卡住的 pending，也解释了它为什么危险：
+
+- 最新日志第 1 次测试 reset 时，mtalk 连接报 `network changed`（已持续 7.86 秒）；第 3 次 reset 时，mtalk 报 `use of closed network connection`（9.8 秒）。**一次诊断动作直接杀死了非测试连接。**
+- v1.7.9 的 stale-box 守卫 `isCurrent = { data?.proxy?.box === box }` 只检查 reset 前的瞬间。检查与 `resetAllConnections(true)` 不同步、不是原子操作；如果恰在两者之间切节点，`Libcore.resetAllConnections` 仍然读取全局 `mainInstance`（新 box）并 reset 新节点。它只是缩小了竞态窗口，没有建立 box 级别的所有权。
+- 重试顺序里的 `isRetryable` 依赖错误字符串（`timeout` / `deadline` / `stateless reset`），而日志、UI 和 Go 错误可能是不同语言或包装层；这种匹配不是状态机。
+- 全局 reset 也把“测一次网速/连通性”变成了“断掉全部连接再重建”。如果实际用户正在看视频或收消息，这会让一次原本只是“慢”的连接变成可感知的断线。
+
+### 2.5 其它已看到但证据不足以称为根因的事项
+
+- 每次启动都出现 `ERROR[0000] network: missing default interface`。libcore 的 [platform_box.go](../libcore/platform_box.go) 里 `CreateDefaultInterfaceMonitor()` 返回的是 stub，默认接口永远是 nil；sing-box 1.14 的 `route/network.go` 遇到 nil 会 `NetworkPause()`。当前用 `BoxInstance.Start()` 返回后的 `NetworkWake()` 补丁恢复暂停状态。这个补丁与 `dialer.DoNotSelectInterface = true` 组合，意味着自动选路基本被放弃，出站依赖 Android `VpnService.protect(fd)`。它可能是网络切换/多网络下更脆弱的结构性原因，但目前日志没有证明它导致本回归。
+- `Libcore.ResetAllConnections` 由桌面/熄屏、网络变化和用户手动 reset 多处调用；新版 v1.7.6 又让同接口换 Network 也 reset。它们会放大断连，但不是“为什么冷启动第一次握手慢”的答案。
+- 早期记录把 `endpoint not connected` 当成“当时用户其它 App 也上不了网”的独立证据。这个错误文本来自 gVisor 的 TCP 端点（`ErrNotConnected`），表示 TUN 端一个已接受连接被关闭，并不等于代理协议返回“节点不可达”；同一秒的 logcat 里也有用户点击、返回、切换或停止 VPN 的操作。它不能单独作为上游网络故障的证据。对 `docs/upgrade-plan.md` 中 v1.7.5 的相应推断应降级为“未证实”。
+
+---
+
+## 三、为什么五个版本没有收敛
+
+### 3.1 事实时间线
+
+| 版本 | 当次判断 | 实际改动 | 下一份日志说明什么 |
+| --- | --- | --- | --- |
+| v1.7.5 | 3 秒太短、休眠唤醒后握手慢 | 外层 `UrlTest.TIMEOUT_MS` 3s→5s；失败后恢复状态栏 | 03:15、03:19 仍有 5 秒超时；还出现 DNS 5.34 秒、VMess 超时。内层 3 秒 ResponseHeaderTimeout 未改 |
+| v1.7.6 | 超时后不 reset 会卡住；同接口换 Network 也需 reset | 超时 reset+重试一次；增加 network change reset；状态 generation | 后续日志有 10015 ms 仍失败；切换过程中 old box reset 新节点 |
+| v1.7.7 | 应先复用进行中的握手，不该立刻 reset | 超时先不 reset 重试；仍失败才 reset | 后续日志无 reset 重试同样超时（`timeout awaiting response headers`），最后仍由 reset 后成功；与上一版结论相反 |
+| v1.7.8 | 无 reset 重试无效，应立即 reset，最多 3 次新连接 | 每次超时立即 reset，最多 3 次、15 秒上限 | 项目记录 11457 ms 后“成功”，并把它当作修复结果；随后 1.7.9 日志仍有 5 秒超时，只是被吞掉后第 2/3 次成功 |
+| v1.7.9 | stale box 误 reset 新节点；stateless reset 不重试 | 重试前加 isCurrent 检查；扩展错误字符串 | 最新日志：6437 / 806 / 11365 ms；两次冷启动首次均超时并 reset，mtalk 被杀；没有真机复测 |
+
+这五个版本在约 7 小时内发布。它们的共同点是：**每次只改可观测症状附近的一层（阈值、重试次数、重试顺序、reset 时机），没有一次去验证“pending 握手到底归谁所有、被谁取消、卡在哪一阶段”。**
+
+### 3.2 方法上的五个具体问题
+
+1. **成功标准被版本悄悄改写。** 用户说“超时”，本意是“点击连接测试要等很久/失败”。v1.7.5 用 5 秒，v1.7.6 允许 2 次，v1.7.7 允许 3 次，v1.7.8 允许 3×5 秒。最后把“第 3 次成功了，界面没报错”计为通过。标准和现象不是同一个东西；这必然会得到“发布了 5 次、用户仍说没解决”。
+
+2. **没有基线、分母和对照。** 只有出问题时的日志，没有总测试次数、成功率、耗时分布，也没有“同样操作在 PC/另一个网络/另一个节点上会怎样”的对照。无法回答“这是回归还是偶发”“变好了还是变差了”“是节点线路还是客户端”。例如 PC 上 6 次 ChromeParrot 开关测试全成功，既不能洗清也不能坐实手机上的怀疑。
+
+3. **把相关当因果。** “reset 后成功了”就被写成“reset 后新连接才通，证明 reset 是恢复原因”。但同一次成功也发生在时间流逝、新 UDP socket、新握手、服务端状态变化之后。v1.7.7 的“无 reset 重试无效”和 v1.7.8 的“reset 立即成功”都来自同类日志，却支持了相反的重试策略；没有随机化、对照组或预先写下的预测来区分它们。
+
+4. **验证与故障不在同一层。** 60 个单测全过，测的是 `ConnectionTestRetry` 在给定 fake attempt/reset 回调时调用几次；它无法发现真实 Hysteria2 的 pending 永远不会结束、DNS 会耗 5 秒、reset 会关掉 mtalk。lint、签名、APK SHA 校验、CI 全绿都是发布完整性，不是用户连通性。v1.7.9 发布说明自己写了“没有真机复测”“最坏 15 秒后仍会超时”。这些绿勾不能支持“根因已修复”的标题。
+
+5. **补丁本身扩大了系统面。** 每加一个重试/reset，就新增一个并发状态（旧 box 指向新 box、generation 竞态、stateless reset、网络变化 reset）。结果一部分日志中的新异常其实是被 recovery 引入的。治疗的副作用被当成新的病，继续加补丁。这正是“多个版本迭代仍未解决本身就是问题”的含义。
+
+---
+
+## 四、先停止补丁循环，再做能证伪的实验
+
+### 4.1 立即行动（不再发试探性补丁）
+
+- 把 v1.7.5–v1.7.9 定性为**未验证的缓解**，不是已经修复。v1.7.9 的“失败后最多三次新连接”不应再作为最终方案。
+- **暂停 v1.7.10 工具链/依赖升级和任何连接测试阈值、重试、reset 改动**，直到下面验收门槛满足。一次只验证一个机制，不开第 6 个“顺手修一下”的补丁。
+- v1.7.9 的正式 Release 已发布，不撤回历史；但文档中“根因”措辞应加复核注记，指向本报告。除非有证据，不再让用户用“安装下一版”代替复现。
+
+### 4.2 先测量，再改代码
+
+不改行为前先加只读观测，至少每个测试记录一行结构化日志（含 `test_id`）：
+
+- 用户点击到 Binder 返回的总耗时；最终结果；是否经过重试与被吞掉的重试次数。
+- 每阶段耗时：获取 TUN 会话 → 本地 DNS / DoH（域名节点）→ `offer` 是否复用 pending 以及 pending 的年龄 → UDP socket 创建 → QUIC 握手 → Hysteria2 认证 → 请求头发送 → 首字节 → 第二次请求。
+- 当次 `box`/generation、出站协议与 tag、目标是否是域名、网络接口与网络回调事件、是否发生 reset、reset 杀掉了多少其它连接。
+- **成功路径也必须记日志**。当前只有失败进 `catch` 记日志，导致“成功耗时 11 秒”在日志中完全不可见。
+- 采集同一时刻的服务端日志或包捕获（至少 UDP 源端口、重传、ACK、stateless reset），以及直接网络基准（同一手机的直连 DoH 延迟、其它 TCP 连接）。否则只能继续猜。
+
+### 4.3 最低限度的对照实验（每个都要能推翻当前假设）
+
+| 编号 | 做法 | 用来判定什么 |
+| --- | --- | --- |
+| E1 共享 pending | 冷启动一个 Hysteria2 box：一组立即点测试；另一组先等几分钟或临时排除会先连 mtalk 的 GMS，再点测试；记录 pending 的创建者与年龄 | 若“等一会儿/不让 GMS 先发起”使测试立刻成功，则首次慢的是共享握手；若测试自己发起也必超 5 秒，则另有路径问题 |
+| E2 reset 因果 | 首次 5 秒超时后，随机分两组：A 立即 reset，B 不 reset 只等待/观察原 pending 到自然结束；同时记录原 pending 是否后来成功 | 若 B 等待一段可接受时间后原握手也成功，则 reset 不是恢复原因；若只有 reset + 新 socket 能成功，则问题在旧 socket/旧会话，需要定位源端口/路由而不是再加 reset 次数 |
+| E3 域名 DNS | 对 VMess/VLESS 域名节点，A 正常冷启动；B 先预热/缓存 DNS 或测试 IP 节点；记录 5.34 秒是否复现 | 若预热后测试从 5003 ms 降到 <1 秒，该项根因是冷 DNS 预算，不应算到 Hysteria2 pending 上 |
+| E4 手机上的 ChromeParrot | 同一部手机、同一网络、同一时段，用测试构建交替开启/关闭 `disable_chrome_parrot`，每次冷启动重复足够多次 | 才能判断指纹相关；PC 的 6+6 全成功只能作为阴性对照 |
+| E5 网络/服务端 | 同一节点换 Wi-Fi/蜂窝；同时抓手机直连和经代理的请求、服务端日志/丢包；观察是否只有一个源端口或一个实例卡住 | 区分“客户端等待 bug”与“路径/NAT/服务端丢包”；在此之前不写“节点问题”或“客户端根因”定论 |
+
+每个实验先写预测与判定规则，再做。单次日志只作为线索，不作为结论。
+
+### 4.4 实验确认后，修复应落在哪一层
+
+在 E1–E5 出结果前不下最终代码结论；但可以明确不能再做的是“在外层再加一次重试/reset”。若结果与当前证据一致，候选最小改动是：
+
+1. **Hysteria2 握手的归属**：在 sing-quic 的客户端里区分“共享后台握手”与“用户显式发起的连接测试”；超时后要么能被测试显式取消该 pending，要么测试不能加入一个已被前一个请求遗留的 pending。重连时只关闭/重建 Hysteria2 这个 outbound 的握手和连接，不调用全局 `trafficManager.CloseAllConnections()` / `Network().ResetNetwork()`。
+2. **连接测试本身**：把 DNS、代理握手、HTTP 首字节拆成可显示的阶段；使用一次清晰的总预算；不要用 3 秒内层 `ResponseHeaderTimeout` 偷偷截断 5 秒外层；两次 HTTP GET 不以“外层只有一次 5 秒”共享预算。失败显示真实卡在哪一步，不再用一个“超时”吞掉全部信息。
+3. **禁止把全局 reset 作为自动重试**：它应只是用户明确选择的“重置全部连接”动作，并需显式提示会断开所有现有连接。stale-box 守卫要从“检查后再 reset”改成 reset 操作本身以目标 box 为参数并在其锁内确认。
+4. **如果 E5 显示是外部路径的真实停顿**：正确修复可能是如实显示“线路握手超时/正在重连”，或提示换节点，而不是用代码把 5 秒变成 15 秒再宣布成功。若某参数（如 ChromeParrot）只在手机路径触发，再针对它做协议级修复并保留开关。
+
+### 4.5 下一次发版前的验收门槛（建议）
+
+- 先在测试构建里稳定复现一个**修复前必失败、修复后必通过**的回归用例：模拟一个卡住的 Hysteria2 pending，使第二次请求在没有 reset 时仍只能等同一个 pending；再证明修复只取消/重建该 pending，测试成功且不关闭无关连接。
+- 真机（至少一台 Android 16、一台 Android 10，以及 Wi-Fi/蜂窝各一种）做冷启动/节点切换连续 ≥20 次的基线；记录 P50/P95 总耗时、超时次数、内部重试次数和“真正失败但最终报成功”的次数。建议先与用户约定可接受阈值（例如已连接状态下点击到结果 P95 ≤ 2 秒，且不允许把经过内部超时重试的调用记成“正常成功”）；阈值未定前不设时间承诺。
+- 验收必须同时检查真实流量：同一时刻访问普通网页/其它 App 是否成功；不能只看 `cp.cloudflare.com` 的测试返回。
+- 验收必须确认连接测试不增加其它连接的中断（reset 次数为 0，或只有用户主动点的那项连接受影响）。
+- 发布说明只写已验证的事实；单测、lint、签名通过不再和“网络问题已修复”混写。未完成上述门槛，不发“修复版”。
+
+---
+
+## 五、给文档读者的最短版
+
+- v1.7.9 仍需要 5 秒超时 + reset + 再试；第 3 次甚至要两次 reset，总 11.4 秒。界面没报错是因为重试成功，不是问题不存在。
+- 根因不是单一的超时阈值：sing-quic 0.7.2 的共享 pending 握手不随 5 秒请求超时取消，旧请求卡住后，新请求和测试都只能排在它后面；reset 只是强行毁掉这个 pending 和所有连接。
+- 5 秒外层、3 秒 `ResponseHeaderTimeout`、Hysteria2 15 秒握手超时互相打架；冷 DNS 实测 5.34 秒。超时值该由阶段耗时决定，而不是全局再加几秒。
+- 五个版本不收敛不是巧合：单条日志驱动、没有对照和复现、把“重试后成功”改定义成修复、把仅能证明调用顺序的单测当成网络验证。继续按同样方式发 v1.7.10 或第六个连接测试补丁，只会重演。
+- 下一步是暂停、加观测、做 E1–E5 的对照实验；先证明是哪一层卡住，再在握手归属/单 outbound reset/测试分阶段做最小修复。
