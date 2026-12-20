@@ -146,7 +146,9 @@ class StatsBar @JvmOverloads constructor(
                 Logs.w(e.toString())
                 onMainDispatcher {
                     isEnabled = true
-                    setStatus(app.getText(R.string.connection_test_testing))
+                    // The test failed, but the VPN is still connected. Do not
+                    // leave the bar stuck on "测试中…" after showing the error.
+                    setStatus(app.getText(R.string.vpn_connected))
 
                     activity.snackbar(
                         app.getString(

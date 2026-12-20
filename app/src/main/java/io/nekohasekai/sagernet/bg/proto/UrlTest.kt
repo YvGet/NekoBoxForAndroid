@@ -5,8 +5,15 @@ import io.nekohasekai.sagernet.database.ProxyEntity
 
 class UrlTest {
 
+    companion object {
+        // Also used by the in-app connection test (BaseService.urlTest). Keep the
+        // two paths on the same budget so a slow handshake does not turn into a
+        // false "超时" on the status bar before the node list would time out.
+        const val TIMEOUT_MS = 5000
+    }
+
     val link = DataStore.connectionTestURL
-    private val timeout = 5000
+    private val timeout = TIMEOUT_MS
 
     suspend fun doTest(profile: ProxyEntity): Int {
         return TestInstance(profile, link, timeout).doTest()
