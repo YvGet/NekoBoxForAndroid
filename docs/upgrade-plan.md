@@ -132,7 +132,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 16 KB 页设备或模拟器的测试条件需在 v1.7.10 前确认。
 - 1.15 正式版时间由上游决定，不设日历承诺。
 
-**当前基线（2026-12-20，v1.7.9）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 60 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.9 已提交，待发布。
+**当前基线（2026-12-20，v1.7.9）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 60 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.9 已发布（4 个 APK + `SHA256SUMS.txt`）。
 
 ---
 
@@ -146,6 +146,8 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 修复：`ConnectionTestRetry.run()` 新增 `isCurrent: () -> Boolean` 守卫（`BaseService.urlTest()` 传 `{ data?.proxy?.box === box }`），每次重试 / reset 前检查；过期则抛出原错误交给 StatsBar 的 generation 丢弃，不 reset 新节点、不再拿旧 box 重试。`isTimeout` 扩展为 `isRetryable`：除 timeout/deadline 外，`received a stateless reset` 也走 reset+重试路径。重试日志统一为 `connection test failed (...), reset outbound connections and retry (1/2)`。`ConnectionTestRetryTest` 7 → 10 项（+ stateless reset 重试、stale box 不 retry/reset、reset 后 box 变更停止下一次重试）。
 - 版本：`VERSION_NAME=1.7.9`、`PRE_VERSION_NAME=pre-1.7.9-20261220-1`、`VERSION_CODE=60`（实际 300）；sing-box 仍为 `1.14.10-neko-1`。
 - 本地验证：60 个 JUnit 测试（59 通过、1 个 `sing-box check` 样本测试跳过）；`:app:lintOssDebug` `No issues found.`；本地签名 `:app:assembleOssRelease` 通过，四 APK 均 1.7.9 / 300 / minSdk 23 / targetSdk 35，证书一致。
+- 发布（2026-12-20）：commit `5d77f70`；CI [50607111945](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/runs/50607111945) success；Release Build [50607742862](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/runs/50607742862)（tag=v1.7.9、play=y、publish 留空，head 5d77f70）success。Release id `489879000`，tag `v1.7.9` → `5d77f70`；附件 4 APK + 自动生成 `SHA256SUMS.txt`（369 字节，asset digest `sha256:d4642be8362d8a2f3f4f7b40c9d7cd250228b9723c18ad2a1892577d051a2209`），正文 3259 字符，名称 `NekoBox for Android 1.7.9`。
+- 远端复核（下载到 `.toolchain/release-artifacts/v1.7.9/`）：四个 APK 均 versionName 1.7.9 / versionCode 300 / minSdk 23 / targetSdk 35，证书一致，SHA-256 与 API digest、SHA256SUMS.txt 一致：arm64 `7678acc2117296fb8902f327376d06e1fdf8c880fe7e1e57dd6bd0b7a27022b8`；armeabi-v7a `3218fb969ed31c3b0db5fa30406999510b8365ff7b09a7df443c20fc1732649d`；x86 `86ffa56f2db53ad223e16c351cc10b22af70db28af372be16dd27af6fb9e0ac3`；x86_64 `457933bdac3c0d6373368b465db8c14ea3699f5bf319a3c4c986f9315bdf3608`。
 
 ### v1.7.8：连接测试超时后立即重置，最多三次新连接尝试（2026-12-20）
 
