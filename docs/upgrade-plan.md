@@ -2,7 +2,7 @@
 
 ## 后续维护升级计划（2026-12-19 制定）
 
-> 执行进展（2026-12-20）：v1.7.4 回归加固已发布并完成首轮真机回归；随后按用户日志修复连接测试超时误报，发布 v1.7.5。原定的工具链与发布维护顺延为 v1.7.6。
+> 执行进展（2026-12-20）：v1.7.4 回归加固已发布并完成首轮真机回归；随后按用户日志修复连接测试超时误报，提交 v1.7.5（待 GitHub Actions 恢复后发布，见 v1.7.5 记录）。原定的工具链与发布维护顺延为 v1.7.6。
 
 ### 方向
 
@@ -128,7 +128,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 16 KB 页设备或模拟器的测试条件需在 v1.7.6 前确认。
 - 1.15 正式版时间由上游决定，不设日历承诺。
 
-**当前基线（2026-12-20，v1.7.5）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 50 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.5 已发布（4 个 APK + `SHA256SUMS.txt`）。
+**当前版本（2026-12-20）**：v1.7.5 已提交，本地验证通过、等待发布；线上最新正式版仍为 v1.7.4。sing-box `1.14.10-neko-1`（Neko patch 7 个）· 50 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，CI 中跳过）· lint 通过 · minSdk 23 / targetSdk 35 · AGP 8.8.1 / Kotlin 2.0.21 / Gradle 8.10.2 · Go 1.26.12 · NDK 25.0.8775105 · v1.7.4 已发布（4 个 APK + `SHA256SUMS.txt`）。
 
 ---
 
@@ -141,6 +141,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 修复：`UrlTest.TIMEOUT_MS = 5000` 作为共享常量，`BaseService.urlTest()` 从 3000ms 改为使用它（与节点延迟测试一致）；`StatsBar.testConnection()` 的失败分支之前把状态栏设为「测试中…」且不恢复，现在恢复为 `vpn_connected` 的「已连接，点击此处测试连接」文字，Snackbar 仍显示失败原因。
 - 版本：`VERSION_NAME=1.7.5`、`PRE_VERSION_NAME=pre-1.7.5-20261220-1`、`VERSION_CODE=56`（实际 280）；sing-box 仍为 `1.14.10-neko-1`。
 - 本地验证：50 个 JUnit 测试（未设置 `SING_BOX_CLI` 时 49 通过、1 跳过）；`:app:lintOssDebug` 为 `No issues found.`；本地签名 `:app:assembleOssRelease` 通过，四个 APK 均 1.7.5 / 280 / minSdk 23 / targetSdk 35，证书一致。
+- 发布状态（2026-12-20）：代码提交 `996317f` 已推送。推送后 GitHub Actions 未产生 CI run；手动 dispatch 返回 422 `Actions has been disabled for this repository.`，仓库 Actions 页面提示 “Workflows are not currently being run on this fork due to the scale of GitHub Actions usage. A repository maintainer can choose to re-enable these.”。`actions/permissions` 仍显示 `enabled=true`、workflows 为 `active`，重新 PUT enable 也无效。v1.7.5 **尚未发布**，需维护者在 GitHub Actions 页面手动重新启用工作流后，再 dispatch CI 与 Release Build；当前可下载的正式版仍是 v1.7.4。
 
 ### v1.7.4：回归加固与发布校验自动化（2026-12-20）
 
