@@ -56,6 +56,8 @@
 - v1.7.0 升级前的 `github.com/sagernet/sing-quic v0.5.2`：`Client.offer(ctx)` 持有 `connAccess` 锁并调用 `offerNew(ctx)`；握手认证使用调用方传入的 `ctx`（再包一层 15 秒超时）。发起握手的调用方 context 到期时，本次 offer 会随 RoundTrip 返回错误而结束，之后的调用方重新开始一次 offer。
 - v1.7.0 起 `libcore/go.mod` 使用 `sing-quic v0.7.2-...` 和 `quic-go v0.61.0-sing-box-mod.16`。`hysteria2/client.go` 的 `offer(ctx)` 现在会创建 `c.pending` 并以**客户端生命周期 context** `c.ctx` 运行 `completeOffer`；调用方的 `ctx` 只参与第 184–189、210–214 行的 `select`，到期就返回 `ctx.Err()`，**不会取消 pending 握手，也不会释放它**。等待者可以各自被 context 唤醒，但共享的 pending 只有 `CloseWithError()`（会置 discarded 并取消 pending）或握手自身结束才会结束。
 
+这不是只靠读代码得来的猜测。[hy2probe/probe_test.go](../libcore/internal/hy2probe/probe_test.go) 用本地一个永不回包的 UDP socket 构造了确定性实验（不需要真机、真实节点或凭据）：第一次调用用 250 ms context 超时、打开 1 个 UDP socket；第二次调用同样超时，但**没有打开新 socket**——它加入了第一次留下的 pending；只有在 `CloseWithError()` 之后第三次调用才新建第 2 个 socket。该测试在本版本上通过，正是为了把“旧缺陷行为”固定住；修复依赖后应把它改成新的预期。运行方式见 [README](../libcore/internal/hy2probe/README.md)。
+
 这不是说 sing-quic 的新语义本身一定是错的——避免某个前台请求超时就把后台仍在进行的共享 QUIC 握手拆掉，有其设计理由。问题在于本应用的连接测试和恢复逻辑仍按“调用方超时 = 本次握手结束”的旧语义设计：
 
 1. 打开 VPN 或切换节点会新建整个 box。Android 上的 GMS 几乎立刻向 `mtalk.google.com:5228` 发起连接，于是它先创建了一个 Hysteria2 pending offer（最新日志的 `[0000]`）。
