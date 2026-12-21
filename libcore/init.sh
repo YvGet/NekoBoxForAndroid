@@ -7,11 +7,13 @@ if [ -z "$GOPATH" ]; then
     GOPATH=$(go env GOPATH)
 fi
 
-# Install gomobile
+# Install gomobile (pinned commit of MatsuriDayo/gomobile master2;
+# bump deliberately, never track the moving branch tip)
+GOMOBILE_COMMIT=17d6af34f6bd6d7e1e428e0c652c8b54a46bda4f
 if [ ! -f "$GOPATH/bin/gomobile-matsuri" ]; then
     git clone https://github.com/MatsuriDayo/gomobile.git
     pushd gomobile
-	git checkout origin/master2
+	git checkout $GOMOBILE_COMMIT
     pushd cmd
     pushd gomobile
     go install -v

@@ -1,7 +1,8 @@
 #!/bin/bash
 set -e
 
-source "buildScript/init/env.sh"
+# Fetching pinned sources needs no NDK; keep this script runnable in
+# lightweight CI jobs (config-check CLI build, Go tests) without env.sh.
 ENV_NB4A=1
 source "buildScript/lib/core/get_source_env.sh"
 REPO_ROOT="$(pwd)"
