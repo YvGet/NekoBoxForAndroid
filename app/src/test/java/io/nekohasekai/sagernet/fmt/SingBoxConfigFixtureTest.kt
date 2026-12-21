@@ -9,8 +9,9 @@ import java.io.File
 /**
  * Feeds the sing-box 1.14 migration config samples to the matching CLI.
  *
- * CI has no sing-box binary, so this test is skipped there. Before a release
- * candidate is cut, set SING_BOX_CLI to the libcore-matching CLI and run it.
+ * CI builds the libcore-matching CLI from the pinned, patched sources and
+ * sets SING_BOX_CLI, so this runs on every push. Locally, set SING_BOX_CLI
+ * to a matching sing-box binary to run it.
  */
 class SingBoxConfigFixtureTest {
 
