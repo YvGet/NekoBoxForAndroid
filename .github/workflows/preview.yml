@@ -1,5 +1,9 @@
 name: Preview Build
 on:
+  push:
+    branches:
+      - 'ui/**'
+      - 'preview/**'
   workflow_dispatch:
     inputs:
 permissions:
@@ -51,6 +55,8 @@ jobs:
           if-no-files-found: error
   build:
     name: Build OSS APK
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     needs:
       - libcore
@@ -97,3 +103,15 @@ jobs:
         with:
           name: APKs
           path: ${{ env.APK }}
+      - name: Publish rolling preview prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp "$(find "$APK" -name '*arm64-v8a*.apk' | head -n1)" NekoBox-preview-arm64.apk
+          if ! gh release view preview >/dev/null 2>&1; then
+            gh release create preview --prerelease --title "Preview builds" \
+              --notes "Rolling preview builds from ui/** and preview/** branches. Not for production use."
+          fi
+          gh release upload preview NekoBox-preview-arm64.apk --clobber
+          echo "Preview APK: https://github.com/$GITHUB_REPOSITORY/releases/download/preview/NekoBox-preview-arm64.apk"
