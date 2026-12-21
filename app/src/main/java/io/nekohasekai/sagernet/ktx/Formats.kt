@@ -188,12 +188,33 @@ fun AbstractBean.unusableReason(): io.nekohasekai.sagernet.group.SkipReason? {
 
 fun AbstractBean.isUsableProxy(): Boolean = unusableReason() == null
 
+/**
+ * Provider "notice" pseudo-nodes (upstream #1121): panels inject entries
+ * named like "剩余流量：100GB" that are announcements, not servers.
+ * Conservative phrase match on the display name only.
+ */
+private val TRAFFIC_NOTICE_PHRASES = listOf(
+    "剩余流量", "已用流量", "总流量", "流量重置", "到期时间", "过期时间",
+    "套餐到期", "官网地址", "请更新订阅", "订阅已过期",
+    "Remaining Traffic", "Traffic Remaining", "Traffic Used",
+)
+
+fun AbstractBean.isTrafficNotice(): Boolean {
+    val display = name?.trim().orEmpty()
+    if (display.isEmpty()) return false
+    return TRAFFIC_NOTICE_PHRASES.any { display.contains(it, ignoreCase = true) }
+}
+
 /** Splits parsed beans into usable ones and a per-entry skip report. */
 fun List<AbstractBean>.splitUsableProxies(): Pair<List<AbstractBean>, List<io.nekohasekai.sagernet.group.SkippedProxy>> {
     val usable = mutableListOf<AbstractBean>()
     val skipped = mutableListOf<io.nekohasekai.sagernet.group.SkippedProxy>()
     forEachIndexed { index, bean ->
-        val reason = bean.unusableReason()
+        val reason = if (bean.isTrafficNotice()) {
+            io.nekohasekai.sagernet.group.SkipReason.TRAFFIC_NOTICE
+        } else {
+            bean.unusableReason()
+        }
         if (reason == null) {
             usable.add(bean)
         } else {

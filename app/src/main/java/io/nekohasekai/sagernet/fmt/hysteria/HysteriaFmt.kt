@@ -86,12 +86,12 @@ fun parseHysteria2(url: String): HysteriaBean {
         link.queryParameter("insecure")?.also {
             allowInsecure = it == "1" || it == "true"
         }
-//        link.queryParameter("upmbps")?.also {
-//            uploadMbps = it.toIntOrNull() ?: uploadMbps
-//        }
-//        link.queryParameter("downmbps")?.also {
-//            downloadMbps = it.toIntOrNull() ?: downloadMbps
-//        }
+        link.queryParameter("upmbps")?.also {
+            uploadMbps = it.toIntOrNull() ?: uploadMbps
+        }
+        link.queryParameter("downmbps")?.also {
+            downloadMbps = it.toIntOrNull() ?: downloadMbps
+        }
         link.queryParameter("obfs-password")?.also {
             obfuscation = it
         }

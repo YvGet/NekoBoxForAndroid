@@ -177,11 +177,12 @@ func (b *BoxInstance) Start() (err error) {
 	if b.state == 0 {
 		b.state = 1
 		err = b.Box.Start()
-		if err == nil && b.pauseManager != nil && b.pauseManager.IsNetworkPaused() {
-			// The Android platform default-interface monitor is a stub and never
-			// reports an interface. sing-box 1.14 dispatches an interface update
-			// at startup, so the network is paused because DefaultInterface() is
-			// nil. Resume it here, keeping the previous Android behavior.
+		if err == nil && b.pauseManager != nil && b.pauseManager.IsNetworkPaused() &&
+			defaultInterfaceMonitor.DefaultInterface() != nil {
+			// The startup interface dispatch raced ahead of the Android
+			// default-network push. Wake once here; later transitions are
+			// driven by monitor callbacks. When there is genuinely no
+			// interface, stay paused (correct offline behavior).
 			b.pauseManager.NetworkWake()
 		}
 		return err

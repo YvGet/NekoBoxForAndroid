@@ -23,32 +23,60 @@ fun parseTuic(url: String): TuicBean {
         val rawUser = link.username
         val rawPass = link.password
 
-        if (rawUser.contains(":")) {
-            val parts = rawUser.split(":", limit = 2)
-            uuid = parts[0]
-            token = parts.getOrElse(1) { "" }
-        } else {
-            uuid = rawUser
-            token = rawPass
+        // TUIC has no official URI scheme; panels emit several userinfo
+        // shapes: uuid:password@, uuid@ with password in the password
+        // slot, and base64(uuid:password)@ (3x-ui family, upstream #1090).
+        fun splitUserinfo(user: String, pass: String): Pair<String, String> {
+            if (pass.isNotBlank()) return user to pass
+            if (user.contains(":")) {
+                val parts = user.split(":", limit = 2)
+                return parts[0] to parts.getOrElse(1) { "" }
+            }
+            val decoded = runCatching {
+                String(moe.matsuri.nb4a.utils.Util.b64Decode(user))
+            }.getOrNull()
+            if (decoded != null && decoded.contains(":")) {
+                val parts = decoded.split(":", limit = 2)
+                return parts[0] to parts.getOrElse(1) { "" }
+            }
+            return user to pass
+        }
+
+        val (parsedUuid, parsedToken) = splitUserinfo(rawUser, rawPass)
+        uuid = parsedUuid
+        token = parsedToken
+
+        fun boolParam(vararg names: String): Boolean? {
+            for (name in names) {
+                link.queryParameter(name)?.let {
+                    return it == "1" || it.equals("true", ignoreCase = true)
+                }
+            }
+            return null
         }
 
         link.queryParameter("sni")?.let {
             sni = it
         }
-        link.queryParameter("congestion_control")?.let {
+        (link.queryParameter("congestion_control")
+            ?: link.queryParameter("congestion-controller"))?.let {
             congestionController = it
         }
-        link.queryParameter("udp_relay_mode")?.let {
+        (link.queryParameter("udp_relay_mode")
+            ?: link.queryParameter("udp-relay-mode"))?.let {
             udpRelayMode = it
         }
         link.queryParameter("alpn")?.let {
             alpn = it
         }
-        link.queryParameter("allow_insecure")?.let {
-            if (it == "1") allowInsecure = true
+        boolParam("allow_insecure", "allow-insecure", "insecure")?.let {
+            allowInsecure = it
         }
-        link.queryParameter("disable_sni")?.let {
-            if (it == "1") disableSNI = true
+        boolParam("disable_sni", "disable-sni")?.let {
+            disableSNI = it
+        }
+        boolParam("reduce_rtt", "reduce-rtt")?.let {
+            reduceRTT = it
         }
     }
 }

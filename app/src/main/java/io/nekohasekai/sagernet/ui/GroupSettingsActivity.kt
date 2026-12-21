@@ -251,7 +251,14 @@ class GroupSettingsActivity(
 
         val editingId = DataStore.editingId
         if (editingId == 0L) {
-            GroupManager.createGroup(ProxyGroup().apply { serialize() })
+            val newGroup = GroupManager.createGroup(ProxyGroup().apply { serialize() })
+            // Fetch a manually added subscription immediately instead of
+            // waiting for the group list to notice it.
+            if (newGroup.type == GroupType.SUBSCRIPTION &&
+                newGroup.subscription?.link?.isNotBlank() == true
+            ) {
+                io.nekohasekai.sagernet.group.GroupUpdater.startUpdate(newGroup, true)
+            }
         } else if (needSave()) {
             val entity = SagerDatabase.groupDao.getById(DataStore.editingId)
             if (entity == null) {
