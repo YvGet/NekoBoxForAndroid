@@ -4,7 +4,9 @@
 
 > 执行进展（2026-12-20）：v1.7.4 回归加固已发布并完成首轮真机回归；随后按用户日志修复连接测试超时误报并发布 v1.7.5（期间 GitHub 曾自动停用本 fork 的 Actions，维护者重新启用后恢复）。随后又根据多份真机日志修复连接测试的状态同步与超时恢复，发布 v1.7.6；v1.7.6 安装后连接测试仍会超时，发布 v1.7.7 调整超时重试顺序，但 1.7.7 日志显示无重置的重试无效、reset 后 1.5 秒才成功，再发布 v1.7.8 改为超时后立即 reset、最多三次新连接尝试；又一份 1.7.7 日志暴露了测试中途切节点时旧测试误 reset 新节点、以及 `stateless reset` 不重试的问题，再发布 v1.7.9 修正；原定的工具链与发布维护顺延为 v1.7.10。
 >
-> **复核状态（2026-12-20）：** v1.7.5–v1.7.9 没有消除连接测试的冷启动停顿。最新 v1.7.9 日志里 3 次测试总耗时为 6437 / 806 / 11365 ms；两次有测试的冷启动都先发生 5 秒超时，靠 reset 后的新连接才成功。下文各版的“根因 / 修复”只是当次发布时的判断，不再是已验证的最终结论。**已暂停继续调整连接测试超时 / 重试，v1.7.10 暂缓。** 2026-12-20 晚已实现“只取消选中出站的 pending 握手、连接测试只发一次 HTTP 请求且只做一次尝试、请求 context 是唯一超时来源、不再自动全局 reset”的候选修复（[根因复核](connection-test-root-cause-analysis.md)第六节）。首轮真机 15 次 13 成 2 败；第二轮真机 47 次 43 成、3 条切换中断、1 条移动网络新握手超时，阶段日志显示 UDP socket 1.2ms 就绪、卡在之后的 auth 往返，失败清理生效、4 秒后同一节点重测 1136ms 成功（第七、九节）。随后完成 AI 自己负责的收尾：首次超时且清理后做**一次用户可见的重试**（显示“首次握手超时，正在重试一次…”和“重试后连接成功：总耗时”），不全局 reset、不隐藏第一次超时（第十节）。并用本地真实 Hysteria2 服务端 + 可控 UDP 丢包复现同型现象：丢包 5 秒→auth 超时；取消 pending 并恢复路径→新 socket 立即成功（第十一节）。**瞬时 UDP 丢包足以解释移动网络现象，不再要求用户测试**；版本号未改、未发布。
+> **复核状态（2026-12-20，当时记录）：** v1.7.5–v1.7.9 没有消除连接测试的冷启动停顿。最新 v1.7.9 日志里 3 次测试总耗时为 6437 / 806 / 11365 ms；两次有测试的冷启动都先发生 5 秒超时，靠 reset 后的新连接才成功。下文各版的“根因 / 修复”只是当次发布时的判断，不再是已验证的最终结论。**该状态已于 2026-12-21 更新：连接测试修复与 v1.7.10 已发布，见下方 v1.7.10 记录。** 2026-12-20 晚已实现“只取消选中出站的 pending 握手、连接测试只发一次 HTTP 请求且只做一次尝试、请求 context 是唯一超时来源、不再自动全局 reset”的候选修复（[根因复核](connection-test-root-cause-analysis.md)第六节）。首轮真机 15 次 13 成 2 败；第二轮真机 47 次 43 成、3 条切换中断、1 条移动网络新握手超时，阶段日志显示 UDP socket 1.2ms 就绪、卡在之后的 auth 往返，失败清理生效、4 秒后同一节点重测 1136ms 成功（第七、九节）。随后完成 AI 自己负责的收尾：首次超时且清理后做**一次用户可见的重试**（显示“首次握手超时，正在重试一次…”和“重试后连接成功：总耗时”），不全局 reset、不隐藏第一次超时（第十节）。并用本地真实 Hysteria2 服务端 + 可控 UDP 丢包复现同型现象：丢包 5 秒→auth 超时；取消 pending 并恢复路径→新 socket 立即成功（第十一节）。**瞬时 UDP 丢包足以解释移动网络现象**；该段保留当时的验证状态，正式发布与验证见下方记录。
+
+> **2026-12-21 v1.7.10 已发布（当前状态）：** commit `00bb6d2`；CI [50703564486](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/runs/50703564486) success，Release Build [50704773241](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/runs/50704773241) success（tag=`v1.7.10`、play=y、publish 留空）。Release id `490568127`，tag `v1.7.10` → `00bb6d2`；四个 APK 均已下载复核，版本 1.7.10 / 305、minSdk 23、targetSdk 36、证书一致，SHA-256 与 API digest、`SHA256SUMS.txt` 一致。详细见 `### v1.7.10` 记录。
 
 ### 方向
 
@@ -146,11 +148,21 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 16 KB 页设备或模拟器的测试条件需在 v1.7.10 前确认。
 - 1.15 正式版时间由上游决定，不设日历承诺。
 
-**当前基线（2026-12-21，v1.7.10 第三批后、未发布）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 53 个单测（其中 1 个 `sing-box check` 样本测试需 `SING_BOX_CLI`，跳过）· lint 通过 · minSdk 23 / targetSdk 36 · AGP 8.9.3 / Kotlin 2.1.21 / Gradle 8.11.1 · KSP 2.1.21-2.0.2 · Room 2.8.5 · Go 1.26.12 · NDK 28.2.13676358 · v1.7.9 为最新已发布版本（4 个 APK + `SHA256SUMS.txt`）。
+**当前基线（2026-12-21，v1.7.10 已发布）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 53 个单测（设置 `SING_BOX_CLI` 时 53 项全部执行通过；CI 无 CLI 时 1 项跳过）· lint 通过 · minSdk 23 / targetSdk 36 · AGP 8.9.3 / Kotlin 2.1.21 / Gradle 8.11.1 · KSP 2.1.21-2.0.2 · Room 2.8.5 · Go 1.26.12 · NDK 28.2.13676358 · **v1.7.10 为最新已发布版本**（4 个 APK + `SHA256SUMS.txt`）。
 
 ---
 
 ## 已完成的升级记录（倒序）
+
+### v1.7.10：Android 16 工具链、16 KB 页与连接测试收尾（2026-12-21）
+
+- 版本：`VERSION_NAME=1.7.10`、`PRE_VERSION_NAME=pre-1.7.10-20261221-1`、`VERSION_CODE=61`（实际 305）；sing-box 仍为 `1.14.10-neko-1`。
+- 连接测试：取消选中出站的 Hysteria2 pending 握手（不再全局 reset）、单请求/单 context 预算、失败只清理 pending、首次超时后**一次界面可见的重试**；新增本地可控 UDP 丢包复现（真实 Hysteria2 服务端，丢包 5 秒→auth 超时；清理并恢复路径→新 socket 立即成功）。见[根因复核](connection-test-root-cause-analysis.md)第六、九、十、十一节。
+- Android 16 与工具链：compileSdk/targetSdk 36、build-tools 36.0.0、AGP 8.9.3、Gradle 8.11.1、Kotlin 2.1.21、KSP 2.1.21-2.0.2、Room 2.8.5、OkHttp 5.4.0、NDK 28.2.13676358。arm64-v8a/x86_64 ELF LOAD align `0x4000`，四 APK 通过 `zipalign -P 16`。
+- CI/供应链：Actions 全部 commit SHA 固定并开启仓库 SHA pinning 要求；新增 Dependabot 周更；Release 发布改用 runner 自带 `gh` CLI，去掉无校验的 ghr 下载。
+- 本地验证：`SING_BOX_CLI=sing-box 1.14.10-neko-1` 时 53 项单测全部执行通过（0 skipped、0 failures）；lint `No issues found.`；clean debug、本地签名 release 构建通过；四 ABI APK 均为 1.7.10 / 305 / minSdk 23 / targetSdk 36 / compileSdk 36，签名指纹 `63f0…7a2a`。
+- 发布（2026-12-21）：CI 50703564486 success；Release Build 50704773241 success；Release id `490568127`，tag v1.7.10 → `00bb6d2`。四个 APK 已下载复核签名/元数据/16 KB 对齐与 SHA-256：arm64 `63f93a3ff9abef7c1c360b076f57dde927ccbda8225905ecda08171facf02737`；armeabi-v7a `c1b6eb86c7b19c284f9dc07ad178db59b14a510400ca8bb46027729d86aef752`；x86 `1fe74eedabfac136ac4d6bc5425e9550dbf6f8e6eb9bcc6dbe785e8901d0c922`；x86_64 `431e08f43acc2936bb6f7b409142ddd2cbd665dc64bffebc1ce897a0ab633e28`。发布说明见本地 `.toolchain/release-artifacts/v1.7.10/release-notes.md`。
+- 未验证：本轮没有 Android 16 真机安装/连接回归，也没有 16 KB 页设备或模拟器安装结果；未全量追新 AndroidX 与 `material-about-library`（后者无更新稳定版）。详见发布说明。
 
 ### v1.7.9：过期 box 防护与 stateless reset 重试（2026-12-20）
 
