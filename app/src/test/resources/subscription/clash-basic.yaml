@@ -1,0 +1,77 @@
+proxies:
+  - name: SS-1
+    type: ss
+    server: ss.example.com
+    port: 8388
+    cipher: aes-256-gcm
+    password: ss-password
+  - name: VMess-1
+    type: vmess
+    server: vmess.example.com
+    port: 443
+    uuid: 11111111-1111-1111-1111-111111111111
+    alterId: 0
+    cipher: auto
+    tls: true
+    servername: vmess.example.com
+    network: ws
+    ws-opts:
+      path: /ws
+      headers:
+        Host: vmess.example.com
+  - name: VLESS-1
+    type: vless
+    server: vless.example.com
+    port: 443
+    uuid: 22222222-2222-2222-2222-222222222222
+    tls: true
+    flow: xtls-rprx-vision
+  - name: Trojan-1
+    type: trojan
+    server: trojan.example.com
+    port: 443
+    password: trojan-password
+    sni: trojan.example.com
+  - name: SOCKS-1
+    type: socks5
+    server: socks.example.com
+    port: 1080
+    username: user1
+    password: pass1
+  - name: HTTP-1
+    type: http
+    server: http.example.com
+    port: 8080
+    username: user2
+    password: pass2
+    tls: true
+    sni: http.example.com
+  - name: HY2-1
+    type: hysteria2
+    server: hy2.example.com
+    port: 443
+    password: hy2-password
+    sni: hy2.example.com
+    up: 50
+    down: 100
+  - name: HY1-1
+    type: hysteria
+    server: hy1.example.com
+    port: 443
+    auth-str: hy1-auth
+    sni: hy1.example.com
+    up: 50
+    down: 100
+  - name: TUIC-1
+    type: tuic
+    server: tuic.example.com
+    port: 443
+    uuid: 33333333-3333-3333-3333-333333333333
+    password: tuic-password
+    sni: tuic.example.com
+  - name: AnyTLS-1
+    type: anytls
+    server: anytls.example.com
+    port: 443
+    password: anytls-password
+    sni: anytls.example.com

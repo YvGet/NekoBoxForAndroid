@@ -1,0 +1,13 @@
+proxies:
+  - name: SS-BadPort
+    type: ss
+    server: badport.example.com
+    port: https
+    cipher: aes-256-gcm
+    password: pw
+  - name: SS-Ok
+    type: ss
+    server: ok.example.com
+    port: 8388
+    cipher: aes-256-gcm
+    password: pw

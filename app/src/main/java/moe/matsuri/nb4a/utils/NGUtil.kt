@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.text.Editable
-import android.util.Base64
 import androidx.core.net.toUri
 import io.nekohasekai.sagernet.ktx.Logs
 import java.net.URLDecoder
@@ -89,15 +88,11 @@ object NGUtil {
     }
 
     fun tryDecodeBase64(text: String): String? {
+        // Util.b64Decode accepts both the standard and URL-safe alphabets.
         try {
-            return Base64.decode(text, Base64.NO_WRAP).toString(charset("UTF-8"))
+            return Util.b64Decode(text).toString(charset("UTF-8"))
         } catch (e: Exception) {
-            Logs.i( "Parse base64 standard failed $e")
-        }
-        try {
-            return Base64.decode(text, Base64.NO_WRAP.or(Base64.URL_SAFE)).toString(charset("UTF-8"))
-        } catch (e: Exception) {
-            Logs.i( "Parse base64 url safe failed $e")
+            Logs.i("Parse base64 failed $e")
         }
         return null
     }
@@ -107,7 +102,7 @@ object NGUtil {
      */
     fun encode(text: String): String {
         return try {
-            Base64.encodeToString(text.toByteArray(charset("UTF-8")), Base64.NO_WRAP)
+            Util.b64EncodeOneLine(text.toByteArray(charset("UTF-8")))
         } catch (e: Exception) {
             e.printStackTrace()
             ""

@@ -1,0 +1,22 @@
+proxies:
+  - name: AnyTLS-NoServer
+    type: anytls
+    port: 443
+    password: pw
+  - name: SS-NoPassword
+    type: ss
+    server: nopw.example.com
+    port: 8388
+    cipher: aes-256-gcm
+  - name: VMess-NoUuid
+    type: vmess
+    server: nouuid.example.com
+    port: 443
+    alterId: 0
+    cipher: auto
+  - name: SS-BadPortRange
+    type: ss
+    server: badport.example.com
+    port: 70000
+    cipher: aes-256-gcm
+    password: pw

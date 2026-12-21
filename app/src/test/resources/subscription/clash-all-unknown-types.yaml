@@ -1,0 +1,10 @@
+proxies:
+  - name: WG-Only
+    type: wireguard
+    server: wg.example.com
+    port: 51820
+  - name: Snell-Only
+    type: snell
+    server: snell.example.com
+    port: 443
+    psk: pw

@@ -1,0 +1,27 @@
+proxies:
+  - name: WG-1
+    type: wireguard
+    server: wg.example.com
+    port: 51820
+    private-key: YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=
+    public-key: YmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmI=
+  - name: SSH-1
+    type: ssh
+    server: ssh.example.com
+    port: 22
+    username: root
+    password: pw
+  - name: SSR-1
+    type: ssr
+    server: ssr.example.com
+    port: 8388
+    cipher: aes-256-cfb
+    password: pw
+    protocol: origin
+    obfs: plain
+  - name: SS-Kept
+    type: ss
+    server: kept.example.com
+    port: 8388
+    cipher: aes-256-gcm
+    password: pw

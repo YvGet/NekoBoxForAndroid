@@ -241,7 +241,10 @@ object RawUpdater : GroupUpdater() {
                 val globalClientFingerprint = yaml["global-client-fingerprint"]?.toString() ?: ""
 
                 for (proxy in (yaml["proxies"] as? (List<Map<String, Any?>>) ?: error(
-                    app.getString(R.string.no_proxies_found_in_file)
+                    // runCatching keeps the parser usable from JVM unit tests,
+                    // where the Application singleton is not initialized.
+                    runCatching { app.getString(R.string.no_proxies_found_in_file) }
+                        .getOrDefault("No proxies found in file")
                 ))) {
                     // Note: YAML numbers parsed as "Long"
 

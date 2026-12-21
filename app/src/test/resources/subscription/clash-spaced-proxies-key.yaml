@@ -1,0 +1,7 @@
+proxies :
+  - name: SS-Spaced
+    type: ss
+    server: spaced.example.com
+    port: 8388
+    cipher: aes-256-gcm
+    password: pw

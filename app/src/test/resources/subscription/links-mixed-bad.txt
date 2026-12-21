@@ -1,0 +1,6 @@
+ss://YWVzLTI1Ni1nY206c3MtcGFzc3dvcmQ@ss.example.com:8388#SS-Link
+this is not a link
+vmess://!!!not-base64!!!
+
+trojan://trojan-password@trojan.example.com:443#Trojan-Ok
+unknownscheme://whatever

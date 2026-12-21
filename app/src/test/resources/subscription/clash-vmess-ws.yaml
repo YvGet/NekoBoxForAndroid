@@ -1,0 +1,26 @@
+proxies:
+  - name: VMess-WS-Upgrade
+    type: vmess
+    server: ws.example.com
+    port: 80
+    uuid: 66666666-6666-6666-6666-666666666666
+    alterId: 0
+    cipher: auto
+    network: ws
+    ws-opts:
+      path: /upgrade
+      v2ray-http-upgrade: true
+      headers:
+        Host: ws.example.com
+        X-Custom: dropped
+  - name: VMess-GRPC
+    type: vmess
+    server: grpc.example.com
+    port: 443
+    uuid: 77777777-7777-7777-7777-777777777777
+    alterId: 0
+    cipher: auto
+    tls: true
+    network: grpc
+    grpc-opts:
+      grpc-service-name: GunService
