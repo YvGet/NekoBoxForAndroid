@@ -1588,8 +1588,15 @@ class ConfigurationFragment @JvmOverloads constructor(
                             view,
                             if (selected) {
                                 com.google.android.material.R.attr.colorSecondaryContainer
-                            } else {
+                            } else if (
+                                resources.configuration.uiMode and
+                                android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+                                android.content.res.Configuration.UI_MODE_NIGHT_YES
+                            ) {
                                 com.google.android.material.R.attr.colorSurfaceContainerLow
+                            } else {
+                                // White cards on the tinted light background.
+                                com.google.android.material.R.attr.colorSurfaceContainerLowest
                             }
                         )
                     )

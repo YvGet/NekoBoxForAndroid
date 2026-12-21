@@ -18,15 +18,15 @@
         <item name="colorAccent">@color/material_pink_accent_200</item>
         <item name="colorMaterial100">@color/material_pink_100</item>
         <item name="colorMaterial300">@color/material_pink_300</item>
-        <item name="android:colorBackground">#F2EDF5</item>
-        <item name="colorSurface">#F6F1F8</item>
+        <item name="android:colorBackground">#EFE9F3</item>
+        <item name="colorSurface">#F5F0F7</item>
         <item name="colorSurfaceDim">#E3DAE8</item>
         <item name="colorSurfaceBright">#FFFFFF</item>
         <item name="colorSurfaceContainerLowest">#FFFFFF</item>
         <item name="colorSurfaceContainerLow">#FFFFFF</item>
-        <item name="colorSurfaceContainer">#F1EAF4</item>
-        <item name="colorSurfaceContainerHigh">#EBE3EF</item>
-        <item name="colorSurfaceContainerHighest">#E5DCE9</item>
+        <item name="colorSurfaceContainer">#EAE1F0</item>
+        <item name="colorSurfaceContainerHigh">#E3D8EB</item>
+        <item name="colorSurfaceContainerHighest">#DCCEE4</item>
         <item name="fabColorBackground">?attr/colorPrimaryContainer</item>
         <item name="selectedColorPrimary">?attr/colorPrimary</item>
         <item name="whiteOrTextPrimary">?attr/colorOnSurface</item>
@@ -55,6 +55,9 @@
         <item name="tabRippleColor">?attr/colorControlHighlight</item>
         <item name="colorSecondaryVariant">?attr/colorSecondaryContainer</item>
         <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog" parent="Theme.Material3.DayNight.Dialog.Alert">
@@ -74,15 +77,15 @@
         <item name="colorAccent">@color/material_pink_accent_200</item>
         <item name="colorMaterial100">@color/material_pink_100</item>
         <item name="colorMaterial300">@color/material_pink_300</item>
-        <item name="android:colorBackground">#F2EDF5</item>
-        <item name="colorSurface">#F6F1F8</item>
+        <item name="android:colorBackground">#EFE9F3</item>
+        <item name="colorSurface">#F5F0F7</item>
         <item name="colorSurfaceDim">#E3DAE8</item>
         <item name="colorSurfaceBright">#FFFFFF</item>
         <item name="colorSurfaceContainerLowest">#FFFFFF</item>
         <item name="colorSurfaceContainerLow">#FFFFFF</item>
-        <item name="colorSurfaceContainer">#F1EAF4</item>
-        <item name="colorSurfaceContainerHigh">#EBE3EF</item>
-        <item name="colorSurfaceContainerHighest">#E5DCE9</item>
+        <item name="colorSurfaceContainer">#EAE1F0</item>
+        <item name="colorSurfaceContainerHigh">#E3D8EB</item>
+        <item name="colorSurfaceContainerHighest">#DCCEE4</item>
         <item name="fabColorBackground">?attr/colorPrimaryContainer</item>
         <item name="selectedColorPrimary">?attr/colorPrimary</item>
         <item name="whiteOrTextPrimary">?attr/colorOnSurface</item>
@@ -111,6 +114,9 @@
         <item name="tabRippleColor">?attr/colorControlHighlight</item>
         <item name="colorSecondaryVariant">?attr/colorSecondaryContainer</item>
         <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="windowFixedHeightMajor" type="dimen">95%</item>
     </style>
 
@@ -171,6 +177,7 @@
 
     <style name="Widget.Material3.NavigationView.SagerNet"
         parent="Widget.Material3.NavigationView">
+        <item name="android:background">?attr/colorSurfaceContainer</item>
         <item name="itemShapeAppearance">@style/ShapeAppearance.SagerNet.Full</item>
         <item name="itemShapeFillColor">@color/navigation_item</item>
         <item name="itemIconTint">@color/navigation_icon</item>
@@ -969,6 +976,8 @@
 
     <style name="Theme.Start" parent="Theme.Material3.DayNight">
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="colorPrimary">@android:color/transparent</item>
         <item name="colorPrimaryDark">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">false</item>
