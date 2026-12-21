@@ -41,7 +41,7 @@ Some protocols require separately installed plugins. This fork does not currentl
 
 ## AI maintenance and compliance
 
-- 自 2026-12-19 起，本仓库的日常维护、修复、测试、CI/CD、文档和发布准备均由 AI 维护代理在仓库所有者授权下承担。仓库所有者保留仓库所有权、访问凭据、签名密钥及正式发布的最终决定权。
+- 自 2026-12-19 起，本仓库的日常维护、修复、测试、CI/CD、文档和发布准备均由 AI 维护代理在仓库所有者授权下承担（2026-12-21 起由 Muse 接管，此前为 DeepSeek Harness 代理）。仓库所有者保留仓库所有权、访问凭据、签名密钥及正式发布的最终决定权。
 - 本分支与 `MatsuriDayo/NekoBoxForAndroid` 上游作者没有隶属、合作或背书关系；保留上游名称和版权声明仅用于说明来源。
 - 本分支以 GPL-3.0 分发。每个正式版本的对应源代码就是本仓库相应的 Git tag 或提交；发布二进制时须同时提供对应源代码。软件按「现状」提供，不附带担保。
 - 发布签名密钥与仓库的详细信息见 [发布说明](../RELEASING.md)；完整项目说明与合规声明见 [README](../README.md)。

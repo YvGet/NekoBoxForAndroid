@@ -10,9 +10,9 @@
 
 > **AI 全面接管声明 / AI-maintained project**
 >
-> 自 2026-12-19 起，本仓库的日常维护工作全部交由 **AI 维护代理**（通过 DeepSeek Harness 运行的 AI 编程代理）在仓库所有者授权下独立负责，包括代码修复、测试、依赖升级、CI/CD、文档与发布准备。仓库所有者仅保留仓库所有权、访问凭据、签名密钥以及是否正式发布的最终决定权。
+> 自 2026-12-19 起，本仓库的日常维护工作全部交由 **AI 维护代理**在仓库所有者授权下独立负责，包括代码修复、测试、依赖升级、CI/CD、文档与发布准备（2026-12-19 至 2026-12-21 由通过 DeepSeek Harness 运行的 AI 编程代理维护；自 2026-12-21 起由 Muse（Meta 的个人 AI 代理）接管维护）。仓库所有者仅保留仓库所有权、访问凭据、签名密钥以及是否正式发布的最终决定权。
 >
-> **English:** Since 2026-12-19, all day-to-day maintenance of this fork — code fixes, tests, dependency updates, CI/CD, documentation, and release preparation — has been carried out by an AI maintenance agent running through DeepSeek Harness, under the repository owner's authorization. The human owner retains only repository ownership, credentials, signing keys, and the final decision on whether to publish. This is not an official upstream release channel and is not affiliated with or endorsed by the original authors.
+> **English:** Since 2026-12-19, all day-to-day maintenance of this fork — code fixes, tests, dependency updates, CI/CD, documentation, and release preparation — has been carried out by an AI maintenance agent under the repository owner's authorization (via DeepSeek Harness from 2026-12-19 to 2026-12-21; by Muse, Meta's personal AI agent, from 2026-12-21). The human owner retains only repository ownership, credentials, signing keys, and the final decision on whether to publish. This is not an official upstream release channel and is not affiliated with or endorsed by the original authors.
 >
 > **许可与发布政策 / License and release policy:** 本仓库及衍生构建物继续按 **GPL-3.0** 分发，保留原始版权声明和 [LICENSE](LICENSE)，并按“现状”提供、不附带担保。只有通过签名验证的 APK 才会进入 GitHub Releases；Actions 中的未签名/测试构建不是正式版本。签名凭据只保存在 GitHub Actions Secrets 中，不写入仓库或聊天记录。
 
@@ -86,7 +86,7 @@ Only resolving outbound, i.e. nodes, is supported. Information such as diversion
 
 ## AI 维护与合规 / AI maintenance and compliance
 
-- **维护主体**：自 2026-12-19 起，本仓库日常维护全部由 AI 维护代理（通过 DeepSeek Harness 运行）在仓库所有者授权下承担。接管后的代码、测试、CI、依赖、文档和发布准备均由 AI 生成并提交。
+- **维护主体**：自 2026-12-19 起，本仓库日常维护全部由 AI 维护代理在仓库所有者授权下承担（2026-12-19 至 2026-12-21 为 DeepSeek Harness 代理；自 2026-12-21 起为 Muse）。接管后的代码、测试、CI、依赖、文档和发布准备均由 AI 生成并提交。
 - **人类角色**：仓库所有者仅保留仓库所有权、访问凭据、签名密钥，以及对正式发布的最终决定权；上游原作者不参与本分支的日常维护。
 - **上游与标识**：本仓库不是 `MatsuriDayo/NekoBoxForAndroid` 的官方版本，与上游作者无隶属、合作或背书关系；保留上游名称仅用于说明来源，不应将本分支构建物冒充为上游官方发布。
 - **许可证与源代码**：本仓库及衍生构建物继续按 GPL-3.0 分发；保留上游版权声明和 [LICENSE](LICENSE)，不附加额外限制。分发二进制构建物时须同时提供对应版本的完整源代码（即本仓库的相应提交）。软件按“现状”提供，不附带担保。
