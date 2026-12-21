@@ -320,3 +320,11 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 侧栏移除外链「文档」，文档入口统一放到「关于」页；主界面增加空配置引导与「添加订阅」入口。
 - 节点卡片编辑、分享、删除统一收进「更多操作」菜单并支持撤销。
 - 验证：27 个单测通过；`lintOssDebug` 为 `No issues found.`；GitHub Actions CI 与 Release Build 通过；四个 ABI 的 v1.6.0 APK（versionCode 250）已完成签名与校验值复核。
+
+### v1.7.13（2026-12-21 发布，订阅兼容 P0）
+
+- **发布**: Release Build 自动触发（nb4a.properties 版本合并触发），Release id 491113442，tag `v1.7.13`，versionCode 320；独立校验通过（SHA-256 与 SHA256SUMS 一致、证书 `63f0e8f2…ff7a2a`、16KB 对齐）。
+- **内容**: 订阅兼容 P0 —— 空结果守卫（坏响应不再清空节点组）、Clash YAML 逐节点容错与别名上限 50→1000、幻影节点过滤（TUIC v4/xhttp/mlkem 显式跳过）、事务性对账写入、格式嗅探补强、订阅拉取 30s 超时+10MiB 上限+HTML 错误页识别、3 个 bug 修复（v2ray-plugin tls、Trojan-Go JSON、ShadowTLS TypeMap）、深链接 scheme 对齐；新增订阅解析测试网（46 fixture，单测 54→108）。
+- **真机验证**: 维护者 Xiaomi 2211133C（Android 16）预览包验证通过：订阅更新 103 节点、删除 0、无崩溃。
+- **未验证**: 事务性写入无 JVM 单测（Room 需 Android 运行时），靠编译+CI+真机覆盖；跳过节点的用户侧提示属 P1，尚未做。
+- **回滚**: v1.7.12 同签名可直接降级覆盖。
