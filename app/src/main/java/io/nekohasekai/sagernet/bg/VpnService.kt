@@ -188,7 +188,10 @@ class VpnService : BaseVpnService(),
             }
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && DataStore.appendHttpProxy) {
+        // ProxyInfo cannot carry credentials, so the system HTTP proxy hint
+        // would only produce authentication failures when local proxy auth
+        // is on. TUN routing still covers VPN-mode apps in that case.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && DataStore.appendHttpProxy && !DataStore.localProxyAuth) {
             builder.setHttpProxy(ProxyInfo.buildDirectProxy(LOCALHOST, DataStore.mixedPort))
         }
 

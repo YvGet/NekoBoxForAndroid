@@ -129,6 +129,20 @@ object DataStore : OnPreferenceDataStoreChangeListener {
         get() = getLocalPort(Key.MIXED_PORT, 2080)
         set(value) = saveLocalPort(Key.MIXED_PORT, value)
 
+    var localProxyAuth by configurationStore.boolean(Key.LOCAL_PROXY_AUTH)
+    var localProxyUser by configurationStore.string(Key.LOCAL_PROXY_USER) { "nekobox" }
+    var localProxyPassword by configurationStore.string(Key.LOCAL_PROXY_PASSWORD)
+
+    fun ensureLocalProxyPassword(): String {
+        if (localProxyPassword.isBlank()) {
+            val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"
+            val random = java.security.SecureRandom()
+            localProxyPassword = (1..18).map { alphabet[random.nextInt(alphabet.length)] }
+                .joinToString("")
+        }
+        return localProxyPassword
+    }
+
     fun initGlobal() {
         // Sniff destination override was removed in sing-box 1.13 without a
         // route-action replacement. Existing mode 2 now behaves as sniff-only.

@@ -145,6 +145,20 @@
             app:useSimpleSummaryProvider="true" />
         <SwitchPreference
             app:defaultValue="false"
+            app:key="localProxyAuth"
+            app:summary="@string/local_proxy_auth_sum"
+            app:title="@string/local_proxy_auth" />
+        <EditTextPreference
+            app:dependency="localProxyAuth"
+            app:key="localProxyUser"
+            app:title="@string/local_proxy_user"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:dependency="localProxyAuth"
+            app:key="localProxyPassword"
+            app:title="@string/local_proxy_password" />
+        <SwitchPreference
+            app:defaultValue="false"
             app:key="appendHttpProxy"
             app:summary="@string/append_http_proxy_sum"
             app:title="@string/append_http_proxy" />
