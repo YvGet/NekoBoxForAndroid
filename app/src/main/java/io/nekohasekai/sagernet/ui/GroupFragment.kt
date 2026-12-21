@@ -524,7 +524,7 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
                         }
 
                         GroupType.SUBSCRIPTION -> {
-                            groupStatus.text = if (size == 0L) {
+                            var statusText = if (size == 0L) {
                                 getString(R.string.group_status_empty_subscription)
                             } else {
                                 val date = Date(group.subscription!!.lastUpdated * 1000L)
@@ -534,7 +534,13 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
                                     "${date.month + 1} - ${date.date}"
                                 )
                             }
-
+                            io.nekohasekai.sagernet.group.GroupUpdater.lastFailures[group.id]
+                                ?.let { failure ->
+                                    statusText += "\n" + getString(
+                                        R.string.group_last_update_failed, failure
+                                    )
+                                }
+                            groupStatus.text = statusText
                         }
                     }
                 }

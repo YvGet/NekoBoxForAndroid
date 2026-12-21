@@ -124,6 +124,9 @@ abstract class GroupUpdater {
         val updating = Collections.synchronizedSet<Long>(mutableSetOf())
         val progress = Collections.synchronizedMap<Long, Progress>(mutableMapOf())
 
+        /** Last categorized update failure per group, shown on the group card. */
+        val lastFailures = java.util.concurrent.ConcurrentHashMap<Long, String>()
+
         fun startUpdate(proxyGroup: ProxyGroup, byUser: Boolean) {
             runOnDefaultDispatcher {
                 executeUpdate(proxyGroup, byUser)
@@ -149,10 +152,15 @@ abstract class GroupUpdater {
 
                 try {
                     RawUpdater.doUpdate(proxyGroup, subscription, userInterface, byUser)
+                    lastFailures.remove(proxyGroup.id)
                     true
                 } catch (e: Throwable) {
+                    // Raw exception text stays in the log; the user sees a
+                    // categorized, localized reason.
                     Logs.w(e)
-                    userInterface?.onUpdateFailure(proxyGroup, e.readableMessage)
+                    val message = classifyUpdateFailure(e).localizedMessage()
+                    lastFailures[proxyGroup.id] = message
+                    userInterface?.onUpdateFailure(proxyGroup, message, byUser)
                     finishUpdate(proxyGroup)
                     false
                 }

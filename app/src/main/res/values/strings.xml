@@ -605,4 +605,34 @@
     <string name="empty_subscription_message">Update the subscription to fetch the latest servers.</string>
     <string name="empty_subscription_action">Update subscription</string>
     <string name="documentation_summary">Setup, routing, plugins and maintenance notes</string>
+
+    <string name="retry">Retry</string>
+    <string name="group_update_failed">%s: update failed</string>
+    <string name="group_updated_with_skipped">%s: Updated %2$d proxies (%3$d total, %4$d skipped)</string>
+    <string name="group_skipped">Skipped:\n%s</string>
+    <string name="group_warnings">Notes:\n%s</string>
+    <string name="group_last_update_failed">Last update failed: %s</string>
+    <string name="import_skipped_count"> (%d skipped)</string>
+    <string name="update_failed_network">Network error: could not reach the subscription server</string>
+    <string name="update_failed_http">Subscription server returned HTTP %d</string>
+    <string name="update_failed_certificate">TLS/certificate error while fetching the subscription</string>
+    <string name="update_failed_html">The subscription link returned a web page (login or error page), not subscription data</string>
+    <string name="update_failed_empty">The subscription content is empty</string>
+    <string name="update_failed_unrecognized">The subscription format was not recognized</string>
+    <string name="update_failed_no_usable">No usable proxies in the subscription (all entries were skipped)</string>
+    <string name="update_failed_legacy_dns">This subscription uses the legacy sing-box DNS format removed in sing-box 1.14; ask the provider to update their template</string>
+    <string name="update_failed_unknown">Subscription update failed (see log for details)</string>
+    <string name="update_failed_retained">Your existing proxies were kept unchanged.</string>
+    <string name="skip_reason_missing_field">missing required field</string>
+    <string name="skip_reason_invalid_field">invalid field value</string>
+    <string name="skip_reason_unknown_protocol">unknown protocol</string>
+    <string name="skip_reason_broken_link">link could not be parsed</string>
+    <string name="skip_reason_missing_credential">missing credential</string>
+    <string name="skip_reason_unsupported_transport">transport not supported by sing-box (needs an Xray-based client)</string>
+    <string name="skip_reason_unsupported_version">unsupported protocol version</string>
+    <string name="skip_reason_malformed_entry">malformed entry</string>
+    <string name="skip_reason_traffic_notice">provider traffic notice, not a proxy</string>
+    <string name="warning_legacy_dns_ignored">The config uses the legacy sing-box DNS format (removed in 1.14); proxies were imported, the DNS part was ignored</string>
+    <string name="warning_dialer_proxy_ignored">Some proxies dial through another proxy/group (dialer-proxy); the chain was not imported</string>
+    <string name="update_failed_network_interface">Network interface unavailable: the system gave the core no default interface. Toggle Wi-Fi/mobile data or restart the service, then retry</string>
 </resources>

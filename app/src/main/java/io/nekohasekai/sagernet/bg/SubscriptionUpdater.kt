@@ -95,7 +95,38 @@ object SubscriptionUpdater {
                     nm.notify(2, notification.build())
                 }
 
-                GroupUpdater.executeUpdate(profile, false)
+                val updated = GroupUpdater.executeUpdate(profile, false)
+                // Background failures must not be silent: leave a low-priority
+                // notification (cleared by the next successful update).
+                val failureNotificationId = 10000 + (profile.id % 10000).toInt()
+                if (updated) {
+                    nm.cancel(failureNotificationId)
+                } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                    ContextCompat.checkSelfPermission(
+                        applicationContext, Manifest.permission.POST_NOTIFICATIONS
+                    ) == PackageManager.PERMISSION_GRANTED
+                ) {
+                    nm.notify(
+                        failureNotificationId,
+                        NotificationCompat.Builder(applicationContext, "service-subscription")
+                            .setContentTitle(
+                                applicationContext.getString(
+                                    R.string.group_update_failed, profile.displayName()
+                                )
+                            )
+                            .setContentText(
+                                GroupUpdater.lastFailures[profile.id]
+                                    ?: applicationContext.getString(
+                                        R.string.update_failed_unknown
+                                    )
+                            )
+                            .setSmallIcon(R.drawable.ic_service_active)
+                            .setCategory(NotificationCompat.CATEGORY_ERROR)
+                            .setPriority(NotificationCompat.PRIORITY_LOW)
+                            .setAutoCancel(true)
+                            .build()
+                    )
+                }
             }
 
             nm.cancel(2)

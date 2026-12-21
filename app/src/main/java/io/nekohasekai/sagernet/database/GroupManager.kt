@@ -24,10 +24,13 @@ object GroupManager {
             updated: Map<String, String>,
             deleted: List<String>,
             duplicate: List<String>,
+            skipped: List<io.nekohasekai.sagernet.group.SkippedProxy>,
+            warnings: List<io.nekohasekai.sagernet.group.ParseWarning>,
+            total: Int,
             byUser: Boolean
         )
 
-        suspend fun onUpdateFailure(group: ProxyGroup, message: String)
+        suspend fun onUpdateFailure(group: ProxyGroup, message: String, byUser: Boolean)
     }
 
     private val listeners = ArrayList<Listener>()

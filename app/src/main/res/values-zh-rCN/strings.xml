@@ -519,4 +519,34 @@
     <string name="empty_subscription_message">更新订阅以获取最新节点。</string>
     <string name="empty_subscription_action">更新订阅</string>
     <string name="documentation_summary">使用、路由、插件与维护说明</string>
+
+    <string name="retry">重试</string>
+    <string name="group_update_failed">%s：更新失败</string>
+    <string name="group_updated_with_skipped">%s：更新了 %2$d 个节点（共 %3$d 个，跳过 %4$d 个）</string>
+    <string name="group_skipped">已跳过：\n%s</string>
+    <string name="group_warnings">提示：\n%s</string>
+    <string name="group_last_update_failed">上次更新失败：%s</string>
+    <string name="import_skipped_count">（跳过 %d 个）</string>
+    <string name="update_failed_network">网络错误：无法连接订阅服务器</string>
+    <string name="update_failed_http">订阅服务器返回 HTTP %d</string>
+    <string name="update_failed_certificate">拉取订阅时发生 TLS/证书错误</string>
+    <string name="update_failed_html">订阅链接返回的是网页（登录页或错误页），不是订阅数据</string>
+    <string name="update_failed_empty">订阅内容为空</string>
+    <string name="update_failed_unrecognized">无法识别的订阅格式</string>
+    <string name="update_failed_no_usable">订阅中没有可用节点（全部条目被跳过）</string>
+    <string name="update_failed_legacy_dns">该订阅使用 sing-box 1.14 已移除的旧版 DNS 格式，请联系服务商更新模板</string>
+    <string name="update_failed_unknown">订阅更新失败（详情见日志）</string>
+    <string name="update_failed_retained">原有节点已保留，未做任何改动。</string>
+    <string name="skip_reason_missing_field">缺少必填字段</string>
+    <string name="skip_reason_invalid_field">字段值不合法</string>
+    <string name="skip_reason_unknown_protocol">未知协议</string>
+    <string name="skip_reason_broken_link">链接无法解析</string>
+    <string name="skip_reason_missing_credential">缺少凭据</string>
+    <string name="skip_reason_unsupported_transport">sing-box 不支持的传输方式（需 Xray 系客户端）</string>
+    <string name="skip_reason_unsupported_version">不支持的协议版本</string>
+    <string name="skip_reason_malformed_entry">条目格式损坏</string>
+    <string name="skip_reason_traffic_notice">服务商流量提示（非节点）</string>
+    <string name="warning_legacy_dns_ignored">配置使用旧版 sing-box DNS 格式（1.14 已移除）；节点已导入，DNS 部分被忽略</string>
+    <string name="warning_dialer_proxy_ignored">部分节点设置了经其他节点/组拨号（dialer-proxy），链式关系未导入</string>
+    <string name="update_failed_network_interface">网络接口不可用：系统未向核心提供默认网络接口，请切换 Wi-Fi/移动数据或重启服务后重试</string>
 </resources>

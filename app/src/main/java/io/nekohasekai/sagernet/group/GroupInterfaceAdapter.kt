@@ -33,57 +33,101 @@ class GroupInterfaceAdapter(val context: ThemedActivity) : GroupManager.Interfac
         updated: Map<String, String>,
         deleted: List<String>,
         duplicate: List<String>,
+        skipped: List<SkippedProxy>,
+        warnings: List<ParseWarning>,
+        total: Int,
         byUser: Boolean
     ) {
-        if (changed == 0 && duplicate.isEmpty()) {
+        if (changed == 0 && duplicate.isEmpty() && skipped.isEmpty() && warnings.isEmpty()) {
             if (byUser) context.snackbar(
                     context.getString(
                             R.string.group_no_difference, group.displayName()
                     )
             ).show()
-        } else {
-            context.snackbar(context.getString(R.string.group_updated, group.name, changed)).show()
-
-            var status = ""
-            if (added.isNotEmpty()) {
-                status += context.getString(
-                        R.string.group_added, added.joinToString("\n", postfix = "\n\n")
-                )
-            }
-            if (updated.isNotEmpty()) {
-                status += context.getString(R.string.group_changed,
-                        updated.map { it }.joinToString("\n", postfix = "\n\n") {
-                            if (it.key == it.value) it.key else "${it.key} => ${it.value}"
-                        })
-            }
-            if (deleted.isNotEmpty()) {
-                status += context.getString(
-                        R.string.group_deleted, deleted.joinToString("\n", postfix = "\n\n")
-                )
-            }
-            if (duplicate.isNotEmpty()) {
-                status += context.getString(
-                        R.string.group_duplicate, duplicate.joinToString("\n", postfix = "\n\n")
-                )
-            }
-
-            onMainDispatcher {
-                delay(1000L)
-
-                MaterialAlertDialogBuilder(context).setTitle(
-                        context.getString(
-                                R.string.group_diff, group.displayName()
-                        )
-                ).setMessage(status.trim()).setPositiveButton(android.R.string.ok, null).show()
-            }
-
+            return
         }
 
+        context.snackbar(
+            if (skipped.isEmpty()) {
+                context.getString(R.string.group_updated, group.name, changed)
+            } else {
+                context.getString(
+                    R.string.group_updated_with_skipped,
+                    group.name, changed, total, skipped.size
+                )
+            }
+        ).show()
+
+        var status = ""
+        if (added.isNotEmpty()) {
+            status += context.getString(
+                    R.string.group_added, added.joinToString("\n", postfix = "\n\n")
+            )
+        }
+        if (updated.isNotEmpty()) {
+            status += context.getString(R.string.group_changed,
+                    updated.map { it }.joinToString("\n", postfix = "\n\n") {
+                        if (it.key == it.value) it.key else "${it.key} => ${it.value}"
+                    })
+        }
+        if (deleted.isNotEmpty()) {
+            status += context.getString(
+                    R.string.group_deleted, deleted.joinToString("\n", postfix = "\n\n")
+            )
+        }
+        if (duplicate.isNotEmpty()) {
+            status += context.getString(
+                    R.string.group_duplicate, duplicate.joinToString("\n", postfix = "\n\n")
+            )
+        }
+        if (skipped.isNotEmpty()) {
+            status += context.getString(
+                    R.string.group_skipped,
+                    skipped.joinToString("\n", postfix = "\n\n") { skip ->
+                        val label = skip.name?.takeIf { it.isNotBlank() }
+                            ?: skip.index?.let { "#$it" }
+                            ?: "?"
+                        "$label — ${skip.reason.localizedText()}"
+                    }
+            )
+        }
+        if (warnings.isNotEmpty()) {
+            status += context.getString(
+                    R.string.group_warnings,
+                    warnings.joinToString("\n", postfix = "\n\n") { it.localizedText() }
+            )
+        }
+
+        onMainDispatcher {
+            delay(1000L)
+
+            MaterialAlertDialogBuilder(context).setTitle(
+                    context.getString(
+                            R.string.group_diff, group.displayName()
+                    )
+            ).setMessage(status.trim()).setPositiveButton(android.R.string.ok, null).show()
+        }
     }
 
-    override suspend fun onUpdateFailure(group: ProxyGroup, message: String) {
+    override suspend fun onUpdateFailure(group: ProxyGroup, message: String, byUser: Boolean) {
         onMainDispatcher {
-            context.snackbar(message).show()
+            if (byUser) {
+                MaterialAlertDialogBuilder(context)
+                    .setTitle(
+                        context.getString(R.string.group_update_failed, group.displayName())
+                    )
+                    .setMessage(
+                        message + "\n\n" +
+                            context.getString(R.string.update_failed_retained)
+                    )
+                    .setPositiveButton(R.string.retry) { _, _ ->
+                        GroupUpdater.startUpdate(group, true)
+                    }
+                    .setNegativeButton(android.R.string.ok, null)
+                    .show()
+            } else {
+                context.snackbar(message).show()
+            }
         }
     }
 

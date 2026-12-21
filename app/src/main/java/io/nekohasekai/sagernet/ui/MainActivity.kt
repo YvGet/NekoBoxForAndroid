@@ -23,6 +23,7 @@ import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.GroupType
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.group.localizedMessage
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.aidl.ISagerNetService
 import io.nekohasekai.sagernet.aidl.SpeedDisplayData
@@ -231,10 +232,21 @@ class MainActivity : ThemedActivity(),
 
     suspend fun importProfile(uri: Uri) {
         val profile = try {
-            parseProxies(uri.toString()).getOrNull(0) ?: error(getString(R.string.no_proxies_found))
+            val result = io.nekohasekai.sagernet.ktx.parseProxiesDetailed(uri.toString())
+            result.proxies.getOrNull(0) ?: throw io.nekohasekai.sagernet.group
+                .SubscriptionParseException(
+                    if (result.skipped.isNotEmpty()) {
+                        io.nekohasekai.sagernet.group.ParseFailure.NO_USABLE_PROXIES
+                    } else {
+                        io.nekohasekai.sagernet.group.ParseFailure.UNRECOGNIZED_FORMAT
+                    }
+                )
         } catch (e: Exception) {
             onMainDispatcher {
-                alert(e.readableMessage).show()
+                alert(
+                    io.nekohasekai.sagernet.group.classifyUpdateFailure(e)
+                        .localizedMessage()
+                ).show()
             }
             return
         }
