@@ -90,3 +90,41 @@ dependencies {
     // Real org.json implementation for JVM unit tests (the Android stub throws).
     testImplementation("org.json:json:20240303")
 }
+
+// Temporary CI diagnostic: surface unit-test failures into lint.txt so the
+// PR failure comment can show them. Remove once the P1 CI failure is fixed.
+val ciTestDiag by tasks.registering {
+    doLast {
+        val out = File(layout.buildDirectory.get().asFile, "lint.txt")
+        val sb = StringBuilder()
+        val resultsDir = File(layout.buildDirectory.get().asFile, "test-results")
+        if (!resultsDir.exists()) {
+            sb.append("Error: no test-results directory (test task failed before writing results)\n")
+        } else {
+            resultsDir.walkTopDown().filter { it.extension == "xml" }.forEach { f ->
+                val text = f.readText()
+                val failures = Regex("""failures="(\d+)"""").find(text)?.groupValues?.get(1) ?: "?"
+                val errors = Regex("""errors="(\d+)"""").find(text)?.groupValues?.get(1) ?: "?"
+                sb.append("Error: ${f.name} failures=$failures errors=$errors\n")
+                Regex("""<failure message="([^"]*)"""").findAll(text).take(5).forEach { m ->
+                    sb.append("Error: failure: ${m.groupValues[1].take(300)}\n")
+                }
+                Regex("""<error message="([^"]*)"""").findAll(text).take(5).forEach { m ->
+                    sb.append("Error: error: ${m.groupValues[1].take(300)}\n")
+                }
+            }
+            resultsDir.walkTopDown().filter { it.name.endsWith(".bin") || it.name.contains("output") }.take(5).forEach { f ->
+                sb.append("Error: worker file ${f.name} size=${f.length()}\n")
+            }
+        }
+        out.writeText(sb.toString())
+    }
+}
+tasks.withType<Test>().configureEach {
+    finalizedBy(ciTestDiag)
+    testLogging {
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStandardStreams = true
+        events("failed", "standardError")
+    }
+}
