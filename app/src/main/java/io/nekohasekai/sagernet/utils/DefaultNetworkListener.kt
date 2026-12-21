@@ -78,9 +78,14 @@ object DefaultNetworkListener {
     suspend fun get() = if (fallback) {
         SagerNet.connectivity.activeNetwork
             ?: throw UnknownHostException() // failed to listen, return current if available
-    } else NetworkMessage.Get().run {
-        networkActor.send(this)
-        response.await()
+    } else {
+        // Fast path: if the actor has no network (e.g. a callback was
+        // missed during a transition), the system active network is a
+        // better answer than suspending until the next Put arrives.
+        SagerNet.connectivity.activeNetwork ?: NetworkMessage.Get().run {
+            networkActor.send(this)
+            response.await()
+        }
     }
 
     suspend fun stop(key: Any) = networkActor.send(NetworkMessage.Stop(key))

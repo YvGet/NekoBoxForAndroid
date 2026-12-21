@@ -275,21 +275,46 @@ class BaseService {
         var upstreamInterfaceName: String?
 
         suspend fun preInit() {
+            // Push the current default interface before the box starts so
+            // its first interface dispatch sees a real interface.
+            SagerNet.connectivity.activeNetwork?.let { pushDefaultInterface(it) }
             DefaultNetworkListener.start(this) { network ->
-                val link = network?.let { SagerNet.connectivity.getLinkProperties(it) } ?: return@start
+                if (network == null) {
+                    // Default network lost: clear the stale underlying
+                    // network and tell the core there is no interface.
+                    SagerNet.underlyingNetwork = null
+                    DataStore.vpnService?.updateUnderlyingNetwork()
+                    upstreamInterfaceName = null
+                    Libcore.updateDefaultInterface("", -1)
+                    return@start
+                }
+                val link = SagerNet.connectivity.getLinkProperties(network)
                 val oldNetwork = SagerNet.underlyingNetwork
                 SagerNet.underlyingNetwork = network
                 DataStore.vpnService?.updateUnderlyingNetwork()
+                pushDefaultInterface(network, link?.interfaceName)
                 //
                 val oldName = upstreamInterfaceName
-                upstreamInterfaceName = link.interfaceName
-                if (oldName != null && (oldName != link.interfaceName || oldNetwork != network)) {
-                    Logs.d("Network changed: $oldName -> ${link.interfaceName}")
+                upstreamInterfaceName = link?.interfaceName
+                if (oldName != null && (oldName != link?.interfaceName || oldNetwork != network)) {
+                    Logs.d("Network changed: $oldName -> ${link?.interfaceName}")
                     if (DataStore.networkChangeResetConnections) {
                         Libcore.resetAllConnections(true)
                     }
                 }
             }
+        }
+
+        private fun pushDefaultInterface(network: android.net.Network, interfaceName: String? = null) {
+            val name = interfaceName
+                ?: SagerNet.connectivity.getLinkProperties(network)?.interfaceName
+                ?: return
+            val index = try {
+                java.net.NetworkInterface.getByName(name)?.index ?: -1
+            } catch (_: Exception) {
+                -1
+            }
+            Libcore.updateDefaultInterface(name, index)
         }
 
         var wakeLock: PowerManager.WakeLock?

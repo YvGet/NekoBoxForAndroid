@@ -25,9 +25,9 @@ import java.io.File
 /**
  * Regression tests for the subscription import parsers.
  *
- * The P0 tolerance fixes flipped the former KNOWN BUG baselines; the
- * remaining KNOWN BUG mark is a P1-scoped field-completion item
- * (ech-opts.config). Everything else guards behavior that must not regress.
+ * The P0 tolerance fixes flipped the former KNOWN BUG baselines; P1
+ * field completion flipped the last one (ech-opts.config). Everything
+ * guards behavior that must not regress.
  */
 class SubscriptionParseTest {
 
@@ -411,6 +411,7 @@ class SubscriptionParseTest {
         assertEquals("wg1.example.com", first.serverAddress)
         assertEquals(51820, first.serverPort)
         assertEquals(1280, first.mtu)
+        assertEquals("1, 2, 3", first.reserved)
         val second = beans[1] as WireGuardBean
         assertEquals("wg2.example.com", second.serverAddress)
         assertNotNull(second.peerPreSharedKey)
@@ -476,9 +477,80 @@ class SubscriptionParseTest {
         assertEquals(1, beans.size)
         val vmess = beans.byName<VMessBean>("VMess-ECH")
         assertEquals(true, vmess.enableECH)
-        // KNOWN BUG (P1 field completion, upstream #1174): ech-opts.config
-        // is silently dropped; the node itself must not be lost.
-        assertTrue(vmess.echConfig.isNullOrBlank())
+        // P1 field completion (upstream #1174): ech-opts.config is mapped.
+        assertEquals(
+            "AEFEAEQwAAAAAAAABwAAc3RlYWx0aC5leGFtcGxlLmNvbQAA", vmess.echConfig
+        )
+    }
+
+    @Test
+    fun clashFieldCompletion() {
+        val beans = parseOk("clash-fields.yaml")
+        // Hy2-BadObfs is skipped: sing-box only implements salamander.
+        assertEquals(5, beans.size)
+
+        val vmess = beans.byName<VMessBean>("VMess-Smux")
+        assertEquals(2, vmess.muxType) // yamux
+        assertEquals(8, vmess.muxConcurrency)
+        assertTrue(vmess.certificates.contains("BEGIN CERTIFICATE"))
+
+        val ss = beans.byName<ShadowsocksBean>("SS-UoT")
+        assertEquals(true, ss.sUoT)
+
+        val hy2 = beans.byName<HysteriaBean>("Hy2-Fields")
+        assertEquals(30, hy2.hopInterval)
+        assertTrue(hy2.caText.contains("BEGIN CERTIFICATE"))
+
+        val tuic = beans.byName<TuicBean>("Tuic-Fields")
+        assertEquals(1400, tuic.mtu)
+        assertTrue(tuic.caText.contains("BEGIN CERTIFICATE"))
+
+        val anytls = beans.byName<AnyTLSBean>("AnyTLS-ECH")
+        assertEquals(
+            "AEFEAEQwAAAAAAAABwAAc3RlYWx0aC5leGFtcGxlLmNvbQAA", anytls.echConfig
+        )
+    }
+
+    @Test
+    fun sip008ParsesServers() {
+        val result = runBlocking {
+            RawUpdater.parseRawDetailed(fixture("sip008.json"))
+        }
+        assertEquals(2, result.proxies.size)
+        val ss1 = result.proxies.byName<ShadowsocksBean>("SIP008-SS1")
+        assertEquals("ss1.example.com", ss1.serverAddress)
+        assertEquals(8388, ss1.serverPort)
+        assertEquals("aes-256-gcm", ss1.method)
+        assertTrue(ss1.plugin.contains("obfs-local"))
+        // The password-less third server is skipped with a reason.
+        assertEquals(1, result.skipped.size)
+        assertEquals(SkipReason.MISSING_CREDENTIAL, result.skipped[0].reason)
+    }
+
+    @Test
+    fun tuicLinkVariantsParse() {
+        val beans = parseOk("links-tuic-variants.txt")
+        assertEquals(4, beans.size)
+
+        val standard = beans.byName<TuicBean>("Tuic-Standard")
+        assertEquals("11111111-1111-1111-1111-111111111111", standard.uuid)
+        assertEquals("tuic-password", standard.token)
+        assertEquals(true, standard.allowInsecure)
+        assertEquals(true, standard.reduceRTT)
+
+        // 3x-ui shape: base64(uuid:password) userinfo (upstream #1090).
+        val b64 = beans.byName<TuicBean>("Tuic-3xui-B64")
+        assertEquals("33333333-3333-3333-3333-333333333333", b64.uuid)
+        assertEquals("tuic-pass-3xui", b64.token)
+
+        val dash = beans.byName<TuicBean>("Tuic-DashParams")
+        assertEquals("bbr", dash.congestionController)
+        assertEquals("quic", dash.udpRelayMode)
+        assertEquals(true, dash.disableSNI)
+
+        val hy2 = beans.byName<HysteriaBean>("Hy2-Bandwidth")
+        assertEquals(50, hy2.uploadMbps)
+        assertEquals(200, hy2.downloadMbps)
     }
 
     @Test
