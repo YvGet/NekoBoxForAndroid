@@ -1,0 +1,305 @@
+proxy-groups: []
+x-common: &common
+  type: ss
+  cipher: aes-256-gcm
+proxies:
+  - name: Alias-0
+    <<: *common
+    server: a0.example.com
+    port: 8388
+    password: pw
+  - name: Alias-1
+    <<: *common
+    server: a1.example.com
+    port: 8388
+    password: pw
+  - name: Alias-2
+    <<: *common
+    server: a2.example.com
+    port: 8388
+    password: pw
+  - name: Alias-3
+    <<: *common
+    server: a3.example.com
+    port: 8388
+    password: pw
+  - name: Alias-4
+    <<: *common
+    server: a4.example.com
+    port: 8388
+    password: pw
+  - name: Alias-5
+    <<: *common
+    server: a5.example.com
+    port: 8388
+    password: pw
+  - name: Alias-6
+    <<: *common
+    server: a6.example.com
+    port: 8388
+    password: pw
+  - name: Alias-7
+    <<: *common
+    server: a7.example.com
+    port: 8388
+    password: pw
+  - name: Alias-8
+    <<: *common
+    server: a8.example.com
+    port: 8388
+    password: pw
+  - name: Alias-9
+    <<: *common
+    server: a9.example.com
+    port: 8388
+    password: pw
+  - name: Alias-10
+    <<: *common
+    server: a10.example.com
+    port: 8388
+    password: pw
+  - name: Alias-11
+    <<: *common
+    server: a11.example.com
+    port: 8388
+    password: pw
+  - name: Alias-12
+    <<: *common
+    server: a12.example.com
+    port: 8388
+    password: pw
+  - name: Alias-13
+    <<: *common
+    server: a13.example.com
+    port: 8388
+    password: pw
+  - name: Alias-14
+    <<: *common
+    server: a14.example.com
+    port: 8388
+    password: pw
+  - name: Alias-15
+    <<: *common
+    server: a15.example.com
+    port: 8388
+    password: pw
+  - name: Alias-16
+    <<: *common
+    server: a16.example.com
+    port: 8388
+    password: pw
+  - name: Alias-17
+    <<: *common
+    server: a17.example.com
+    port: 8388
+    password: pw
+  - name: Alias-18
+    <<: *common
+    server: a18.example.com
+    port: 8388
+    password: pw
+  - name: Alias-19
+    <<: *common
+    server: a19.example.com
+    port: 8388
+    password: pw
+  - name: Alias-20
+    <<: *common
+    server: a20.example.com
+    port: 8388
+    password: pw
+  - name: Alias-21
+    <<: *common
+    server: a21.example.com
+    port: 8388
+    password: pw
+  - name: Alias-22
+    <<: *common
+    server: a22.example.com
+    port: 8388
+    password: pw
+  - name: Alias-23
+    <<: *common
+    server: a23.example.com
+    port: 8388
+    password: pw
+  - name: Alias-24
+    <<: *common
+    server: a24.example.com
+    port: 8388
+    password: pw
+  - name: Alias-25
+    <<: *common
+    server: a25.example.com
+    port: 8388
+    password: pw
+  - name: Alias-26
+    <<: *common
+    server: a26.example.com
+    port: 8388
+    password: pw
+  - name: Alias-27
+    <<: *common
+    server: a27.example.com
+    port: 8388
+    password: pw
+  - name: Alias-28
+    <<: *common
+    server: a28.example.com
+    port: 8388
+    password: pw
+  - name: Alias-29
+    <<: *common
+    server: a29.example.com
+    port: 8388
+    password: pw
+  - name: Alias-30
+    <<: *common
+    server: a30.example.com
+    port: 8388
+    password: pw
+  - name: Alias-31
+    <<: *common
+    server: a31.example.com
+    port: 8388
+    password: pw
+  - name: Alias-32
+    <<: *common
+    server: a32.example.com
+    port: 8388
+    password: pw
+  - name: Alias-33
+    <<: *common
+    server: a33.example.com
+    port: 8388
+    password: pw
+  - name: Alias-34
+    <<: *common
+    server: a34.example.com
+    port: 8388
+    password: pw
+  - name: Alias-35
+    <<: *common
+    server: a35.example.com
+    port: 8388
+    password: pw
+  - name: Alias-36
+    <<: *common
+    server: a36.example.com
+    port: 8388
+    password: pw
+  - name: Alias-37
+    <<: *common
+    server: a37.example.com
+    port: 8388
+    password: pw
+  - name: Alias-38
+    <<: *common
+    server: a38.example.com
+    port: 8388
+    password: pw
+  - name: Alias-39
+    <<: *common
+    server: a39.example.com
+    port: 8388
+    password: pw
+  - name: Alias-40
+    <<: *common
+    server: a40.example.com
+    port: 8388
+    password: pw
+  - name: Alias-41
+    <<: *common
+    server: a41.example.com
+    port: 8388
+    password: pw
+  - name: Alias-42
+    <<: *common
+    server: a42.example.com
+    port: 8388
+    password: pw
+  - name: Alias-43
+    <<: *common
+    server: a43.example.com
+    port: 8388
+    password: pw
+  - name: Alias-44
+    <<: *common
+    server: a44.example.com
+    port: 8388
+    password: pw
+  - name: Alias-45
+    <<: *common
+    server: a45.example.com
+    port: 8388
+    password: pw
+  - name: Alias-46
+    <<: *common
+    server: a46.example.com
+    port: 8388
+    password: pw
+  - name: Alias-47
+    <<: *common
+    server: a47.example.com
+    port: 8388
+    password: pw
+  - name: Alias-48
+    <<: *common
+    server: a48.example.com
+    port: 8388
+    password: pw
+  - name: Alias-49
+    <<: *common
+    server: a49.example.com
+    port: 8388
+    password: pw
+  - name: Alias-50
+    <<: *common
+    server: a50.example.com
+    port: 8388
+    password: pw
+  - name: Alias-51
+    <<: *common
+    server: a51.example.com
+    port: 8388
+    password: pw
+  - name: Alias-52
+    <<: *common
+    server: a52.example.com
+    port: 8388
+    password: pw
+  - name: Alias-53
+    <<: *common
+    server: a53.example.com
+    port: 8388
+    password: pw
+  - name: Alias-54
+    <<: *common
+    server: a54.example.com
+    port: 8388
+    password: pw
+  - name: Alias-55
+    <<: *common
+    server: a55.example.com
+    port: 8388
+    password: pw
+  - name: Alias-56
+    <<: *common
+    server: a56.example.com
+    port: 8388
+    password: pw
+  - name: Alias-57
+    <<: *common
+    server: a57.example.com
+    port: 8388
+    password: pw
+  - name: Alias-58
+    <<: *common
+    server: a58.example.com
+    port: 8388
+    password: pw
+  - name: Alias-59
+    <<: *common
+    server: a59.example.com
+    port: 8388
+    password: pw

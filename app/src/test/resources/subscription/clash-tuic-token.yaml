@@ -1,0 +1,7 @@
+proxies:
+  - name: TUIC-V4
+    type: tuic
+    server: tuic4.example.com
+    port: 443
+    token: tuic-token
+    sni: tuic4.example.com

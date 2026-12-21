@@ -1,0 +1,33 @@
+proxies:
+  - name: SS-Obfs
+    type: ss
+    server: obfs.example.com
+    port: 8388
+    cipher: aes-128-gcm
+    password: pw1
+    plugin: obfs
+    plugin-opts:
+      mode: http
+      host: obfs.example.com
+  - name: SS-V2rayPlugin
+    type: ss
+    server: v2p.example.com
+    port: 443
+    cipher: chacha20-ietf-poly1305
+    password: pw2
+    plugin: v2ray-plugin
+    plugin-opts:
+      mode: websocket
+      tls: true
+      host: v2p.example.com
+      path: /v2p
+      mux: true
+  - name: SS-UnknownPlugin
+    type: ss
+    server: unk.example.com
+    port: 8388
+    cipher: aes-256-gcm
+    password: pw3
+    plugin: shadow-tls
+    plugin-opts:
+      host: unk.example.com

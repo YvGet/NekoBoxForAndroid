@@ -1,0 +1,22 @@
+global-client-fingerprint: firefox
+proxies:
+  - name: VLESS-Reality
+    type: vless
+    server: reality.example.com
+    port: 443
+    uuid: 44444444-4444-4444-4444-444444444444
+    tls: true
+    flow: xtls-rprx-vision
+    reality-opts:
+      public-key: AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdE
+      short-id: ab12cd34
+    client-fingerprint: chrome
+  - name: VLESS-Reality-NoFP
+    type: vless
+    server: reality2.example.com
+    port: 8443
+    uuid: 55555555-5555-5555-5555-555555555555
+    tls: true
+    reality-opts:
+      public-key: ZzYyXxWwVvUuTtSsRrQqPpOoNnMmLlKkJjIiHhGgF
+      short-id: "0123"

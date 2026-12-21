@@ -1,0 +1,13 @@
+proxies:
+  - name: VMess-ECH
+    type: vmess
+    server: ech.example.com
+    port: 443
+    uuid: 11111111-1111-1111-1111-111111111111
+    alterId: 0
+    cipher: auto
+    tls: true
+    servername: ech.example.com
+    ech-opts:
+      enable: true
+      config: AEFEAEQwAAAAAAAABwAAc3RlYWx0aC5leGFtcGxlLmNvbQAA

@@ -1,0 +1,12 @@
+ss://YWVzLTI1Ni1nY206c3MtcGFzc3dvcmQ@ss.example.com:8388#SS-Link
+vmess://eyJ2IjogIjIiLCAicHMiOiAiVk1lc3MtTGluayIsICJhZGQiOiAidm1lc3MuZXhhbXBsZS5jb20iLCAicG9ydCI6ICI0NDMiLCAiaWQiOiAiMTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTExIiwgImFpZCI6ICIwIiwgInNjeSI6ICJhdXRvIiwgIm5ldCI6ICJ3cyIsICJ0eXBlIjogIm5vbmUiLCAiaG9zdCI6ICJ2bWVzcy5leGFtcGxlLmNvbSIsICJwYXRoIjogIi93cyIsICJ0bHMiOiAidGxzIiwgInNuaSI6ICJ2bWVzcy5leGFtcGxlLmNvbSJ9
+vless://22222222-2222-2222-2222-222222222222@vless.example.com:443?security=tls&flow=xtls-rprx-vision&type=tcp#VLESS-Link
+trojan://trojan-password@trojan.example.com:443?sni=trojan.example.com#Trojan-Link
+trojan-go://tg-password@tg.example.com:443?sni=tg.example.com&type=ws&host=tg.example.com&path=/tg#TG-Link
+socks5://user1:pass1@socks.example.com:1080#SOCKS-Link
+http://user2:pass2@http.example.com:8080/#HTTP-Link
+hysteria://hy1.example.com:443?auth=hy1-auth&peer=hy1.example.com&upmbps=50&downmbps=100#HY1-Link
+hysteria2://hy2-password@hy2.example.com:443?sni=hy2.example.com#HY2-Link
+tuic://33333333-3333-3333-3333-333333333333:tuic-password@tuic.example.com:443?sni=tuic.example.com&congestion_control=bbr#TUIC-Link
+anytls://anytls-password@anytls.example.com:443?sni=anytls.example.com#AnyTLS-Link
+naive+https://user3:pass3@naive.example.com:443#Naive-Link

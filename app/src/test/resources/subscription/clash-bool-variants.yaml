@@ -1,0 +1,28 @@
+proxies:
+  - name: VMess-TlsStringTrue
+    type: vmess
+    server: b1.example.com
+    port: 443
+    uuid: 88888888-8888-8888-8888-888888888888
+    alterId: 0
+    cipher: auto
+    tls: "true"
+  - name: VMess-TlsBoolTrue
+    type: vmess
+    server: b2.example.com
+    port: 443
+    uuid: 99999999-9999-9999-9999-999999999999
+    alterId: 0
+    cipher: auto
+    tls: true
+  - name: HTTP-TlsCapitalTrue
+    type: http
+    server: b3.example.com
+    port: 8080
+    tls: "True"
+  - name: AnyTLS-SkipVerifyOne
+    type: anytls
+    server: b4.example.com
+    port: 443
+    password: pw
+    skip-cert-verify: 1

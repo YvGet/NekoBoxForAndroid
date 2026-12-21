@@ -316,10 +316,10 @@ fun parseV2RayN(link: String): VMessBean {
     val vmessQRCode = Gson().fromJson(result, VmessQRCode::class.java)
 
     // Although VmessQRCode fields are non null, looks like Gson may still create null fields
-    if (TextUtils.isEmpty(vmessQRCode.add)
-        || TextUtils.isEmpty(vmessQRCode.port)
-        || TextUtils.isEmpty(vmessQRCode.id)
-        || TextUtils.isEmpty(vmessQRCode.net)
+    if (vmessQRCode.add.isNullOrEmpty()
+        || vmessQRCode.port.isNullOrEmpty()
+        || vmessQRCode.id.isNullOrEmpty()
+        || vmessQRCode.net.isNullOrEmpty()
     ) {
         throw Exception("invalid VmessQRCode")
     }

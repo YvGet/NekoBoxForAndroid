@@ -1,0 +1,5 @@
+[
+  {"server": "ss.example.com", "server_port": 8388, "method": "aes-256-gcm", "password": "pw1"},
+  {"unrelated": true},
+  {"remote_addr": "tg.example.com", "remote_port": 443, "password": "tg-pw"}
+]

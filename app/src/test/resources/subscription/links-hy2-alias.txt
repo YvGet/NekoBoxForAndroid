@@ -1,0 +1,2 @@
+hysteria2://pw1@hy2a.example.com:443?sni=hy2a.example.com#HY2-Long
+hy2://pw2@hy2b.example.com:443?sni=hy2b.example.com#HY2-Short

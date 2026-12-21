@@ -1,0 +1,4 @@
+proxies:
+  - name: Broken
+    type: ss
+   server: [unclosed

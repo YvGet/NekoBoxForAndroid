@@ -2,7 +2,8 @@ package moe.matsuri.nb4a.utils
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.util.Base64
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import libcore.StringBox
 import java.io.ByteArrayOutputStream
 import java.net.URLDecoder
@@ -13,6 +14,8 @@ import java.util.zip.Deflater
 import java.util.zip.Inflater
 
 object Util {
+
+    private val BASE64_PATTERN = Regex("^[A-Za-z0-9+/]+={0,2}$")
 
     /**
      * 取两个文本之间的文本值
@@ -42,42 +45,57 @@ object Util {
     }
 
     // Base64 for all
+    // Pure-Kotlin codec (kotlin.io.encoding) instead of android.util.Base64 so
+    // the subscription parsers stay unit-testable on the JVM. Output alphabets
+    // and padding match the previous Android flags; decoding stays tolerant
+    // (MIME mode ignores whitespace and other non-alphabet characters).
 
+    @OptIn(ExperimentalEncodingApi::class)
     fun b64EncodeUrlSafe(s: String): String {
         return b64EncodeUrlSafe(s.toByteArray())
     }
 
+    @OptIn(ExperimentalEncodingApi::class)
     fun b64EncodeUrlSafe(b: ByteArray): String {
-        return String(Base64.encode(b, Base64.NO_PADDING or Base64.NO_WRAP or Base64.URL_SAFE))
+        return Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(b)
     }
 
     // v2rayN Style
+    @OptIn(ExperimentalEncodingApi::class)
     fun b64EncodeOneLine(b: ByteArray): String {
-        return String(Base64.encode(b, Base64.NO_WRAP))
+        return Base64.Default.encode(b)
     }
 
+    @OptIn(ExperimentalEncodingApi::class)
     fun b64EncodeDefault(b: ByteArray): String {
-        return String(Base64.encode(b, Base64.DEFAULT))
+        // Android's DEFAULT wrapped at 76 chars; decoders accept unwrapped
+        // output, and this helper has no remaining callers.
+        return Base64.Default.encode(b)
     }
 
+    @OptIn(ExperimentalEncodingApi::class)
     fun b64Decode(b: String): ByteArray {
-        var ret: ByteArray? = null
-
-        // padding 自动处理，不用理
         // URLSafe 需要替换这两个，不要用 URL_SAFE 否则处理非 Safe 的时候会乱码
         val str = b.replace("-", "+").replace("_", "/")
 
-        val flags = listOf(
-            Base64.DEFAULT, // 多行
-            Base64.NO_WRAP, // 单行
+        // Strict validation first: Base64.Mime silently ignores garbage
+        // characters, which would turn junk input into an empty decode
+        // instead of an error (the old android.util.Base64 threw).
+        val cleaned = str.filterNot { it.isWhitespace() }
+        if (cleaned.isEmpty() || !cleaned.matches(BASE64_PATTERN)) {
+            throw IllegalStateException("Cannot decode base64")
+        }
+
+        val decoders = listOf(
+            Base64.Default.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL), // 单行/可缺 padding
+            Base64.Mime, // 多行/容忍空白
         )
 
-        for (flag in flags) {
+        for (decoder in decoders) {
             try {
-                ret = Base64.decode(str, flag)
+                return decoder.decode(cleaned)
             } catch (_: Exception) {
             }
-            if (ret != null) return ret
         }
 
         throw IllegalStateException("Cannot decode base64")

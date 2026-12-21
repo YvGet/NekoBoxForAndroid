@@ -1,0 +1,21 @@
+mixed-port: 7890
+rule-providers:
+  reject:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://example.com/reject.mrs"
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [SS-Airport]
+rules:
+  - RULE-SET,reject,REJECT
+  - MATCH,PROXY
+proxies:
+  - name: SS-Airport
+    type: ss
+    server: airport.example.com
+    port: 8388
+    cipher: aes-256-gcm
+    password: pw
