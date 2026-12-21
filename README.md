@@ -34,7 +34,9 @@ sing-box / universal proxy toolchain for Android.
 
 [GitHub Releases 下载](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases)
 
-构建产物可在 [Actions](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions) 中查看；请只安装带有有效签名的正式 Release APK。
+构建产物可在 [Actions](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions) 中查看；请只安装带有有效签名的正式 Release APK。也可以用 [Obtainium](https://github.com/ImranR98/Obtainium) 添加本仓库地址跟踪更新。
+
+**签名与迁移说明**：本分支的发布签名证书 SHA-256 指纹为 `63f0e8f2ba0f3292fa0e87221c9ebbac79bde1b149859938d68f89a805ff7a2a`（见 [RELEASING.md](RELEASING.md)），每个 Release 都附带 `SHA256SUMS.txt` 可供校验。本分支内部各版本之间可覆盖安装升级；从上游原版（MatsuriDayo 1.4.2 及更早）迁移时签名不同，需要先在原版里导出配置（分组页菜单 → 导出），卸载原版后安装本分支，再导入配置。
 
 **Google Play 版本自 2024 年 5 月起已被第三方控制，为非开源版本，请不要下载。**
 
