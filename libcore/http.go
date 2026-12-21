@@ -116,14 +116,14 @@ func (c *httpClient) PinnedSHA256(sumHex string) {
 }
 
 func (c *httpClient) TrySocks5(port int32) {
-	c.trySocks5(port, "", "")
+	c.dialViaSocks5(port, "", "")
 }
 
 func (c *httpClient) TrySocks5Auth(port int32, username string, password string) {
-	c.trySocks5(port, username, password)
+	c.dialViaSocks5(port, username, password)
 }
 
-func (c *httpClient) trySocks5(port int32, username string, password string) {
+func (c *httpClient) dialViaSocks5(port int32, username string, password string) {
 	dialer := new(net.Dialer)
 	c.h1h2Transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
 		for {
