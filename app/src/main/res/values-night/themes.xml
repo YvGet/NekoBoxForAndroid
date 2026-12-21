@@ -18,6 +18,15 @@
         <item name="colorAccent">@color/material_pink_accent_200</item>
         <item name="colorMaterial100">@color/material_pink_100</item>
         <item name="colorMaterial300">@color/material_pink_300</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="fabColorBackground">?attr/colorPrimaryContainer</item>
         <item name="selectedColorPrimary">?attr/colorPrimary</item>
         <item name="whiteOrTextPrimary">?attr/colorOnSurface</item>
@@ -65,6 +74,15 @@
         <item name="colorAccent">@color/material_pink_accent_200</item>
         <item name="colorMaterial100">@color/material_pink_100</item>
         <item name="colorMaterial300">@color/material_pink_300</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="fabColorBackground">?attr/colorPrimaryContainer</item>
         <item name="selectedColorPrimary">?attr/colorPrimary</item>
         <item name="whiteOrTextPrimary">?attr/colorOnSurface</item>
@@ -109,6 +127,15 @@
         <item name="colorOnTertiary">@color/material_pink_900</item>
         <item name="colorTertiaryContainer">@color/material_pink_800</item>
         <item name="colorOnTertiaryContainer">@color/material_pink_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Amber">
@@ -124,6 +151,15 @@
         <item name="colorOnTertiary">@color/material_amber_900</item>
         <item name="colorTertiaryContainer">@color/material_amber_800</item>
         <item name="colorOnTertiaryContainer">@color/material_amber_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Blue">
@@ -139,6 +175,15 @@
         <item name="colorOnTertiary">@color/material_blue_900</item>
         <item name="colorTertiaryContainer">@color/material_blue_800</item>
         <item name="colorOnTertiaryContainer">@color/material_blue_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.BlueGrey">
@@ -154,6 +199,15 @@
         <item name="colorOnTertiary">@color/material_blue_grey_900</item>
         <item name="colorTertiaryContainer">@color/material_blue_grey_800</item>
         <item name="colorOnTertiaryContainer">@color/material_blue_grey_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Brown">
@@ -169,6 +223,15 @@
         <item name="colorOnTertiary">@color/material_brown_900</item>
         <item name="colorTertiaryContainer">@color/material_brown_800</item>
         <item name="colorOnTertiaryContainer">@color/material_brown_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Cyan">
@@ -184,6 +247,15 @@
         <item name="colorOnTertiary">@color/material_cyan_900</item>
         <item name="colorTertiaryContainer">@color/material_cyan_800</item>
         <item name="colorOnTertiaryContainer">@color/material_cyan_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.DeepOrange">
@@ -199,6 +271,15 @@
         <item name="colorOnTertiary">@color/material_deep_orange_900</item>
         <item name="colorTertiaryContainer">@color/material_deep_orange_800</item>
         <item name="colorOnTertiaryContainer">@color/material_deep_orange_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.DeepPurple">
@@ -214,6 +295,15 @@
         <item name="colorOnTertiary">@color/material_deep_purple_900</item>
         <item name="colorTertiaryContainer">@color/material_deep_purple_800</item>
         <item name="colorOnTertiaryContainer">@color/material_deep_purple_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Green">
@@ -229,6 +319,15 @@
         <item name="colorOnTertiary">@color/material_green_900</item>
         <item name="colorTertiaryContainer">@color/material_green_800</item>
         <item name="colorOnTertiaryContainer">@color/material_green_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Grey">
@@ -244,6 +343,15 @@
         <item name="colorOnTertiary">@color/material_grey_900</item>
         <item name="colorTertiaryContainer">@color/material_grey_800</item>
         <item name="colorOnTertiaryContainer">@color/material_grey_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Indigo">
@@ -259,6 +367,15 @@
         <item name="colorOnTertiary">@color/material_indigo_900</item>
         <item name="colorTertiaryContainer">@color/material_indigo_800</item>
         <item name="colorOnTertiaryContainer">@color/material_indigo_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.LightBlue">
@@ -274,6 +391,15 @@
         <item name="colorOnTertiary">@color/material_light_blue_900</item>
         <item name="colorTertiaryContainer">@color/material_light_blue_800</item>
         <item name="colorOnTertiaryContainer">@color/material_light_blue_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.LightGreen">
@@ -289,6 +415,15 @@
         <item name="colorOnTertiary">@color/material_light_green_900</item>
         <item name="colorTertiaryContainer">@color/material_light_green_800</item>
         <item name="colorOnTertiaryContainer">@color/material_light_green_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Lime">
@@ -304,6 +439,15 @@
         <item name="colorOnTertiary">@color/material_lime_900</item>
         <item name="colorTertiaryContainer">@color/material_lime_800</item>
         <item name="colorOnTertiaryContainer">@color/material_lime_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Orange">
@@ -319,6 +463,15 @@
         <item name="colorOnTertiary">@color/material_orange_900</item>
         <item name="colorTertiaryContainer">@color/material_orange_800</item>
         <item name="colorOnTertiaryContainer">@color/material_orange_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Purple">
@@ -334,6 +487,15 @@
         <item name="colorOnTertiary">@color/material_purple_900</item>
         <item name="colorTertiaryContainer">@color/material_purple_800</item>
         <item name="colorOnTertiaryContainer">@color/material_purple_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Red">
@@ -349,6 +511,15 @@
         <item name="colorOnTertiary">@color/material_red_900</item>
         <item name="colorTertiaryContainer">@color/material_red_800</item>
         <item name="colorOnTertiaryContainer">@color/material_red_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Teal">
@@ -364,6 +535,15 @@
         <item name="colorOnTertiary">@color/material_teal_900</item>
         <item name="colorTertiaryContainer">@color/material_teal_800</item>
         <item name="colorOnTertiaryContainer">@color/material_teal_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Yellow">
@@ -379,6 +559,15 @@
         <item name="colorOnTertiary">@color/material_yellow_900</item>
         <item name="colorTertiaryContainer">@color/material_yellow_800</item>
         <item name="colorOnTertiaryContainer">@color/material_yellow_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Pink_SSR">
@@ -394,6 +583,15 @@
         <item name="colorOnTertiary">@color/material_pink_900</item>
         <item name="colorTertiaryContainer">@color/material_pink_800</item>
         <item name="colorOnTertiaryContainer">@color/material_pink_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Amber">
@@ -409,6 +607,15 @@
         <item name="colorOnTertiary">@color/material_amber_900</item>
         <item name="colorTertiaryContainer">@color/material_amber_800</item>
         <item name="colorOnTertiaryContainer">@color/material_amber_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Blue">
@@ -424,6 +631,15 @@
         <item name="colorOnTertiary">@color/material_blue_900</item>
         <item name="colorTertiaryContainer">@color/material_blue_800</item>
         <item name="colorOnTertiaryContainer">@color/material_blue_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.BlueGrey">
@@ -439,6 +655,15 @@
         <item name="colorOnTertiary">@color/material_blue_grey_900</item>
         <item name="colorTertiaryContainer">@color/material_blue_grey_800</item>
         <item name="colorOnTertiaryContainer">@color/material_blue_grey_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Brown">
@@ -454,6 +679,15 @@
         <item name="colorOnTertiary">@color/material_brown_900</item>
         <item name="colorTertiaryContainer">@color/material_brown_800</item>
         <item name="colorOnTertiaryContainer">@color/material_brown_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Cyan">
@@ -469,6 +703,15 @@
         <item name="colorOnTertiary">@color/material_cyan_900</item>
         <item name="colorTertiaryContainer">@color/material_cyan_800</item>
         <item name="colorOnTertiaryContainer">@color/material_cyan_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.DeepOrange">
@@ -484,6 +727,15 @@
         <item name="colorOnTertiary">@color/material_deep_orange_900</item>
         <item name="colorTertiaryContainer">@color/material_deep_orange_800</item>
         <item name="colorOnTertiaryContainer">@color/material_deep_orange_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.DeepPurple">
@@ -499,6 +751,15 @@
         <item name="colorOnTertiary">@color/material_deep_purple_900</item>
         <item name="colorTertiaryContainer">@color/material_deep_purple_800</item>
         <item name="colorOnTertiaryContainer">@color/material_deep_purple_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Green">
@@ -514,6 +775,15 @@
         <item name="colorOnTertiary">@color/material_green_900</item>
         <item name="colorTertiaryContainer">@color/material_green_800</item>
         <item name="colorOnTertiaryContainer">@color/material_green_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Grey">
@@ -529,6 +799,15 @@
         <item name="colorOnTertiary">@color/material_grey_900</item>
         <item name="colorTertiaryContainer">@color/material_grey_800</item>
         <item name="colorOnTertiaryContainer">@color/material_grey_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Indigo">
@@ -544,6 +823,15 @@
         <item name="colorOnTertiary">@color/material_indigo_900</item>
         <item name="colorTertiaryContainer">@color/material_indigo_800</item>
         <item name="colorOnTertiaryContainer">@color/material_indigo_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.LightBlue">
@@ -559,6 +847,15 @@
         <item name="colorOnTertiary">@color/material_light_blue_900</item>
         <item name="colorTertiaryContainer">@color/material_light_blue_800</item>
         <item name="colorOnTertiaryContainer">@color/material_light_blue_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.LightGreen">
@@ -574,6 +871,15 @@
         <item name="colorOnTertiary">@color/material_light_green_900</item>
         <item name="colorTertiaryContainer">@color/material_light_green_800</item>
         <item name="colorOnTertiaryContainer">@color/material_light_green_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Lime">
@@ -589,6 +895,15 @@
         <item name="colorOnTertiary">@color/material_lime_900</item>
         <item name="colorTertiaryContainer">@color/material_lime_800</item>
         <item name="colorOnTertiaryContainer">@color/material_lime_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Orange">
@@ -604,6 +919,15 @@
         <item name="colorOnTertiary">@color/material_orange_900</item>
         <item name="colorTertiaryContainer">@color/material_orange_800</item>
         <item name="colorOnTertiaryContainer">@color/material_orange_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Purple">
@@ -619,6 +943,15 @@
         <item name="colorOnTertiary">@color/material_purple_900</item>
         <item name="colorTertiaryContainer">@color/material_purple_800</item>
         <item name="colorOnTertiaryContainer">@color/material_purple_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Red">
@@ -634,6 +967,15 @@
         <item name="colorOnTertiary">@color/material_red_900</item>
         <item name="colorTertiaryContainer">@color/material_red_800</item>
         <item name="colorOnTertiaryContainer">@color/material_red_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Teal">
@@ -649,6 +991,15 @@
         <item name="colorOnTertiary">@color/material_teal_900</item>
         <item name="colorTertiaryContainer">@color/material_teal_800</item>
         <item name="colorOnTertiaryContainer">@color/material_teal_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Yellow">
@@ -664,6 +1015,15 @@
         <item name="colorOnTertiary">@color/material_yellow_900</item>
         <item name="colorTertiaryContainer">@color/material_yellow_800</item>
         <item name="colorOnTertiaryContainer">@color/material_yellow_100</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceDim">#141218</item>
+        <item name="colorSurfaceBright">#3B383E</item>
+        <item name="colorSurfaceContainerLowest">#0F0D13</item>
+        <item name="colorSurfaceContainerLow">#1D1B20</item>
+        <item name="colorSurfaceContainer">#211F26</item>
+        <item name="colorSurfaceContainerHigh">#2B2930</item>
+        <item name="colorSurfaceContainerHighest">#36343B</item>
     </style>
 
     <style name="Theme.SagerNet.Black">
