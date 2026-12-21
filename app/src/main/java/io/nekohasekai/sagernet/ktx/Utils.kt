@@ -7,7 +7,9 @@ import android.animation.AnimatorListenerAdapter
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Resources
@@ -209,6 +211,19 @@ fun View.crossFadeFrom(other: View) {
     }).duration = shortAnimTime
 }
 
+
+/**
+ * Unwraps ContextThemeWrapper layers (Material 3 components wrap their
+ * inflation context) to find the hosting Activity, if any.
+ */
+fun Context.findActivity(): Activity? {
+    var ctx: Context? = this
+    while (ctx is ContextWrapper) {
+        if (ctx is Activity) return ctx
+        ctx = ctx.baseContext
+    }
+    return null
+}
 
 fun Fragment.snackbar(textId: Int) = (requireActivity() as MainActivity).snackbar(textId)
 fun Fragment.snackbar(text: CharSequence) = (requireActivity() as MainActivity).snackbar(text)

@@ -27,6 +27,8 @@ import androidx.core.view.isVisible
 import androidx.core.view.size
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceDataStore
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.MaterialColors
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -665,19 +667,19 @@ class ConfigurationFragment @JvmOverloads constructor(
 
                     1 -> {
                         profileStatusText = getString(R.string.available, profile.ping)
-                        profileStatusColor = context.getColour(R.color.material_green_500)
+                        profileStatusColor = context.getColour(R.color.status_available)
                     }
 
                     2 -> {
                         profileStatusText = profile.error
-                        profileStatusColor = context.getColour(R.color.material_red_500)
+                        profileStatusColor = context.getColour(R.color.status_error)
                     }
 
                     3 -> {
                         val err = profile.error ?: ""
                         val msg = Protocols.genFriendlyMsg(err)
                         profileStatusText = if (msg != err) msg else getString(R.string.unavailable)
-                        profileStatusColor = context.getColour(R.color.material_red_500)
+                        profileStatusColor = context.getColour(R.color.status_error)
                     }
                 }
 
@@ -1578,6 +1580,40 @@ class ConfigurationFragment @JvmOverloads constructor(
             val selectedView: LinearLayout = view.findViewById(R.id.selected_view)
             val moreButton: ImageView = view.findViewById(R.id.profile_more)
 
+            fun applySelectedStyle(selected: Boolean) {
+                selectedView.visibility = if (selected) View.VISIBLE else View.INVISIBLE
+                (view as? MaterialCardView)?.apply {
+                    setCardBackgroundColor(
+                        MaterialColors.getColor(
+                            view,
+                            if (selected) {
+                                com.google.android.material.R.attr.colorSecondaryContainer
+                            } else if (
+                                resources.configuration.uiMode and
+                                android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+                                android.content.res.Configuration.UI_MODE_NIGHT_YES
+                            ) {
+                                com.google.android.material.R.attr.colorSurfaceContainerLow
+                            } else {
+                                // White cards on the tinted light background.
+                                com.google.android.material.R.attr.colorSurfaceContainerLowest
+                            }
+                        )
+                    )
+                    // A primary outline makes the selected card unambiguous
+                    // even where the tonal step alone is subtle.
+                    strokeColor = MaterialColors.getColor(
+                        view,
+                        if (selected) {
+                            com.google.android.material.R.attr.colorPrimary
+                        } else {
+                            com.google.android.material.R.attr.colorOutlineVariant
+                        }
+                    )
+                    strokeWidth = ((if (selected) 2f else 1f) * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+                }
+            }
+
             fun bind(proxyEntity: ProxyEntity, trafficData: TrafficData? = null) {
                 val pf = parentFragment as? ConfigurationFragment ?: return
 
@@ -1597,7 +1633,7 @@ class ConfigurationFragment @JvmOverloads constructor(
                                 lastSelected = DataStore.selectedProxy
                                 DataStore.selectedProxy = proxyEntity.id
                                 onMainDispatcher {
-                                    selectedView.visibility = View.VISIBLE
+                                    applySelectedStyle(true)
                                 }
                             }
 
@@ -1664,9 +1700,9 @@ class ConfigurationFragment @JvmOverloads constructor(
                     }
                 } else if (proxyEntity.status == 1) {
                     profileStatus.text = getString(R.string.available, proxyEntity.ping)
-                    profileStatus.setTextColor(requireContext().getColour(R.color.material_green_500))
+                    profileStatus.setTextColor(requireContext().getColour(R.color.status_available))
                 } else {
-                    profileStatus.setTextColor(requireContext().getColour(R.color.material_red_500))
+                    profileStatus.setTextColor(requireContext().getColour(R.color.status_error))
                     if (proxyEntity.status == 2) {
                         profileStatus.text = proxyEntity.error
                     }
@@ -1690,7 +1726,7 @@ class ConfigurationFragment @JvmOverloads constructor(
                     val selected = (selectedItem?.id ?: DataStore.selectedProxy) == proxyEntity.id
                     onMainDispatcher {
                         if (entity.id != proxyEntity.id) return@onMainDispatcher
-                        selectedView.visibility = if (selected) View.VISIBLE else View.INVISIBLE
+                        applySelectedStyle(selected)
                         moreButton.setOnClickListener {
                             showProfileActions(it, proxyEntity)
                         }
