@@ -347,6 +347,9 @@
     <string name="local_proxy_auth_sum">Require a username and password for the local SOCKS/HTTP proxy, so other apps cannot use it to bypass per-app VPN rules and learn your exit IP</string>
     <string name="local_proxy_user">Local Proxy Username</string>
     <string name="local_proxy_password">Local Proxy Password</string>
+    <string name="local_proxy_auth_notice_title">Local proxy authentication is on</string>
+    <string name="local_proxy_auth_notice">The local SOCKS/HTTP proxy now requires a username and password, so other apps cannot use it to bypass per-app VPN rules and learn your exit IP. The credentials were generated automatically and are shown in Settings → Advanced. If you use the local proxy from other apps, update them with these credentials, or turn authentication off there.</string>
+    <string name="open_settings">Open Settings</string>
     <string name="append_http_proxy">Append HTTP Proxy to VPN</string>
     <string name="append_http_proxy_sum">HTTP proxy will be used directly from (browser/ some
         supported apps), without going through the virtual NIC device (Android 10+)</string>

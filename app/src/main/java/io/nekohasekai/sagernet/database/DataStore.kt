@@ -129,7 +129,8 @@ object DataStore : OnPreferenceDataStoreChangeListener {
         get() = getLocalPort(Key.MIXED_PORT, 2080)
         set(value) = saveLocalPort(Key.MIXED_PORT, value)
 
-    var localProxyAuth by configurationStore.boolean(Key.LOCAL_PROXY_AUTH)
+    var localProxyAuth by configurationStore.boolean(Key.LOCAL_PROXY_AUTH) { true }
+    var localProxyAuthNoticeShown by configurationStore.boolean(Key.LOCAL_PROXY_AUTH_NOTICE_SHOWN)
     var localProxyUser by configurationStore.string(Key.LOCAL_PROXY_USER) { "nekobox" }
     var localProxyPassword by configurationStore.string(Key.LOCAL_PROXY_PASSWORD)
 
