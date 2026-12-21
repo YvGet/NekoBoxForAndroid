@@ -57,7 +57,6 @@
         <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog" parent="Theme.Material3.DayNight.Dialog.Alert">
@@ -116,7 +115,6 @@
         <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
         <item name="windowFixedHeightMajor" type="dimen">95%</item>
     </style>
 
@@ -143,7 +141,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Amber">
@@ -169,7 +166,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Blue">
@@ -195,7 +191,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.BlueGrey">
@@ -221,7 +216,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Brown">
@@ -247,7 +241,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Cyan">
@@ -273,7 +266,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.DeepOrange">
@@ -299,7 +291,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.DeepPurple">
@@ -325,7 +316,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Green">
@@ -351,7 +341,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Grey">
@@ -377,7 +366,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Indigo">
@@ -403,7 +391,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.LightBlue">
@@ -429,7 +416,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.LightGreen">
@@ -455,7 +441,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Lime">
@@ -481,7 +466,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Orange">
@@ -507,7 +491,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Purple">
@@ -533,7 +516,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Red">
@@ -559,7 +541,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Teal">
@@ -585,7 +566,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Yellow">
@@ -611,7 +591,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Pink_SSR">
@@ -637,7 +616,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Amber">
@@ -663,7 +641,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Blue">
@@ -689,7 +666,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.BlueGrey">
@@ -715,7 +691,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Brown">
@@ -741,7 +716,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Cyan">
@@ -767,7 +741,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.DeepOrange">
@@ -793,7 +766,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.DeepPurple">
@@ -819,7 +791,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Green">
@@ -845,7 +816,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Grey">
@@ -871,7 +841,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Indigo">
@@ -897,7 +866,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.LightBlue">
@@ -923,7 +891,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.LightGreen">
@@ -949,7 +916,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Lime">
@@ -975,7 +941,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Orange">
@@ -1001,7 +966,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Purple">
@@ -1027,7 +991,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Red">
@@ -1053,7 +1016,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Teal">
@@ -1079,7 +1041,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.Yellow">
@@ -1105,7 +1066,6 @@
         <item name="colorSurfaceContainerHigh">#2B2930</item>
         <item name="colorSurfaceContainerHighest">#36343B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.SagerNet.Black">
