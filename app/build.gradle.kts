@@ -91,37 +91,51 @@ dependencies {
     testImplementation("org.json:json:20240303")
 }
 
-// Temporary CI diagnostic: surface unit-test failures into lint.txt so the
-// PR failure comment can show them. Remove once the P1 CI failure is fixed.
-val ciTestDiag by tasks.registering {
-    doLast {
-        val out = File(layout.buildDirectory.get().asFile, "lint.txt")
-        val sb = StringBuilder()
-        val resultsDir = File(layout.buildDirectory.get().asFile, "test-results")
-        if (!resultsDir.exists()) {
-            sb.append("Error: no test-results directory (test task failed before writing results)\n")
-        } else {
-            resultsDir.walkTopDown().filter { it.extension == "xml" }.forEach { f ->
-                val text = f.readText()
-                val failures = Regex("""failures="(\d+)"""").find(text)?.groupValues?.get(1) ?: "?"
-                val errors = Regex("""errors="(\d+)"""").find(text)?.groupValues?.get(1) ?: "?"
-                sb.append("Error: ${f.name} failures=$failures errors=$errors\n")
-                Regex("""<failure message="([^"]*)"""").findAll(text).take(5).forEach { m ->
-                    sb.append("Error: failure: ${m.groupValues[1].take(300)}\n")
-                }
-                Regex("""<error message="([^"]*)"""").findAll(text).take(5).forEach { m ->
-                    sb.append("Error: error: ${m.groupValues[1].take(300)}\n")
-                }
+// Temporary CI diagnostic: surface the real failure into lint.txt so the
+// PR failure comment can show it. Remove once the P1 CI failure is fixed.
+gradle.buildFinished {
+    val out = File(layout.buildDirectory.get().asFile, "lint.txt")
+    val sb = StringBuilder()
+    val failure = this.failure
+    if (failure != null) {
+        sb.append("Error: build failure: ${failure.message}\n")
+        var cause = failure.cause
+        var depth = 0
+        while (cause != null && depth < 6) {
+            sb.append("Error: caused by: ${cause.javaClass.name}: ${cause.message}\n")
+            cause = cause.cause
+            depth++
+        }
+    } else {
+        sb.append("Error: build finished without failure (diagnostic marker)\n")
+    }
+    val resultsDir = File(layout.buildDirectory.get().asFile, "test-results")
+    if (!resultsDir.exists()) {
+        sb.append("Error: no test-results directory\n")
+    } else {
+        resultsDir.walkTopDown().filter { it.extension == "xml" }.forEach { f ->
+            val text = f.readText()
+            val failures = Regex("""failures="(\d+)""").find(text)?.groupValues?.get(1) ?: "?"
+            val errors = Regex("""errors="(\d+)""").find(text)?.groupValues?.get(1) ?: "?"
+            sb.append("Error: ${f.name} failures=$failures errors=$errors\n")
+            Regex("""<failure message="([^"]*)""").findAll(text).take(5).forEach { m ->
+                sb.append("Error: failure: ${m.groupValues[1].take(300)}\n")
             }
-            resultsDir.walkTopDown().filter { it.name.endsWith(".bin") || it.name.contains("output") }.take(5).forEach { f ->
-                sb.append("Error: worker file ${f.name} size=${f.length()}\n")
+            Regex("""<error message="([^"]*)""").findAll(text).take(5).forEach { m ->
+                sb.append("Error: error: ${m.groupValues[1].take(300)}\n")
             }
         }
-        out.writeText(sb.toString())
     }
+    val lintReport = File(layout.buildDirectory.get().asFile, "reports/lint-results-ossDebug.txt")
+    if (lintReport.exists()) {
+        sb.append("Error: lint report tail:\n")
+        lintReport.readLines().takeLast(15).forEach { sb.append("Error: $it\n") }
+    } else {
+        sb.append("Error: no lint report file\n")
+    }
+    out.writeText(sb.toString())
 }
 tasks.withType<Test>().configureEach {
-    finalizedBy(ciTestDiag)
     testLogging {
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
         showStandardStreams = true
