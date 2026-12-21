@@ -154,6 +154,15 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 
 ## 已完成的升级记录（倒序）
 
+### v1.7.11：本地代理认证与接管基线（2026-12-21）
+
+- 版本：`VERSION_NAME=1.7.11`、`PRE_VERSION_NAME=pre-1.7.11-20261221-1`、`VERSION_CODE=62`（实际 310）；sing-box 仍为 `1.14.10-neko-1`。维护者变更：DeepSeek Harness 维护至 2026-12-21，Muse 自 2026-12-21 起接管（Route B：立足存量用户与订阅兼容）。
+- 安全修复：本地混合入站（127.0.0.1:2080）默认要求用户名/密码认证，修复上游 issue 集群报告的无认证本地代理出口 IP 泄漏（第三方应用借本地代理绕过分应用规则）。密码首次运行自动生成（SecureRandom 18 位），高级设置可查看/修改/关闭；一次性提示对话框；应用内部订阅更新、检查更新、资源下载自动带凭据（libcore `TrySocks5Auth`）；认证开启时跳过无法带凭据的系统 HTTP 代理提示。运行时验证（sing-box 1.14.10-neko-1）：SOCKS5 无凭据/错密码被拒、正确凭据 200；HTTP 无凭据 407、带凭据 200。
+- CI 与供应链：CI 真正运行 `sing-box check` 配置样本（构建 libcore 同款 CLI 并设 `SING_BOX_CLI`，含新增 `mixed-inbound-auth.json` 样本）；新增 libcore Go 测试 job；发布校验新增 64 位 APK 的 16KB LOAD 对齐断言（llvm-readelf），发布 tag 固定到构建提交（`--target`）；gomobile 钉死 commit `17d6af34`；geo 资产钉死版本并做 SHA-256 校验（sing-geoip 20261212、sing-geosite 20261220040742）；Dependabot 扩展到 Gradle。发布构建三次失败均由新对齐断言自身触发（构建 job 缺 NDK、`pipefail`+`head` SIGPIPE、NDK 中 llvm-readelf 为符号链接被 `-type f` 过滤），已逐一修复（`e337680`、`a74ad5b`、`c0bba34`），APK 本体构建与签名校验每次均通过。
+- 验证：CI 54 项单测（含 4 个 `sing-box check` 样本与认证配置测试）、lint、libcore Go 测试（hy2probe/urltestprobe）通过。发布 APK 独立复核：arm64 SHA-256 与 `SHA256SUMS.txt` 一致、apksigner 证书 `63f0…7a2a`、1.7.11 / 310 / minSdk 23 / targetSdk 36、`zipalign -P 16` 通过。
+- 发布（2026-12-21）：PR #1/#2/#3/#4 合并（`fb6a2a6`、`b70b655`、`c10d140`、`f8726c5`）；Release Build 50721668689 success；Release id `490670165`，tag `v1.7.11` → `c0bba34`；附件 4 APK + `SHA256SUMS.txt`；发布说明已替换为正式版（含未验证事项与回滚说明）。README 新增签名指纹校验、Obtainium 跟踪与上游 1.4.2 迁移说明。
+- 未验证：本地代理认证未做真机逐项回归（核心层运行时验证已覆盖）；Android 16 真机安装/连接与 16KB 页设备安装仍未验证（与 v1.7.10 相同）；插件 SOCKS 桥（随机本地端口）不在本次认证覆盖内，列入后续。
+
 ### v1.7.10：Android 16 工具链、16 KB 页与连接测试收尾（2026-12-21）
 
 - 版本：`VERSION_NAME=1.7.10`、`PRE_VERSION_NAME=pre-1.7.10-20261221-1`、`VERSION_CODE=61`（实际 305）；sing-box 仍为 `1.14.10-neko-1`。
