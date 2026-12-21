@@ -81,6 +81,8 @@ func NewHttpClient() HTTPClient {
 	client.h1h2Client.Transport = &client.h1h2Transport
 	client.h1h2Transport.TLSClientConfig = &client.tls
 	client.h1h2Transport.DisableKeepAlives = true
+	// A stalled subscription server must not hang the update forever.
+	client.h1h2Client.Timeout = 30 * time.Second
 	return client
 }
 
@@ -374,10 +376,16 @@ func (h *httpResponse) GetHeader(key string) *StringBox {
 	return wrapString(h.Header.Get(key))
 }
 
+const maxResponseBodySize = 10 << 20 // 10 MiB, far above any real subscription
+
 func (h *httpResponse) GetContent() ([]byte, error) {
 	h.getContentOnce.Do(func() {
 		defer h.Body.Close()
-		h.content, h.contentError = io.ReadAll(h.Body)
+		content, err := io.ReadAll(io.LimitReader(h.Body, maxResponseBodySize+1))
+		if err == nil && len(content) > maxResponseBodySize {
+			err = errors.New("response body too large")
+		}
+		h.content, h.contentError = content, err
 	})
 	return h.content, h.contentError
 }

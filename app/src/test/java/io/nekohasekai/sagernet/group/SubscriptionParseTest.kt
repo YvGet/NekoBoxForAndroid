@@ -23,11 +23,11 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Baseline tests for the subscription import parsers.
+ * Regression tests for the subscription import parsers.
  *
- * Assertions marked KNOWN BUG pin today's defective behavior so the P0
- * tolerance fixes flip them deliberately; every other assertion is a
- * regression guard that must keep passing after the fixes.
+ * The P0 tolerance fixes flipped the former KNOWN BUG baselines; the
+ * remaining KNOWN BUG mark is a P1-scoped field-completion item
+ * (ech-opts.config). Everything else guards behavior that must not regress.
  */
 class SubscriptionParseTest {
 
@@ -149,9 +149,8 @@ class SubscriptionParseTest {
         assertTrue(v2p.plugin.contains("v2ray-plugin"))
         assertTrue(v2p.plugin.contains("host=v2p.example.com"))
         assertTrue(v2p.plugin.contains("mux=8"))
-        // KNOWN BUG (P0-7): tls:true is ignored because the parser checks
-        // opts["mode"] instead of opts["tls"]; the plugin string has no tls.
-        assertTrue("KNOWN BUG: v2ray-plugin tls missing", !v2p.plugin.contains(";tls"))
+        // P0-7 fixed: opts["tls"] is honored; the plugin string carries tls.
+        assertTrue(v2p.plugin.contains(";tls"))
 
         val unknown = beans.byName<ShadowsocksBean>("SS-UnknownPlugin")
         assertEquals("", unknown.plugin)
@@ -171,58 +170,44 @@ class SubscriptionParseTest {
         assertTrue(beans.all { it.name == "Dup" })
     }
 
-    // ---- Clash YAML: known-bug baselines ----
+    // ---- Clash YAML: malformed entries & empty results ----
 
     @Test
-    fun clashMissingTypeCurrentlyFailsWholeParse() {
-        // KNOWN BUG (P0-2): `proxy["type"] as String` on a missing type throws
-        // out of parseRaw instead of skipping the entry.
-        try {
-            parse("clash-malformed-missing-type.yaml")
-            fail("expected parse to throw")
-        } catch (expected: Exception) {
-            // baseline: whole subscription import fails
-        }
+    fun clashMissingTypeSkipsOnlyThatEntry() {
+        // P0-2: the typeless entry is skipped, the valid one imports.
+        val beans = parseOk("clash-malformed-missing-type.yaml")
+        assertEquals(1, beans.size)
+        assertEquals("SS-Ok", beans[0].name)
     }
 
     @Test
-    fun clashSsMissingServerCurrentlyFailsWholeParse() {
-        // KNOWN BUG (P0-2): `proxy["server"] as String` throws on null.
-        try {
-            parse("clash-malformed-ss-missing-server.yaml")
-            fail("expected parse to throw")
-        } catch (expected: Exception) {
-        }
+    fun clashSsMissingServerSkipsOnlyThatEntry() {
+        // P0-2: the serverless entry is skipped, the valid one imports.
+        val beans = parseOk("clash-malformed-ss-missing-server.yaml")
+        assertEquals(1, beans.size)
+        assertEquals("SS-Ok", beans[0].name)
     }
 
     @Test
-    fun clashTextPortCurrentlyFailsWholeParse() {
-        // KNOWN BUG (P0-2): NumberFormatException escapes the YAMLException catch.
-        try {
-            parse("clash-malformed-port-text.yaml")
-            fail("expected parse to throw")
-        } catch (expected: NumberFormatException) {
-        }
+    fun clashTextPortSkipsOnlyThatEntry() {
+        // P0-2: a non-numeric port skips the entry, not the subscription.
+        val beans = parseOk("clash-malformed-port-text.yaml")
+        assertEquals(1, beans.size)
+        assertEquals("SS-Ok", beans[0].name)
     }
 
     @Test
-    fun clashNumericHostnameCurrentlyFailsWholeParse() {
-        // KNOWN BUG (P0-2): YAML parses 12345 as Long; `as String` throws.
-        try {
-            parse("clash-numeric-hostname.yaml")
-            fail("expected parse to throw")
-        } catch (expected: ClassCastException) {
-        }
+    fun clashNumericHostnameIsTolerated() {
+        // P0-2: a numeric hostname is coerced to its string form.
+        val beans = parseOk("clash-numeric-hostname.yaml")
+        assertEquals(2, beans.size)
+        assertEquals("12345", beans.byName<HysteriaBean>("HY2-NumericHost").serverAddress)
     }
 
     @Test
-    fun clashNoProxiesListCurrentlyThrows() {
-        // KNOWN BUG (P0-2/P0-5): error() escapes parseRaw as IllegalStateException.
-        try {
-            parse("clash-malformed-no-proxies-list.yaml")
-            fail("expected parse to throw")
-        } catch (expected: IllegalStateException) {
-        }
+    fun clashNoProxiesListReturnsNull() {
+        // P0-2/P0-5: a proxies key without a list is a clean null, not a crash.
+        assertNull(parse("clash-malformed-no-proxies-list.yaml"))
     }
 
     @Test
@@ -231,64 +216,47 @@ class SubscriptionParseTest {
     }
 
     @Test
-    fun clashBoolVariantsBaseline() {
+    fun clashBoolVariantsAreTolerated() {
+        // P0-2: boolean spellings normalize (true/"true"/"True"/1).
         val beans = parseOk("clash-bool-variants.yaml")
         assertEquals(4, beans.size)
-
-        // KNOWN BUG (P0-2): string "true" is not accepted for vmess tls.
-        val stringTrue = beans.byName<VMessBean>("VMess-TlsStringTrue")
-        assertEquals("none", stringTrue.security)
-
-        val boolTrue = beans.byName<VMessBean>("VMess-TlsBoolTrue")
-        assertEquals("tls", boolTrue.security)
-
-        // KNOWN BUG (P0-2): "True" capitalised is not accepted for http tls.
-        val http = beans.byName<HttpBean>("HTTP-TlsCapitalTrue")
-        assertEquals(false, http.isTLS())
-
-        // KNOWN BUG (P0-2): numeric 1 is not accepted for skip-cert-verify.
-        val anytls = beans.byName<AnyTLSBean>("AnyTLS-SkipVerifyOne")
-        assertEquals(false, anytls.allowInsecure)
+        assertEquals("tls", beans.byName<VMessBean>("VMess-TlsStringTrue").security)
+        assertEquals("tls", beans.byName<VMessBean>("VMess-TlsBoolTrue").security)
+        assertEquals(true, beans.byName<HttpBean>("HTTP-TlsCapitalTrue").isTLS())
+        assertEquals(true, beans.byName<AnyTLSBean>("AnyTLS-SkipVerifyOne").allowInsecure)
     }
 
     @Test
-    fun clashEmptyProxiesCurrentlyReturnsEmptyList() {
-        // KNOWN BUG (P0-1): empty list (not null) makes doUpdate wipe the group.
-        val beans = parse("clash-empty-proxies.yaml")
-        assertNotNull(beans)
-        assertEquals(0, beans!!.size)
+    fun clashEmptyProxiesReturnsNull() {
+        // P0-1: an empty parse is null, so doUpdate errors and keeps old nodes.
+        assertNull(parse("clash-empty-proxies.yaml"))
     }
 
     @Test
-    fun clashAllUnknownTypesCurrentlyReturnsEmptyList() {
-        // KNOWN BUG (P0-1): same empty-list wipe path.
-        val beans = parse("clash-all-unknown-types.yaml")
-        assertNotNull(beans)
-        assertEquals(0, beans!!.size)
+    fun clashAllUnknownTypesReturnsNull() {
+        // P0-1: all-unknown types yield null, never an empty success.
+        assertNull(parse("clash-all-unknown-types.yaml"))
     }
 
     @Test
-    fun clashTuicTokenCurrentlyImportsAsV4() {
-        // KNOWN BUG (P0-3): TUIC v4 imports fine but the builder rejects it.
-        val beans = parseOk("clash-tuic-token.yaml")
+    fun clashTuicTokenIsSkipped() {
+        // P0-3: TUIC v4 (rejected by the builder) never imports.
+        assertNull(parse("clash-tuic-token.yaml"))
+    }
+
+    @Test
+    fun clashPhantomNodesAreSkipped() {
+        // P0-3: every entry here is unusable (no server / no password /
+        // no uuid / port out of range), so the parse is null.
+        assertNull(parse("clash-phantom.yaml"))
+    }
+
+    @Test
+    fun clashSpacedProxiesKeyIsSniffed() {
+        // P0-5: the proxies-key sniff tolerates spacing variants.
+        val beans = parseOk("clash-spaced-proxies-key.yaml")
         assertEquals(1, beans.size)
-        assertEquals(4, beans.byName<TuicBean>("TUIC-V4").protocolVersion)
-    }
-
-    @Test
-    fun clashPhantomNodesCurrentlyImport() {
-        // KNOWN BUG (P0-3): missing server/password/uuid and out-of-range
-        // ports import with default values instead of being skipped.
-        val beans = parseOk("clash-phantom.yaml")
-        assertEquals(4, beans.size)
-        assertEquals("127.0.0.1", beans.byName<AnyTLSBean>("AnyTLS-NoServer").serverAddress)
-        assertEquals(70000, beans.byName<ShadowsocksBean>("SS-BadPortRange").serverPort)
-    }
-
-    @Test
-    fun clashSpacedProxiesKeyCurrentlyMissed() {
-        // KNOWN BUG (P0-5): sniffing looks for the literal "proxies:".
-        assertNull(parse("clash-spaced-proxies-key.yaml"))
+        assertEquals("SS-Spaced", beans[0].name)
     }
 
     // ---- Share links & base64 ----
@@ -327,8 +295,8 @@ class SubscriptionParseTest {
     @Test
     fun linksMixedBadSkipsBadLines() {
         val beans = parseOk("links-mixed-bad.txt")
-        // KNOWN BUG (P0-3): one bad line imports as a nameless phantom bean.
-        assertEquals(setOf("SS-Link", "", "Trojan-Ok"), beans.map { it.name }.toSet())
+        // P0-3: the nameless phantom bean is filtered out at import.
+        assertEquals(setOf("SS-Link", "Trojan-Ok"), beans.map { it.name }.toSet())
     }
 
     @Test
@@ -352,9 +320,11 @@ class SubscriptionParseTest {
     }
 
     @Test
-    fun base64WrappedYamlCurrentlyMissed() {
-        // KNOWN BUG (P0-5): decoded YAML is only fed to the link parser.
-        assertNull(parse("sub-base64-yaml.txt"))
+    fun base64WrappedYamlIsRetried() {
+        // P0-5: base64-wrapped YAML gets a full re-parse.
+        val beans = parseOk("sub-base64-yaml.txt")
+        assertEquals(1, beans.size)
+        assertEquals("SS-B64Yaml", beans[0].name)
     }
 
     // ---- JSON ----
@@ -377,32 +347,31 @@ class SubscriptionParseTest {
     }
 
     @Test
-    fun unknownJsonCurrentlyReturnsEmptyList() {
-        // KNOWN BUG (P0-1): unrecognised JSON shape returns empty list.
-        val beans = parse("json-unknown.json")
-        assertNotNull(beans)
-        assertEquals(0, beans!!.size)
+    fun unknownJsonReturnsNull() {
+        // P0-1/P0-5: unrecognised JSON is null, never an empty success.
+        assertNull(parse("json-unknown.json"))
     }
 
     @Test
-    fun trojanGoJsonBaseline() {
+    fun trojanGoJsonParsesFully() {
         val beans = parseOk("trojango.json")
         assertEquals(1, beans.size)
         val bean = beans[0] as TrojanGoBean
         assertEquals("tg.example.com", bean.serverAddress)
         assertEquals(443, bean.serverPort)
-        // KNOWN BUG (P0-7): the array password is lost (JSONArray is not a
-        // List), so the bean imports with an empty password.
-        assertEquals("", bean.password)
-        // KNOWN BUG (P0-7): ssl/websocket/shadowsocks are read with
-        // optJSONArray, so sni/type/encryption never land.
-        assertEquals("", bean.sni)
-        assertTrue(bean.type.isNullOrBlank() || bean.type == "original")
+        // P0-7 fixed: array password and ssl/websocket/shadowsocks
+        // objects are read properly.
+        assertEquals("tg-password", bean.password)
+        assertEquals("tg.example.com", bean.sni)
+        assertEquals("ws", bean.type)
+        assertEquals("tg.example.com", bean.host)
+        assertEquals("/tg", bean.path)
+        assertEquals("ss;aes-256-gcm:ss-pw", bean.encryption)
     }
 
     @Test
-    fun trojanGoJsonMissingPasswordCurrentlyLost() {
-        // KNOWN BUG (P0-7): get("password") throws, whole JSON falls through.
+    fun trojanGoJsonMissingPasswordIsSkipped() {
+        // P0-3/P0-7: a passwordless Trojan-Go entry is unusable and skipped.
         assertNull(parse("trojango-no-password.json"))
     }
 
@@ -434,26 +403,23 @@ class SubscriptionParseTest {
     // ---- WireGuard & misc ----
 
     @Test
-    fun wireGuardConfCurrentlyMergesPeers() {
-        // KNOWN BUG (P0-3): ini4j without multi-section mode merges the
-        // two [Peer] sections, so only one peer survives (the last one's
-        // fields win).
+    fun wireGuardConfSplitsPeers() {
+        // P0-3: multi-section parsing keeps every [Peer].
         val beans = parseOk("wireguard.conf")
-        assertEquals(1, beans.size)
-        val bean = beans[0] as WireGuardBean
-        assertEquals("wg2.example.com", bean.serverAddress)
-        assertEquals(51821, bean.serverPort)
-        assertEquals(1280, bean.mtu)
-        assertNotNull(bean.peerPreSharedKey)
+        assertEquals(2, beans.size)
+        val first = beans[0] as WireGuardBean
+        assertEquals("wg1.example.com", first.serverAddress)
+        assertEquals(51820, first.serverPort)
+        assertEquals(1280, first.mtu)
+        val second = beans[1] as WireGuardBean
+        assertEquals("wg2.example.com", second.serverAddress)
+        assertNotNull(second.peerPreSharedKey)
     }
 
     @Test
-    fun wireGuardBadConfCurrentlyReturnsEmptyList() {
-        // KNOWN BUG (P0-1): the failed WireGuard parse falls through to the
-        // link parser, whose empty list is returned as success.
-        val beans = parse("wireguard-bad.conf")
-        assertNotNull(beans)
-        assertEquals(0, beans!!.size)
+    fun wireGuardBadConfReturnsNull() {
+        // P0-1: a peer without a public key yields null, not empty success.
+        assertNull(parse("wireguard-bad.conf"))
     }
 
     @Test
@@ -465,11 +431,11 @@ class SubscriptionParseTest {
     // ---- External-evidence cases (upstream issue corpus) ----
 
     @Test
-    fun clashAliasesOver50CurrentlyRejected() {
-        // KNOWN BUG (P0-2, upstream #1042): SnakeYAML's default alias cap
-        // (50) rejects the whole subscription; the YAMLException is caught
-        // and parsing falls through to null.
-        assertNull(parse("clash-aliases-over-50.yaml"))
+    fun clashAliasesOver50Parse() {
+        // P0-2 (upstream #1042): the alias cap is raised; anchored
+        // airport configs parse fully.
+        val beans = parseOk("clash-aliases-over-50.yaml")
+        assertEquals(60, beans.size)
     }
 
     @Test
@@ -498,12 +464,10 @@ class SubscriptionParseTest {
             appendLine("    cipher: aes-256-gcm")
             appendLine("    password: pw")
         }
-        // KNOWN BUG (P0-2): one bad node throws and the whole update fails.
-        try {
-            runBlocking { RawUpdater.parseRaw(text) }
-            fail("expected parse to throw")
-        } catch (expected: Exception) {
-        }
+        // P0-2: the 650 valid nodes import; the 2 malformed ones skip.
+        val beans = runBlocking { RawUpdater.parseRaw(text) }
+        assertNotNull(beans)
+        assertEquals(650, beans!!.size)
     }
 
     @Test
@@ -518,21 +482,21 @@ class SubscriptionParseTest {
     }
 
     @Test
-    fun clashXhttpCurrentlyFallsBackToTcp() {
-        // KNOWN BUG (P0-3): xhttp is unmappable on sing-box; today the node
-        // silently imports as plain TCP and will never connect.
+    fun clashXhttpNodeIsSkipped() {
+        // P0-3: xhttp is unmappable on sing-box; the node is skipped
+        // explicitly instead of importing as a dead TCP node.
         val beans = parseOk("clash-xhttp.yaml")
-        assertEquals(2, beans.size)
-        assertEquals("tcp", beans.byName<VMessBean>("VLESS-XHTTP").type)
+        assertEquals(1, beans.size)
+        assertEquals("SS-Ok", beans[0].name)
     }
 
     @Test
-    fun clashVlessEncryptionCurrentlyIgnored() {
-        // KNOWN BUG (P0-3): mlkem768x25519plus encryption is unmappable on
-        // sing-box; today the node imports without it and will fail.
+    fun clashVlessEncryptionNodeIsSkipped() {
+        // P0-3: mlkem768x25519plus encryption is unmappable on sing-box;
+        // the node is skipped instead of importing without its encryption.
         val beans = parseOk("clash-vless-encryption.yaml")
-        assertEquals(2, beans.size)
-        assertNotNull(beans.firstOrNull { it.name == "VLESS-PQ" })
+        assertEquals(1, beans.size)
+        assertEquals("SS-Ok", beans[0].name)
     }
 
     @Test

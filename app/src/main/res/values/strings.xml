@@ -288,6 +288,7 @@
     <string name="error_title">Error</string>
     <string name="no_proxies_found">No proxies found in the link</string>
     <string name="no_proxies_found_in_subscription">No proxies found in the subscription</string>
+    <string name="subscription_html_response">The subscription URL returned a web page (login or error page) instead of subscription data. Check the link, or log in to the provider panel and copy a fresh subscription link.</string>
     <string name="no_proxies_found_in_file">No proxies found in the file</string>
     <string name="no_proxies_found_in_clipboard">No proxies found in the clipboard</string>
     <string name="deduplication">Deduplication</string>
