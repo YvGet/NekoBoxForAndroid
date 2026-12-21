@@ -124,6 +124,24 @@ class MainActivity : ThemedActivity(),
                 .setPositiveButton(android.R.string.ok, null)
                 .show()
         }
+
+        if (DataStore.localProxyAuth && !DataStore.localProxyAuthNoticeShown) {
+            DataStore.ensureLocalProxyPassword()
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.local_proxy_auth_notice_title)
+                .setMessage(R.string.local_proxy_auth_notice)
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    DataStore.localProxyAuthNoticeShown = true
+                }
+                .setNegativeButton(R.string.open_settings) { _, _ ->
+                    DataStore.localProxyAuthNoticeShown = true
+                    displayFragmentWithId(R.id.nav_settings)
+                }
+                .setOnCancelListener {
+                    DataStore.localProxyAuthNoticeShown = true
+                }
+                .show()
+        }
     }
 
     fun refreshNavMenu(clashApi: Boolean) {

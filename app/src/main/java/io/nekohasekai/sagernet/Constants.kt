@@ -50,6 +50,7 @@ object Key {
     const val LOCAL_PROXY_AUTH = "localProxyAuth"
     const val LOCAL_PROXY_USER = "localProxyUser"
     const val LOCAL_PROXY_PASSWORD = "localProxyPassword"
+    const val LOCAL_PROXY_AUTH_NOTICE_SHOWN = "localProxyAuthNoticeShown"
     const val ALLOW_ACCESS = "allowAccess"
     const val SPEED_INTERVAL = "speedInterval"
     const val SHOW_DIRECT_SPEED = "showDirectSpeed"
