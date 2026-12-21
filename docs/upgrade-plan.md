@@ -154,6 +154,21 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 
 ## 已完成的升级记录（倒序）
 
+### 订阅兼容专项 P0：容错与测试网（2026-12-21，未发布）
+
+- 范围：Route B 订阅兼容专项的 P0 阶段（容错 + 测试网 + 3 个确认 bug），不发正式版；P1（逐条跳过清单与错误可读化、字段补全）待维护者决定。
+- 测试网：新增 46 个合成订阅 fixture（Clash YAML 正常/坏节点/未知 type/布尔变体/别名 >50/650 节点大订阅/xhttp/VLESS encryption/ech-opts、sing-box JSON 含旧 DNS 格式、base64 列表、分享链接组、面板 HTML 页等）与解析层单元测试；单测由 54 个增至 108 个。原有缺陷以 KNOWN BUG 断言锁定，修复后逐项转绿。
+- P0-1 空结果守卫：`parseRaw` 解析为空时返回 null 而非空列表，`doUpdate` 在对账前拒绝空结果，坏更新不再清空旧节点。
+- P0-2 Clash YAML 逐节点容错：每节点独立 try/catch + 安全类型转换（布尔写法 `true/"true"/"True"/1`、数字主机名、文本端口只跳该节点）；SnakeYAML 别名上限 50 → 1000（上游 #1042）；缺失 proxies 列表返回 null 而非崩溃。
+- P0-3 幻影节点治理：缺服务器/合法端口/协议凭据的节点导入时跳过（含 TUIC v4、sing-box 不可映射的 xhttp 与 mlkem768x25519plus encryption 节点）；WireGuard 解析启用 ini4j 多段模式，重复 `[Peer]` 不再合并丢失。
+- P0-4 写入事务性：订阅对账写入（增/改/删 + 分组更新）包裹 Room 事务，中途失败保留旧组。
+- P0-5 嗅探补强：proxies 键正则容忍空格/引号；base64 包裹的 YAML/JSON 完整重解析；未知 JSON 返回 null。
+- P0-6 HTTP 健壮性：libcore 客户端 30 秒超时、响应体 10MiB 上限；HTML 登录/错误页以专用文案拒绝。
+- P0-7 三个 bug 修复：v2ray-plugin tls 判断（`opts["tls"]`）；Trojan-Go JSON 的 ssl/websocket/shadowsocks 按对象读取、数组密码生效；ShadowTLS 补 TypeMap（通用链接不再导出 `sn://null`）。
+- 深链接对齐：注册 vless/hysteria2/hy2/tuic/anytls scheme；修正 socksa/sock5 笔误为 socks4a/socks5。
+- 验证：108 个单测本地全绿（含 sing-box check fixture）；`assembleOssDebug` 通过；libcore `go vet` 无新增告警。未验证：真机订阅更新回归（预览包待装机确认）；事务性无 JVM 单测覆盖（Room 依赖 Android 运行时）。
+- 遗留（P1 候选）：逐条跳过清单与分阶段报错、ech-opts.config 字段补全（上游 #1174）、sing-box 旧 DNS 格式的弃用报错翻译、SIP008 与 endpoints 支持。
+
 ### v1.7.12：Material 3 界面刷新（2026-12-21）
 
 - 版本：`VERSION_NAME=1.7.12`、`PRE_VERSION_NAME=pre-1.7.12-20261221-1`、`VERSION_CODE=63`（实际 315）；sing-box 仍为 `1.14.10-neko-1`。按维护者决定把 Route B 阶段 4 的界面现代化提前（仅视觉层，逻辑与数据流不变）。

@@ -103,6 +103,78 @@ fun String.decodeBase64UrlSafe(): String {
 
 class SubscriptionFoundException(val link: String) : RuntimeException()
 
+/**
+ * Import-time sanity gate: a parsed node missing its server, a valid port,
+ * or the credential its protocol cannot work without would only fail later
+ * at connect time (a "phantom" node). Such nodes are skipped at import.
+ * ConfigBean passthrough nodes are exempt: their fields live in raw JSON
+ * and are validated by the core (tracked separately).
+ */
+fun AbstractBean.isUsableProxy(): Boolean {
+    if (this is moe.matsuri.nb4a.proxy.config.ConfigBean) return true
+    if (serverAddress.isNullOrBlank()) return false
+    when (this) {
+        is io.nekohasekai.sagernet.fmt.hysteria.HysteriaBean -> {
+            if (serverPorts.isNullOrBlank()) return false
+            if (protocolVersion == 2 && authPayload.isNullOrBlank()) return false
+        }
+
+        is io.nekohasekai.sagernet.fmt.v2ray.VMessBean -> {
+            if ((serverPort ?: 0) !in 1..65535) return false
+            if (uuid.isNullOrBlank()) return false
+            // Transports/encryption the sing-box core cannot map.
+            if (type == "xhttp" || type == "splithttp") return false
+            if (isVLESS && encryption?.contains("mlkem") == true) return false
+        }
+
+        is io.nekohasekai.sagernet.fmt.shadowsocks.ShadowsocksBean -> {
+            if ((serverPort ?: 0) !in 1..65535) return false
+            if (method.isNullOrBlank() || password.isNullOrBlank()) return false
+        }
+
+        is io.nekohasekai.sagernet.fmt.trojan.TrojanBean -> {
+            if ((serverPort ?: 0) !in 1..65535) return false
+            if (password.isNullOrBlank()) return false
+        }
+
+        is io.nekohasekai.sagernet.fmt.trojan_go.TrojanGoBean -> {
+            if ((serverPort ?: 0) !in 1..65535) return false
+            if (password.isNullOrBlank()) return false
+        }
+
+        is io.nekohasekai.sagernet.fmt.tuic.TuicBean -> {
+            if ((serverPort ?: 0) !in 1..65535) return false
+            // TUIC v4 is rejected by the builder; never import it.
+            if (protocolVersion == 4) return false
+            if (uuid.isNullOrBlank() || token.isNullOrBlank()) return false
+        }
+
+        is moe.matsuri.nb4a.proxy.anytls.AnyTLSBean -> {
+            if ((serverPort ?: 0) !in 1..65535) return false
+            if (password.isNullOrBlank()) return false
+        }
+
+        is io.nekohasekai.sagernet.fmt.wireguard.WireGuardBean -> {
+            if ((serverPort ?: 0) !in 1..65535) return false
+            if (privateKey.isNullOrBlank() || peerPublicKey.isNullOrBlank()) return false
+        }
+
+        else -> {
+            if ((serverPort ?: 0) !in 1..65535) return false
+        }
+    }
+    return true
+}
+
+fun List<AbstractBean>.filterUsableProxies(source: String): List<AbstractBean> {
+    val usable = filter { it.isUsableProxy() }
+    val skipped = size - usable.size
+    if (skipped > 0) {
+        Logs.w("Skipped $skipped unusable proxies from $source")
+    }
+    return usable
+}
+
 suspend fun parseProxies(text: String): List<AbstractBean> {
     val links = text.split('\n').flatMap { it.trim().split(' ') }
     val linksByLine = text.split('\n').map { it.trim() }
@@ -236,7 +308,8 @@ suspend fun parseProxies(text: String): List<AbstractBean> {
             }
         }
     }
-    return if (entities.size > entitiesByLine.size) entities else entitiesByLine
+    val parsed = if (entities.size > entitiesByLine.size) entities else entitiesByLine
+    return parsed.filterUsableProxies("link list")
 }
 
 fun <T : Serializable> T.applyDefaultValues(): T {
