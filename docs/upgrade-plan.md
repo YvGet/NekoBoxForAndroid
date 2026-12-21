@@ -68,6 +68,12 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 > **第二批（NDK / 16 KB，已完成）：** NDK 25.0.8775105→**28.2.13676358**（`Helpers.kt`、`buildScript/init/env_ndk.sh`），重新用 gomobile 构建四 ABI `libcore.aar`。`llvm-readelf -l` 核对：**arm64-v8a、x86_64 的 LOAD align 均为 `0x4000`**（16 KB），32 位 armeabi-v7a / x86 为 `0x1000`；四个 release APK 均通过 `zipalign -c -P 16 4`。CI/Preview/Release 的 libcore job 在无缓存时显式安装该 NDK。再次验证 53 项单测（52 通过、1 跳过）、lint、`:app:assembleOssRelease` 通过；**仍没有 16 KB 页设备/模拟器安装结果**，也尚未签名发布。
 >
 > **第三批（Kotlin/KSP + Room，已完成）：** Kotlin 2.0.21→**2.1.21**，KSP 2.0.21-1.0.27→**2.1.21-2.0.2**；`kotlinOptions` 迁移到 `tasks.withType<KotlinCompile>().configureEach { compilerOptions.jvmTarget... }`。Room 2.6.1→**2.8.5**（runtime/ktx/compiler）。曾先试 Kotlin 2.2.21 + KSP 2.2.21-2.0.5：Room 2.6.1 生成代码在 Java 编译失败，升级 Room 后 release 构建仍出现 R8 无法解析较新 Kotlin metadata 的警告，因此回退到与 AGP 8.9.3 的 R8 兼容的 2.1.21 组合；最终组合 clean 构建无该警告。验证：53 项单测（52 通过、1 跳过）、lint、clean debug/release 构建通过。
+>
+> **第四批（依赖，已完成）：** OkHttp 5.0.0-alpha.3→**5.4.0**（稳定版；5.5.1 的 AAR 要求 compileSdk 37，超出当前 AGP 8.9.3/Android 36 组合）。`material-about-library` 在 JitPack 的最新版本仍是 3.2.0-rc01，没有更新的稳定版可升，保留。其余 AndroidX/工具库未在本轮全量追新，留作独立小批（需要真机回归的依赖不夹带进此次 P0 修复后的版本）。
+>
+> **第五批（CI / 供应链，已完成）：** 三个 workflow 的 `uses:` 全部固定到 commit SHA（含 `# v7` 等注释）；新增 `.github/dependabot.yml`，每周对 GitHub Actions 开升级 PR；`release.yml` 删除无校验下载的 `ghr`，改用 GitHub 托管 runner 自带的 `gh` CLI（`gh release view/delete/create`，带 `GH_TOKEN`），校验和验证步骤保留。YAML 已用 PyYAML 解析通过，尚待本轮 push 后 CI/Release workflow 实际运行验收。
+>
+> **v1.7.10 版本准备：** `VERSION_NAME=1.7.10`、`VERSION_CODE=61`（实际 305）、`PRE_VERSION_NAME=pre-1.7.10-20261221-1`。带 `SING_BOX_CLI=sing-box 1.14.10-neko-1` 的 clean 验证：**53 tests / 0 skipped / 0 failures**、lint `No issues found.`、`:app:assembleOssDebug` 与本地签名 `:app:assembleOssRelease` 通过；四 APK 均 `1.7.10 / 305 / minSdk 23 / targetSdk 36 / compileSdk 36`，签名指纹 `63f0…7a2a`，全部通过 `zipalign -P 16`。
 
 1. **Android 平台适配**：当前 compileSdk / targetSdk 为 35（buildTools 35.0.1），平台已到 Android 16 / API 36。升级 compileSdk / targetSdk 36 以及配套的 AGP（现 8.8.1）、Kotlin（现 2.0.21）、Gradle（现 8.10.2），处理 Android 16 行为变更。先确定目标组合，不同时升核心。
 2. **16 KB 页兼容性**：已核对 v1.7.3 arm64 的 `libgojni.so`，ELF LOAD 段对齐为 `0x1000`（4 KB）；APK 的 `zipalign -P 16` 检查通过，问题在 ELF 段本身。Android 15+ 的 16 KB 页设备要求原生库按 16 KB 对齐。把 NDK（现 25.0.8775105）升到支持 16 KB 页的版本（r28+），确认 `gomobile-matsuri` 与该 NDK 的组合，重新构建四 ABI，使 LOAD 对齐为 `0x4000`；用 `llvm-readelf -l` 与 `zipalign -c -P 16` 复核，并在 16 KB 页设备或模拟器上安装验证。
@@ -116,7 +122,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 
 所有正式版：
 
-- `:app:testOssDebugUnitTest`、`:app:lintOssDebug` 通过（当前基线：38 个单测、lint 无问题）。
+- `:app:testOssDebugUnitTest`、`:app:lintOssDebug` 通过（当前基线：53 个单测、lint 无问题；设置 `SING_BOX_CLI` 时 53 项全部执行通过）。
 - `:app:assembleOssRelease` 签名构建通过；四个 ABI；versionName 与 `nb4a.properties` 一致，versionCode 只增不减；minSdk 23。
 - `apksigner verify` 通过，证书 SHA-256 与 README 中的指纹一致；签名材料不进仓库或聊天记录，禁用已退役的旧 keystore。
 - Release 含 4 个 APK 与 `SHA256SUMS.txt`，校验和可复核。

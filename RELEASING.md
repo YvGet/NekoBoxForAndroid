@@ -49,6 +49,8 @@ Safety checks:
 2. The publish job refuses to run unless `LOCAL_PROPERTIES` and `KEYSTORE_BASE64` exist.
 3. The publish job has `contents: write`; all other jobs only have `contents: read`.
 4. The restored keystore is written only under the ephemeral runner temp directory with mode 600.
+5. Workflow actions are pinned to commit SHAs and Dependabot opens weekly upgrade PRs for them.
+   Release publishing uses the GitHub-hosted runner's `gh` CLI, not a downloaded helper binary.
 
 Useful dry runs (no GitHub Release is created):
 
