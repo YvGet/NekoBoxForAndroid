@@ -78,20 +78,8 @@ object RawUpdater : GroupUpdater() {
             }
             parseResult = parseRawDetailed(content)
 
-            // Only overwrite traffic info when the panel sent it; a missing
-            // header must not erase previously known values.
-            val userinfoHeader =
+            subscription.subscriptionUserinfo =
                 Util.getStringBox(response.getHeader("Subscription-Userinfo"))
-            if (userinfoHeader.isNotBlank()) {
-                subscription.subscriptionUserinfo = userinfoHeader
-            }
-            // Respect the panel-suggested refresh interval when auto-update
-            // is enabled (clamped to sane bounds).
-            if (subscription.autoUpdate) {
-                SubscriptionUserinfo.parseUpdateIntervalMinutes(
-                    Util.getStringBox(response.getHeader("profile-update-interval"))
-                )?.let { subscription.autoUpdateDelay = it }
-            }
 
             // 修改默认名字
             if (proxyGroup.name?.startsWith("Subscription #") == true) {
@@ -244,18 +232,6 @@ object RawUpdater : GroupUpdater() {
 
         subscription.lastUpdated = (System.currentTimeMillis() / 1000).toInt()
         SagerDatabase.groupDao.updateGroup(proxyGroup)
-        }
-
-        // If the selected proxy was deleted by this update, move the
-        // selection to the first remaining proxy instead of leaving a
-        // dangling id that fails at connect time.
-        if (DataStore.selectedProxy != 0L &&
-            toDelete.any { it.id == DataStore.selectedProxy }
-        ) {
-            val firstRemaining = SagerDatabase.proxyDao
-                .getByGroup(proxyGroup.id).firstOrNull()
-            DataStore.selectedProxy = firstRemaining?.id ?: 0L
-            Logs.d("Selected proxy deleted by update; selection moved to ${DataStore.selectedProxy}")
         }
         finishUpdate(proxyGroup)
 
@@ -512,7 +488,6 @@ object RawUpdater : GroupUpdater() {
                     password = proxy["password"].yamlStr()
                     method = clashCipher(proxy["cipher"].yamlStr() ?: return null to SkipReason.MISSING_FIELD)
                     plugin = ssPlugin.joinToString(";")
-                    sUoT = proxy["udp-over-tcp"].yamlBool()
                     name = proxy["name"].yamlStr()
                 }
             }
@@ -679,13 +654,6 @@ object RawUpdater : GroupUpdater() {
                                 when (smuxOpt.key) {
                                     "enabled" -> bean.enableMux = smuxOpt.value.yamlBool()
 
-                                    "protocol" -> bean.muxType =
-                                        when (smuxOpt.value.yamlStr()) {
-                                            "smux" -> 1
-                                            "yamux" -> 2
-                                            else -> 0
-                                        }
-
                                     "max-streams" -> bean.muxConcurrency =
                                         smuxOpt.value.yamlInt() ?: bean.muxConcurrency
 
@@ -698,16 +666,9 @@ object RawUpdater : GroupUpdater() {
                             for (echOpt in it) {
                                 when (echOpt.key) {
                                     "enable" -> bean.enableECH = echOpt.value.yamlBool()
-
-                                    // Upstream #1174: the config payload was
-                                    // silently dropped, leaving ECH enabled
-                                    // but empty.
-                                    "config" -> bean.echConfig = echOpt.value.yamlStr()
                                 }
                             }
                         }
-
-                        "certificate" -> bean.certificates = opt.value.yamlStr()
                     }
                 }
                 bean
@@ -726,21 +687,6 @@ object RawUpdater : GroupUpdater() {
 
                         "sni" -> bean.sni = opt.value.toString()
                         "skip-cert-verify" -> bean.allowInsecure = opt.value.yamlBool()
-
-                        "ca", "ca-str", "certificate" -> bean.certificates =
-                            opt.value.toString()
-
-                        "ech-opts" -> (opt.value as? Map<String, Any?>)?.also {
-                            for (echOpt in it) {
-                                when (echOpt.key) {
-                                    "enable" -> if (!echOpt.value.yamlBool()) {
-                                        bean.echConfig = ""
-                                    }
-
-                                    "config" -> bean.echConfig = echOpt.value.yamlStr()
-                                }
-                            }
-                        }
 
                         "alpn" -> {
                             val alpn = (opt.value as? (List<String>))
@@ -774,11 +720,6 @@ object RawUpdater : GroupUpdater() {
 
                         "skip-cert-verify" -> bean.allowInsecure = opt.value.yamlBool()
 
-                        "ca", "ca-str" -> bean.caText = opt.value.toString()
-
-                        "hop-interval" -> bean.hopInterval =
-                            opt.value.yamlInt() ?: bean.hopInterval
-
                         "up" -> bean.uploadMbps =
                             opt.value.toString().substringBefore(" ").toIntOrNull()
                                 ?: 100
@@ -809,12 +750,6 @@ object RawUpdater : GroupUpdater() {
             }
 
             "hysteria2" -> {
-                // sing-box only implements the salamander obfuscation;
-                // anything else would import as a dead node.
-                val obfsType = proxy["obfs"].yamlStr()
-                if (!obfsType.isNullOrBlank() && obfsType != "salamander") {
-                    return null to SkipReason.UNSUPPORTED_TRANSPORT
-                }
                 val bean = HysteriaBean()
                 bean.protocolVersion = 2
                 var hopPorts = ""
@@ -833,11 +768,6 @@ object RawUpdater : GroupUpdater() {
                         "sni" -> bean.sni = opt.value.toString()
 
                         "skip-cert-verify" -> bean.allowInsecure = opt.value.yamlBool()
-
-                        "ca", "ca-str" -> bean.caText = opt.value.toString()
-
-                        "hop-interval" -> bean.hopInterval =
-                            opt.value.yamlInt() ?: bean.hopInterval
 
                         "up" -> bean.uploadMbps =
                             opt.value.toString().substringBefore(" ").toIntOrNull() ?: 0
@@ -879,10 +809,6 @@ object RawUpdater : GroupUpdater() {
                         "reduce-rtt" -> bean.reduceRTT = opt.value.yamlBool()
 
                         "sni" -> bean.sni = opt.value.toString()
-
-                        "ca", "ca-str" -> bean.caText = opt.value.toString()
-
-                        "mtu" -> bean.mtu = opt.value.yamlInt() ?: bean.mtu
 
                         "alpn" -> {
                             val alpn = (opt.value as? (List<String>))
@@ -944,7 +870,6 @@ object RawUpdater : GroupUpdater() {
             peerBean.serverPort = endpoint.substringAfterLast(":").toIntOrNull() ?: continue
             peerBean.peerPublicKey = peer["PublicKey"] ?: continue
             peerBean.peerPreSharedKey = peer["PresharedKey"]
-            peer["Reserved"]?.let { peerBean.reserved = it }
             beans.add(peerBean.applyDefaultValues())
         }
         if (beans.isEmpty()) error("Empty available peer list")
@@ -975,53 +900,6 @@ object RawUpdater : GroupUpdater() {
                     val (usable, skipped) =
                         listOf(json.parseHysteria1Json()).splitUsableProxies()
                     return ParseResult(usable, skipped)
-                }
-
-                json.has("servers") && json.optJSONArray("servers") != null -> {
-                    // SIP008: {"version":1,"servers":[{server,server_port,
-                    // password,method,plugin,plugin_opts,remarks}]}.
-                    val servers = json.getJSONArray("servers")
-                    val beans = mutableListOf<AbstractBean>()
-                    val skipped = mutableListOf<SkippedProxy>()
-                    for (i in 0 until servers.length()) {
-                        val server = servers.optJSONObject(i)
-                        if (server == null) {
-                            skipped.add(
-                                SkippedProxy(i + 1, null, SkipReason.MALFORMED_ENTRY)
-                            )
-                            continue
-                        }
-                        val bean = ShadowsocksBean().apply {
-                            serverAddress = server.getStr("server")
-                            serverPort = server.optInt("server_port", 0).takeIf { it > 0 }
-                            password = server.getStr("password")
-                            method = server.getStr("method")?.let { clashCipher(it) }
-                            name = server.getStr("remarks")
-                            val pluginName = server.getStr("plugin")
-                            if (!pluginName.isNullOrBlank()) {
-                                val opts = server.getStr("plugin_opts")
-                                plugin = if (opts.isNullOrBlank()) {
-                                    pluginName
-                                } else {
-                                    "$pluginName;$opts"
-                                }
-                            }
-                        }
-                        val reason = bean.unusableReason()
-                        if (reason == null) {
-                            beans.add(bean.applyDefaultValues())
-                        } else {
-                            skipped.add(SkippedProxy(i + 1, bean.name, reason))
-                        }
-                    }
-                    return ParseResult(
-                        beans, skipped,
-                        failure = if (beans.isEmpty()) {
-                            ParseFailure.NO_USABLE_PROXIES
-                        } else {
-                            null
-                        },
-                    )
                 }
 
                 json.has("method") -> {

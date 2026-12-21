@@ -62,15 +62,6 @@ class ParseResultTest {
     }
 
     @Test
-    fun trafficNoticeNodesAreSkippedWithReason() {
-        val result = detailed("links-traffic-notice.txt")
-        assertEquals(2, result.proxies.size)
-        assertEquals(
-            2, result.skipped.count { it.reason == SkipReason.TRAFFIC_NOTICE }
-        )
-    }
-
-    @Test
     fun clashXhttpReportsUnsupportedTransport() {
         val result = detailed("clash-xhttp.yaml")
         assertTrue(

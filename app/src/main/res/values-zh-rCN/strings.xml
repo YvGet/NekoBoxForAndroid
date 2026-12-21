@@ -443,8 +443,6 @@
     <string name="acquire_wake_lock_summary">保持 CPU 开启</string>
     <string name="move">移动</string>
     <string name="subscription_expire">过期: %s</string>
-    <string name="subscription_expired">已于 %s 过期</string>
-    <string name="subscription_used_percent">（%d%%）</string>
     <string name="update_all_subscription">更新所有订阅</string>
     <string name="exe_prefer_provider">首选插件提供者</string>
     <string name="create_shortcut">创建快捷方式</string>
