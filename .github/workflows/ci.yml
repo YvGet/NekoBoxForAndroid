@@ -59,6 +59,9 @@ jobs:
     name: Unit Tests and Lint
     runs-on: ubuntu-latest
     needs: libcore
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -105,6 +108,22 @@ jobs:
             app/build/lint.txt
             app/build/reports/tests/testOssDebugUnitTest
           if-no-files-found: ignore
+      - name: Comment failure details on PR
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "CI quality job failed on $GITHUB_SHA."
+            echo
+            echo '```'
+            grep -E "Error:|FAILED|tests? (failed|completed)" app/build/lint.txt 2>/dev/null | head -30 || true
+            find app/build/test-results -name "*.xml" -exec grep -l 'failures="[1-9]' {} \; 2>/dev/null | head -5 | while read -r f; do grep -o 'testcase name="[^"]*"' "$f" | head -10; done || true
+            echo '```'
+            echo
+            echo "Full reports are in the quality-reports artifact of this run."
+          } > /tmp/ci-failure.md
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/ci-failure.md
   libcore-test:
     name: LibCore Go Tests
     runs-on: ubuntu-latest
