@@ -21,6 +21,7 @@ import com.king.zxing.util.CodeUtils
 import com.king.zxing.util.LogUtils
 import com.king.zxing.util.PermissionUtils
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.group.localizedMessage
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.databinding.LayoutScannerBinding
@@ -119,16 +120,28 @@ class ScannerActivity : ThemedActivity(),
         runOnDefaultDispatcher {
             try {
                 val text = result?.text ?: throw Exception("QR code not found")
-                val results = RawUpdater.parseRaw(text)
-                if (!results.isNullOrEmpty()) {
+                val parseResult = RawUpdater.parseRawDetailed(text)
+                if (parseResult.proxies.isNotEmpty()) {
                     val currentGroupId = DataStore.selectedGroupForImport()
                     if (DataStore.selectedGroup != currentGroupId) {
                         DataStore.selectedGroup = currentGroupId
                     }
 
-                    for (profile in results) {
+                    for (profile in parseResult.proxies) {
                         ProfileManager.createProfile(currentGroupId, profile)
                         importedN.addAndGet(1)
+                    }
+                    if (parseResult.skipped.isNotEmpty()) {
+                        onMainDispatcher {
+                            Toast.makeText(
+                                app,
+                                getString(
+                                    R.string.import_skipped_count,
+                                    parseResult.skipped.size
+                                ).trim(),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     }
                 } else {
                     onMainDispatcher {
@@ -144,7 +157,8 @@ class ScannerActivity : ThemedActivity(),
                 Logs.w(e)
                 onMainDispatcher {
                     var text = getString(R.string.action_import_err)
-                    text += "\n" + e.readableMessage
+                    text += "\n" + io.nekohasekai.sagernet.group.classifyUpdateFailure(e)
+                        .localizedMessage()
                     Toast.makeText(app, text, Toast.LENGTH_SHORT).show()
                 }
             }

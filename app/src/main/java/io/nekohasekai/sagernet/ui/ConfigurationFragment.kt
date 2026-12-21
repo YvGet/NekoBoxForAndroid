@@ -42,6 +42,7 @@ import io.nekohasekai.sagernet.GroupOrder
 import io.nekohasekai.sagernet.GroupType
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.group.localizedMessage
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.aidl.TrafficData
 import io.nekohasekai.sagernet.bg.BaseService
@@ -294,6 +295,8 @@ class ConfigurationFragment @JvmOverloads constructor(
                                     .let(cursor::getString)
                             }
                     val proxies = mutableListOf<AbstractBean>()
+                    var skippedCount = 0
+                    var failure: io.nekohasekai.sagernet.group.ParseFailure? = null
                     if (fileName != null && fileName.endsWith(".zip")) {
                         // try parse wireguard zip
                         val zip =
@@ -302,8 +305,10 @@ class ConfigurationFragment @JvmOverloads constructor(
                             val entry = zip.nextEntry ?: break
                             if (entry.isDirectory) continue
                             val fileText = zip.bufferedReader().readText()
-                            RawUpdater.parseRaw(fileText, entry.name)
-                                ?.let { pl -> proxies.addAll(pl) }
+                            val result = RawUpdater.parseRawDetailed(fileText, entry.name)
+                            proxies.addAll(result.proxies)
+                            skippedCount += result.skipped.size
+                            if (result.failure != null) failure = result.failure
                             zip.closeEntry()
                         }
                         zip.closeQuietly()
@@ -312,35 +317,50 @@ class ConfigurationFragment @JvmOverloads constructor(
                             requireContext().contentResolver.openInputStream(file)!!.use {
                                 it.bufferedReader().readText()
                             }
-                        RawUpdater.parseRaw(fileText, fileName ?: "")
-                            ?.let { pl -> proxies.addAll(pl) }
+                        val result = RawUpdater.parseRawDetailed(fileText, fileName ?: "")
+                        proxies.addAll(result.proxies)
+                        skippedCount += result.skipped.size
+                        failure = result.failure
                     }
                     if (proxies.isEmpty()) onMainDispatcher {
-                        snackbar(getString(R.string.no_proxies_found_in_file)).show()
-                    } else import(proxies)
+                        snackbar(
+                            failure?.let {
+                                io.nekohasekai.sagernet.group.SubscriptionParseException(it)
+                                    .let { e ->
+                                        io.nekohasekai.sagernet.group.classifyUpdateFailure(e)
+                                            .localizedMessage()
+                                    }
+                            } ?: getString(R.string.no_proxies_found_in_file)
+                        ).show()
+                    } else import(proxies, skippedCount)
                 } catch (e: SubscriptionFoundException) {
                     (requireActivity() as MainActivity).importSubscription(e.link.toUri())
                 } catch (e: Exception) {
                     Logs.w(e)
                     onMainDispatcher {
-                        snackbar(e.readableMessage).show()
+                        snackbar(
+                            io.nekohasekai.sagernet.group.classifyUpdateFailure(e)
+                                .localizedMessage()
+                        ).show()
                     }
                 }
             }
         }
 
-    suspend fun import(proxies: List<AbstractBean>) {
+    suspend fun import(proxies: List<AbstractBean>, skippedCount: Int = 0) {
         val targetId = DataStore.selectedGroupForImport()
         for (proxy in proxies) {
             ProfileManager.createProfile(targetId, proxy)
         }
         onMainDispatcher {
             DataStore.editingGroup = targetId
-            snackbar(
-                requireContext().resources.getQuantityString(
-                    R.plurals.added, proxies.size, proxies.size
-                )
-            ).show()
+            var message = requireContext().resources.getQuantityString(
+                R.plurals.added, proxies.size, proxies.size
+            )
+            if (skippedCount > 0) {
+                message += getString(R.string.import_skipped_count, skippedCount)
+            }
+            snackbar(message).show()
         }
 
     }
@@ -359,17 +379,26 @@ class ConfigurationFragment @JvmOverloads constructor(
             snackbar(getString(R.string.clipboard_empty)).show()
         } else runOnDefaultDispatcher {
             try {
-                val proxies = RawUpdater.parseRaw(text)
-                if (proxies.isNullOrEmpty()) onMainDispatcher {
-                    snackbar(getString(R.string.no_proxies_found_in_clipboard)).show()
-                } else import(proxies)
+                val result = RawUpdater.parseRawDetailed(text)
+                if (result.proxies.isEmpty()) onMainDispatcher {
+                    snackbar(
+                        result.failure?.let {
+                            io.nekohasekai.sagernet.group.classifyUpdateFailure(
+                                io.nekohasekai.sagernet.group.SubscriptionParseException(it)
+                            ).localizedMessage()
+                        } ?: getString(R.string.no_proxies_found_in_clipboard)
+                    ).show()
+                } else import(result.proxies, result.skipped.size)
             } catch (e: SubscriptionFoundException) {
                 (requireActivity() as MainActivity).importSubscription(e.link.toUri())
             } catch (e: Exception) {
                 Logs.w(e)
 
                 onMainDispatcher {
-                    snackbar(e.readableMessage).show()
+                    snackbar(
+                        io.nekohasekai.sagernet.group.classifyUpdateFailure(e)
+                            .localizedMessage()
+                    ).show()
                 }
             }
         }

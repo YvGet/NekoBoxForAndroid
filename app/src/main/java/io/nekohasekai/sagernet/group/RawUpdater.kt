@@ -46,14 +46,14 @@ object RawUpdater : GroupUpdater() {
     ) {
 
         val link = subscription.link
-        var proxies: List<AbstractBean>
+        var parseResult: ParseResult
         if (link.startsWith("content://")) {
             val contentText = app.contentResolver.openInputStream(link.toUri())
                 ?.bufferedReader()
                 ?.readText()
 
-            proxies = contentText?.let { parseRaw(contentText) }
-                ?: error(app.getString(R.string.no_proxies_found_in_subscription))
+            parseResult = contentText?.let { parseRawDetailed(contentText) }
+                ?: throw SubscriptionParseException(ParseFailure.EMPTY_CONTENT)
         } else {
 
             val response = Libcore.newHttpClient().apply {
@@ -74,13 +74,24 @@ object RawUpdater : GroupUpdater() {
                 content.contains("<html", ignoreCase = true)
             ) {
                 // Panel login/error pages must not be treated as subscription data.
-                error(app.getString(R.string.subscription_html_response))
+                throw SubscriptionUpdateException(UpdateFailureKind.HTML_RESPONSE)
             }
-            proxies = parseRaw(content)
-                ?: error(app.getString(R.string.no_proxies_found))
+            parseResult = parseRawDetailed(content)
 
-            subscription.subscriptionUserinfo =
+            // Only overwrite traffic info when the panel sent it; a missing
+            // header must not erase previously known values.
+            val userinfoHeader =
                 Util.getStringBox(response.getHeader("Subscription-Userinfo"))
+            if (userinfoHeader.isNotBlank()) {
+                subscription.subscriptionUserinfo = userinfoHeader
+            }
+            // Respect the panel-suggested refresh interval when auto-update
+            // is enabled (clamped to sane bounds).
+            if (subscription.autoUpdate) {
+                SubscriptionUserinfo.parseUpdateIntervalMinutes(
+                    Util.getStringBox(response.getHeader("profile-update-interval"))
+                )?.let { subscription.autoUpdateDelay = it }
+            }
 
             // 修改默认名字
             if (proxyGroup.name?.startsWith("Subscription #") == true) {
@@ -95,9 +106,12 @@ object RawUpdater : GroupUpdater() {
         }
 
         // An empty parse result must never wipe the existing group.
-        if (proxies.isEmpty()) {
-            error(app.getString(R.string.no_proxies_found_in_subscription))
+        if (parseResult.proxies.isEmpty()) {
+            throw SubscriptionParseException(
+                parseResult.failure ?: ParseFailure.NO_USABLE_PROXIES
+            )
         }
+        var proxies = parseResult.proxies
 
         val proxiesMap = LinkedHashMap<String, AbstractBean>()
         for (proxy in proxies) {
@@ -231,16 +245,34 @@ object RawUpdater : GroupUpdater() {
         subscription.lastUpdated = (System.currentTimeMillis() / 1000).toInt()
         SagerDatabase.groupDao.updateGroup(proxyGroup)
         }
+
+        // If the selected proxy was deleted by this update, move the
+        // selection to the first remaining proxy instead of leaving a
+        // dangling id that fails at connect time.
+        if (DataStore.selectedProxy != 0L &&
+            toDelete.any { it.id == DataStore.selectedProxy }
+        ) {
+            val firstRemaining = SagerDatabase.proxyDao
+                .getByGroup(proxyGroup.id).firstOrNull()
+            DataStore.selectedProxy = firstRemaining?.id ?: 0L
+            Logs.d("Selected proxy deleted by update; selection moved to ${DataStore.selectedProxy}")
+        }
         finishUpdate(proxyGroup)
 
         userInterface?.onUpdateSuccess(
-            proxyGroup, changed, added, updated, deleted, duplicate, byUser
+            proxyGroup, changed, added, updated, deleted, duplicate,
+            parseResult.skipped, parseResult.warnings, parseResult.total, byUser
         )
     }
 
     @Suppress("UNCHECKED_CAST")
     suspend fun parseRaw(text: String, fileName: String = ""): List<AbstractBean>? =
-        parseRawInternal(text, fileName, 0)
+        parseRawDetailed(text, fileName).proxies.takeIf { it.isNotEmpty() }
+
+    suspend fun parseRawDetailed(
+        text: String,
+        fileName: String = "",
+    ): ParseResult = parseRawInternal(text, fileName, 0)
 
     private val clashProxiesKey = Regex("""(?m)^\s*"?proxies"?\s*:""")
 
@@ -248,26 +280,36 @@ object RawUpdater : GroupUpdater() {
         text: String,
         fileName: String,
         depth: Int,
-    ): List<AbstractBean>? {
+    ): ParseResult {
+        if (text.isBlank()) {
+            return ParseResult(emptyList(), failure = ParseFailure.EMPTY_CONTENT)
+        }
         if (clashProxiesKey.containsMatchIn(text)) {
             // clash & meta
-            parseClashYaml(text)?.takeIf { it.isNotEmpty() }?.let { return it }
+            parseClashYaml(text)?.let { result ->
+                if (result.proxies.isNotEmpty() || result.failure != null) return result
+            }
         } else if (text.contains("[Interface]")) {
             // wireguard
             try {
-                val beans = parseWireGuard(text).map {
+                val (beans, skipped) = parseWireGuard(text).map {
                     if (fileName.isNotBlank()) it.name = fileName.removeSuffix(".conf")
                     it
-                }.filterUsableProxies("wireguard")
-                if (beans.isNotEmpty()) return beans
+                }.splitUsableProxies()
+                if (beans.isNotEmpty()) return ParseResult(beans, skipped)
             } catch (e: Exception) {
                 Logs.w(e)
             }
         }
 
+        var sawJson = false
         try {
             val json = JSONTokener(text).nextValue()
-            parseJSON(json).takeIf { it.isNotEmpty() }?.let { return it }
+            sawJson = json is JSONObject || json is JSONArray
+            if (sawJson) {
+                val result = parseJSONDetailed(json)
+                if (result.proxies.isNotEmpty() || result.failure != null) return result
+            }
         } catch (ignored: Exception) {
         }
 
@@ -278,21 +320,32 @@ object RawUpdater : GroupUpdater() {
                     decoded.trimStart().startsWith("{") ||
                     decoded.trimStart().startsWith("["))
             ) {
-                parseRawInternal(decoded, fileName, depth + 1)?.let { return it }
+                val retried = parseRawInternal(decoded, fileName, depth + 1)
+                if (retried.proxies.isNotEmpty() || retried.failure != null) return retried
             }
-            parseProxies(decoded).takeIf { it.isNotEmpty() }?.let { return it }
+            val decodedResult = parseProxiesDetailed(decoded)
+            if (decodedResult.proxies.isNotEmpty()) return decodedResult
+        } catch (e: SubscriptionFoundException) {
+            throw e
         } catch (e: Exception) {
             Logs.w(e)
         }
 
-        try {
-            return parseProxies(text).takeIf { it.isNotEmpty() }
+        val result = try {
+            parseProxiesDetailed(text)
         } catch (e: SubscriptionFoundException) {
             throw e
         } catch (ignored: Exception) {
+            ParseResult(emptyList())
         }
-
-        return null
+        if (result.proxies.isNotEmpty()) return result
+        return result.copy(
+            failure = when {
+                result.skipped.isNotEmpty() -> ParseFailure.NO_USABLE_PROXIES
+                sawJson -> ParseFailure.UNRECOGNIZED_FORMAT
+                else -> ParseFailure.UNRECOGNIZED_FORMAT
+            }
+        )
     }
 
     private fun Any?.yamlStr(): String? = this?.toString()
@@ -313,10 +366,11 @@ object RawUpdater : GroupUpdater() {
     /**
      * Parses a Clash/mihomo YAML document. Returns null when the document
      * itself is unusable (caller falls through to other formats); individual
-     * bad entries are skipped, never fatal to the whole subscription.
+     * bad entries are skipped with a reason, never fatal to the whole
+     * subscription.
      */
     @Suppress("UNCHECKED_CAST")
-    private fun parseClashYaml(text: String): List<AbstractBean>? {
+    private fun parseClashYaml(text: String): ParseResult? {
         val yaml = try {
             Yaml(LoaderOptions().apply {
                 // Airport configs lean heavily on anchors; SnakeYAML's
@@ -333,31 +387,46 @@ object RawUpdater : GroupUpdater() {
         val globalClientFingerprint = yaml["global-client-fingerprint"]?.toString() ?: ""
         val proxyList = yaml["proxies"] as? List<Map<String, Any?>> ?: run {
             Logs.w("Clash YAML without a proxies list")
-            return null
+            return ParseResult(emptyList(), failure = ParseFailure.UNRECOGNIZED_FORMAT)
         }
 
         val proxies = mutableListOf<AbstractBean>()
-        var skipped = 0
-        for (proxy in proxyList) {
+        val skipped = mutableListOf<SkippedProxy>()
+        val warnings = mutableListOf<ParseWarning>()
+        for ((index, proxy) in proxyList.withIndex()) {
             try {
-                val bean = parseClashProxy(proxy)
+                val (bean, reason) = parseClashProxy(proxy)
                 if (bean != null) {
                     proxies.add(bean)
+                    if (proxy.containsKey("dialer-proxy") &&
+                        ParseWarning.DIALER_PROXY_IGNORED !in warnings
+                    ) {
+                        warnings.add(ParseWarning.DIALER_PROXY_IGNORED)
+                    }
                 } else {
-                    skipped++
+                    skipped.add(
+                        SkippedProxy(
+                            index + 1, proxy["name"].yamlStr(),
+                            reason ?: SkipReason.MALFORMED_ENTRY
+                        )
+                    )
                 }
             } catch (e: Exception) {
-                skipped++
+                skipped.add(
+                    SkippedProxy(
+                        index + 1, proxy["name"].yamlStr(), SkipReason.MALFORMED_ENTRY
+                    )
+                )
                 Logs.w("Skipped malformed Clash proxy ${proxy["name"]}: ${e.message}")
             }
         }
-        if (skipped > 0) {
-            Logs.w("Clash YAML: skipped $skipped of ${proxyList.size} proxies")
+        if (skipped.isNotEmpty()) {
+            Logs.w("Clash YAML: skipped ${skipped.size} of ${proxyList.size} proxies")
         }
 
         // Drop unusable entries before defaults are applied: defaults
         // (127.0.0.1, port 1080) would mask the missing fields.
-        val usable = proxies.filterUsableProxies("clash yaml")
+        val (usable, unusableSkips) = proxies.splitUsableProxies()
 
         // Fix ent
         usable.forEach {
@@ -374,25 +443,36 @@ object RawUpdater : GroupUpdater() {
                 }
             }
         }
-        return usable
+        val allSkipped = skipped + unusableSkips
+        return ParseResult(
+            proxies = usable,
+            skipped = allSkipped,
+            failure = if (usable.isEmpty()) ParseFailure.NO_USABLE_PROXIES else null,
+            warnings = warnings,
+        )
     }
 
-    /** Returns null for entries that must be skipped (unknown or unusable). */
+    /**
+     * Returns the parsed bean, or null plus the reason the entry must be
+     * skipped (unknown type, missing field, unmappable transport).
+     */
     @Suppress("UNCHECKED_CAST")
-    private fun parseClashProxy(proxy: Map<String, Any?>): AbstractBean? {
+    private fun parseClashProxy(
+        proxy: Map<String, Any?>
+    ): Pair<AbstractBean?, SkipReason?> {
         // Note: YAML numbers parsed as "Long"
-        return when (proxy["type"].yamlStr()) {
+        val bean = when (proxy["type"].yamlStr()) {
             "socks5" -> SOCKSBean().apply {
-                serverAddress = proxy["server"].yamlStr() ?: return null
-                serverPort = proxy["port"].yamlInt() ?: return null
+                serverAddress = proxy["server"].yamlStr() ?: return null to SkipReason.MISSING_FIELD
+                serverPort = proxy["port"].yamlInt() ?: return null to SkipReason.MISSING_FIELD
                 username = proxy["username"].yamlStr()
                 password = proxy["password"].yamlStr()
                 name = proxy["name"].yamlStr()
             }
 
             "http" -> HttpBean().apply {
-                serverAddress = proxy["server"].yamlStr() ?: return null
-                serverPort = proxy["port"].yamlInt() ?: return null
+                serverAddress = proxy["server"].yamlStr() ?: return null to SkipReason.MISSING_FIELD
+                serverPort = proxy["port"].yamlInt() ?: return null to SkipReason.MISSING_FIELD
                 username = proxy["username"].yamlStr()
                 password = proxy["password"].yamlStr()
                 setTLS(proxy["tls"].yamlBool())
@@ -427,11 +507,12 @@ object RawUpdater : GroupUpdater() {
                     }
                 }
                 ShadowsocksBean().apply {
-                    serverAddress = proxy["server"].yamlStr() ?: return null
-                    serverPort = proxy["port"].yamlInt() ?: return null
+                    serverAddress = proxy["server"].yamlStr() ?: return null to SkipReason.MISSING_FIELD
+                    serverPort = proxy["port"].yamlInt() ?: return null to SkipReason.MISSING_FIELD
                     password = proxy["password"].yamlStr()
-                    method = clashCipher(proxy["cipher"].yamlStr() ?: return null)
+                    method = clashCipher(proxy["cipher"].yamlStr() ?: return null to SkipReason.MISSING_FIELD)
                     plugin = ssPlugin.joinToString(";")
+                    sUoT = proxy["udp-over-tcp"].yamlBool()
                     name = proxy["name"].yamlStr()
                 }
             }
@@ -448,17 +529,17 @@ object RawUpdater : GroupUpdater() {
                         security = "tls"
                     }
 
-                    else -> return null
+                    else -> return null to SkipReason.UNKNOWN_PROTOCOL
                 }
 
-                bean.serverAddress = proxy["server"].yamlStr() ?: return null
-                bean.serverPort = proxy["port"].yamlInt() ?: return null
+                bean.serverAddress = proxy["server"].yamlStr() ?: return null to SkipReason.MISSING_FIELD
+                bean.serverPort = proxy["port"].yamlInt() ?: return null to SkipReason.MISSING_FIELD
 
                 // Transports/encryption the sing-box core cannot map:
                 // skip explicitly instead of importing a dead node.
                 val network = proxy["network"].yamlStr()
-                if (network == "xhttp" || network == "splithttp") return null
-                if (proxy["encryption"].yamlStr()?.contains("mlkem") == true) return null
+                if (network == "xhttp" || network == "splithttp") return null to SkipReason.UNSUPPORTED_TRANSPORT
+                if (proxy["encryption"].yamlStr()?.contains("mlkem") == true) return null to SkipReason.UNSUPPORTED_TRANSPORT
 
                 for (opt in proxy) {
                     when (opt.key) {
@@ -598,6 +679,13 @@ object RawUpdater : GroupUpdater() {
                                 when (smuxOpt.key) {
                                     "enabled" -> bean.enableMux = smuxOpt.value.yamlBool()
 
+                                    "protocol" -> bean.muxType =
+                                        when (smuxOpt.value.yamlStr()) {
+                                            "smux" -> 1
+                                            "yamux" -> 2
+                                            else -> 0
+                                        }
+
                                     "max-streams" -> bean.muxConcurrency =
                                         smuxOpt.value.yamlInt() ?: bean.muxConcurrency
 
@@ -610,9 +698,16 @@ object RawUpdater : GroupUpdater() {
                             for (echOpt in it) {
                                 when (echOpt.key) {
                                     "enable" -> bean.enableECH = echOpt.value.yamlBool()
+
+                                    // Upstream #1174: the config payload was
+                                    // silently dropped, leaving ECH enabled
+                                    // but empty.
+                                    "config" -> bean.echConfig = echOpt.value.yamlStr()
                                 }
                             }
                         }
+
+                        "certificate" -> bean.certificates = opt.value.yamlStr()
                     }
                 }
                 bean
@@ -631,6 +726,21 @@ object RawUpdater : GroupUpdater() {
 
                         "sni" -> bean.sni = opt.value.toString()
                         "skip-cert-verify" -> bean.allowInsecure = opt.value.yamlBool()
+
+                        "ca", "ca-str", "certificate" -> bean.certificates =
+                            opt.value.toString()
+
+                        "ech-opts" -> (opt.value as? Map<String, Any?>)?.also {
+                            for (echOpt in it) {
+                                when (echOpt.key) {
+                                    "enable" -> if (!echOpt.value.yamlBool()) {
+                                        bean.echConfig = ""
+                                    }
+
+                                    "config" -> bean.echConfig = echOpt.value.yamlStr()
+                                }
+                            }
+                        }
 
                         "alpn" -> {
                             val alpn = (opt.value as? (List<String>))
@@ -664,6 +774,11 @@ object RawUpdater : GroupUpdater() {
 
                         "skip-cert-verify" -> bean.allowInsecure = opt.value.yamlBool()
 
+                        "ca", "ca-str" -> bean.caText = opt.value.toString()
+
+                        "hop-interval" -> bean.hopInterval =
+                            opt.value.yamlInt() ?: bean.hopInterval
+
                         "up" -> bean.uploadMbps =
                             opt.value.toString().substringBefore(" ").toIntOrNull()
                                 ?: 100
@@ -694,6 +809,12 @@ object RawUpdater : GroupUpdater() {
             }
 
             "hysteria2" -> {
+                // sing-box only implements the salamander obfuscation;
+                // anything else would import as a dead node.
+                val obfsType = proxy["obfs"].yamlStr()
+                if (!obfsType.isNullOrBlank() && obfsType != "salamander") {
+                    return null to SkipReason.UNSUPPORTED_TRANSPORT
+                }
                 val bean = HysteriaBean()
                 bean.protocolVersion = 2
                 var hopPorts = ""
@@ -712,6 +833,11 @@ object RawUpdater : GroupUpdater() {
                         "sni" -> bean.sni = opt.value.toString()
 
                         "skip-cert-verify" -> bean.allowInsecure = opt.value.yamlBool()
+
+                        "ca", "ca-str" -> bean.caText = opt.value.toString()
+
+                        "hop-interval" -> bean.hopInterval =
+                            opt.value.yamlInt() ?: bean.hopInterval
 
                         "up" -> bean.uploadMbps =
                             opt.value.toString().substringBefore(" ").toIntOrNull() ?: 0
@@ -754,6 +880,10 @@ object RawUpdater : GroupUpdater() {
 
                         "sni" -> bean.sni = opt.value.toString()
 
+                        "ca", "ca-str" -> bean.caText = opt.value.toString()
+
+                        "mtu" -> bean.mtu = opt.value.yamlInt() ?: bean.mtu
+
                         "alpn" -> {
                             val alpn = (opt.value as? (List<String>))
                             bean.alpn = alpn?.joinToString("\n")
@@ -777,6 +907,7 @@ object RawUpdater : GroupUpdater() {
 
             else -> null
         }
+        return bean to if (bean == null) SkipReason.UNKNOWN_PROTOCOL else null
     }
     fun clashCipher(cipher: String): String {
         return when (cipher) {
@@ -813,31 +944,101 @@ object RawUpdater : GroupUpdater() {
             peerBean.serverPort = endpoint.substringAfterLast(":").toIntOrNull() ?: continue
             peerBean.peerPublicKey = peer["PublicKey"] ?: continue
             peerBean.peerPreSharedKey = peer["PresharedKey"]
+            peer["Reserved"]?.let { peerBean.reserved = it }
             beans.add(peerBean.applyDefaultValues())
         }
         if (beans.isEmpty()) error("Empty available peer list")
         return beans
     }
 
-    fun parseJSON(json: Any): List<AbstractBean> {
-        val proxies = ArrayList<AbstractBean>()
+    fun parseJSON(json: Any): List<AbstractBean> = parseJSONDetailed(json).proxies
 
+    /**
+     * The pre-1.14 sing-box DNS server format (`address` field) was removed
+     * in sing-box 1.14; subscriptions generated from old templates fail
+     * wholesale in current cores. Detect it so the user gets an actionable
+     * message instead of a core error dump.
+     */
+    private fun hasLegacyDnsFormat(json: JSONObject): Boolean {
+        val servers = json.optJSONObject("dns")?.optJSONArray("servers") ?: return false
+        for (i in 0 until servers.length()) {
+            val server = servers.optJSONObject(i) ?: continue
+            if (server.has("address")) return true
+        }
+        return false
+    }
+
+    fun parseJSONDetailed(json: Any): ParseResult {
         if (json is JSONObject) {
             when {
                 json.has("server") && (json.has("up") || json.has("up_mbps")) -> {
-                    return listOf(json.parseHysteria1Json()).filterUsableProxies("json")
+                    val (usable, skipped) =
+                        listOf(json.parseHysteria1Json()).splitUsableProxies()
+                    return ParseResult(usable, skipped)
+                }
+
+                json.has("servers") && json.optJSONArray("servers") != null -> {
+                    // SIP008: {"version":1,"servers":[{server,server_port,
+                    // password,method,plugin,plugin_opts,remarks}]}.
+                    val servers = json.getJSONArray("servers")
+                    val beans = mutableListOf<AbstractBean>()
+                    val skipped = mutableListOf<SkippedProxy>()
+                    for (i in 0 until servers.length()) {
+                        val server = servers.optJSONObject(i)
+                        if (server == null) {
+                            skipped.add(
+                                SkippedProxy(i + 1, null, SkipReason.MALFORMED_ENTRY)
+                            )
+                            continue
+                        }
+                        val bean = ShadowsocksBean().apply {
+                            serverAddress = server.getStr("server")
+                            serverPort = server.optInt("server_port", 0).takeIf { it > 0 }
+                            password = server.getStr("password")
+                            method = server.getStr("method")?.let { clashCipher(it) }
+                            name = server.getStr("remarks")
+                            val pluginName = server.getStr("plugin")
+                            if (!pluginName.isNullOrBlank()) {
+                                val opts = server.getStr("plugin_opts")
+                                plugin = if (opts.isNullOrBlank()) {
+                                    pluginName
+                                } else {
+                                    "$pluginName;$opts"
+                                }
+                            }
+                        }
+                        val reason = bean.unusableReason()
+                        if (reason == null) {
+                            beans.add(bean.applyDefaultValues())
+                        } else {
+                            skipped.add(SkippedProxy(i + 1, bean.name, reason))
+                        }
+                    }
+                    return ParseResult(
+                        beans, skipped,
+                        failure = if (beans.isEmpty()) {
+                            ParseFailure.NO_USABLE_PROXIES
+                        } else {
+                            null
+                        },
+                    )
                 }
 
                 json.has("method") -> {
-                    return listOf(json.parseShadowsocks()).filterUsableProxies("json")
+                    val (usable, skipped) =
+                        listOf(json.parseShadowsocks()).splitUsableProxies()
+                    return ParseResult(usable, skipped)
                 }
 
                 json.has("remote_addr") -> {
-                    return listOf(json.parseTrojanGo()).filterUsableProxies("json")
+                    val (usable, skipped) =
+                        listOf(json.parseTrojanGo()).splitUsableProxies()
+                    return ParseResult(usable, skipped)
                 }
 
                 json.has("outbounds") -> {
-                    return json.getJSONArray("outbounds")
+                    val legacyDns = hasLegacyDnsFormat(json)
+                    val beans = json.getJSONArray("outbounds")
                         .filterIsInstance<JSONObject>()
                         .mapNotNull {
                             val ty = it.getStr("type")
@@ -856,26 +1057,75 @@ object RawUpdater : GroupUpdater() {
                                 name = it.getStr("tag")
                             }
                         }
+                    return if (beans.isEmpty() && legacyDns) {
+                        ParseResult(emptyList(), failure = ParseFailure.LEGACY_DNS_FORMAT)
+                    } else {
+                        ParseResult(
+                            beans,
+                            warnings = if (legacyDns) {
+                                listOf(ParseWarning.LEGACY_DNS_IGNORED)
+                            } else {
+                                emptyList()
+                            },
+                            failure = if (beans.isEmpty()) {
+                                ParseFailure.NO_USABLE_PROXIES
+                            } else {
+                                null
+                            },
+                        )
+                    }
                 }
 
                 json.has("server") && json.has("server_port") -> {
-                    return listOf(ConfigBean().applyDefaultValues().apply {
-                        type = 1
-                        config = json.toStringPretty()
-                    }).filterUsableProxies("json")
+                    val (usable, skipped) = listOf(
+                        ConfigBean().applyDefaultValues().apply {
+                            type = 1
+                            config = json.toStringPretty()
+                        }
+                    ).splitUsableProxies()
+                    return ParseResult(usable, skipped)
                 }
-            }
-        } else {
-            json as JSONArray
-            json.forEach { _, it ->
-                if (isJsonObjectValid(it)) {
-                    proxies.addAll(parseJSON(it))
+
+                else -> {
+                    return ParseResult(
+                        emptyList(),
+                        failure = if (hasLegacyDnsFormat(json)) {
+                            ParseFailure.LEGACY_DNS_FORMAT
+                        } else {
+                            ParseFailure.UNRECOGNIZED_FORMAT
+                        },
+                    )
                 }
             }
         }
 
+        json as JSONArray
+        val proxies = ArrayList<AbstractBean>()
+        val skipped = ArrayList<SkippedProxy>()
+        val warnings = ArrayList<ParseWarning>()
+        json.forEach { index, it ->
+            if (isJsonObjectValid(it)) {
+                val element = parseJSONDetailed(it)
+                proxies.addAll(element.proxies)
+                skipped.addAll(element.skipped)
+                warnings.addAll(element.warnings)
+                if (element.proxies.isEmpty() && element.skipped.isEmpty()) {
+                    skipped.add(
+                        SkippedProxy(index + 1, null, SkipReason.UNKNOWN_PROTOCOL)
+                    )
+                }
+            } else {
+                skipped.add(SkippedProxy(index + 1, null, SkipReason.MALFORMED_ENTRY))
+            }
+        }
         proxies.forEach { it.initializeDefaultValues() }
-        return proxies.filterUsableProxies("json")
+        val (usable, unusableSkips) = proxies.splitUsableProxies()
+        return ParseResult(
+            proxies = usable,
+            skipped = skipped + unusableSkips,
+            failure = if (usable.isEmpty()) ParseFailure.NO_USABLE_PROXIES else null,
+            warnings = warnings.distinct(),
+        )
     }
 
 }

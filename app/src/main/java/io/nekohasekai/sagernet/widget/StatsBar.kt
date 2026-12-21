@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.whenStarted
 import com.google.android.material.bottomappbar.BottomAppBar
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.group.localizedMessage
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.*
@@ -217,8 +218,13 @@ class StatsBar @JvmOverloads constructor(
         // The box may have been closed while the test was running ("dns router
         // closed"). Restore the state that is actually current.
         setStatus(app.getText(R.string.vpn_connected))
+        val failure = io.nekohasekai.sagernet.group.classifyUpdateFailure(e)
         activity.snackbar(
-            app.getString(R.string.connection_test_error, e.readableMessage)
+            if (failure.kind == io.nekohasekai.sagernet.group.UpdateFailureKind.NETWORK_INTERFACE) {
+                failure.localizedMessage()
+            } else {
+                app.getString(R.string.connection_test_error, e.readableMessage)
+            }
         ).show()
     }
 

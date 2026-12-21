@@ -458,51 +458,54 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
                     )
                 }
                 groupStatus.setPadding(0)
-            } else if (subscription != null && !subscription.subscriptionUserinfo.isNullOrBlank()) { // Raw
+            } else if (subscription != null &&
+                io.nekohasekai.sagernet.group.SubscriptionUserinfo.parse(
+                    subscription.subscriptionUserinfo
+                ) != null
+            ) { // Raw
+                val userinfo = io.nekohasekai.sagernet.group.SubscriptionUserinfo.parse(
+                    subscription.subscriptionUserinfo
+                )!!
                 var text = ""
-
-                fun get(regex: String): String? {
-                    return regex.toRegex().findAll(subscription.subscriptionUserinfo).mapNotNull {
-                        if (it.groupValues.size > 1) it.groupValues[1] else null
-                    }.firstOrNull()
-                }
-
-                try {
-                    var used: Long = 0
-                    get("upload=([0-9]+)")?.apply {
-                        used += toLong()
-                    }
-                    get("download=([0-9]+)")?.apply {
-                        used += toLong()
-                    }
-                    val total = get("total=([0-9]+)")?.toLong() ?: 0
-                    val remain = total - used
-                    if (used > 0 || total > 0) {
-                        text += if (remain > 0) {
-                            getString(
-                                R.string.subscription_traffic,
-                                used.toBytesString(),
-                                remain.toBytesString()
-                            )
-                        } else {
-                            getString(R.string.subscription_used, used.toBytesString())
-                        }
-                    }
-                    get("expire=([0-9]+)")?.apply {
-                        text += "\n"
-                        text += getString(
-                            R.string.subscription_expire,
-                            Util.timeStamp2Text(this.toLong() * 1000)
+                if (userinfo.hasTraffic) {
+                    val remain = userinfo.remaining
+                    text += if (remain != null && remain > 0) {
+                        getString(
+                            R.string.subscription_traffic,
+                            userinfo.used.toBytesString(),
+                            remain.toBytesString()
+                        )
+                    } else {
+                        getString(
+                            R.string.subscription_used, userinfo.used.toBytesString()
                         )
                     }
-                } catch (_: NumberFormatException) {
-                    // ignore
+                    userinfo.usedPercent?.let { percent ->
+                        text += getString(R.string.subscription_used_percent, percent)
+                    }
+                }
+                userinfo.expire?.let { expire ->
+                    if (text.isNotEmpty()) text += "\n"
+                    text += if (userinfo.isExpired(System.currentTimeMillis() / 1000)) {
+                        getString(
+                            R.string.subscription_expired,
+                            Util.timeStamp2Text(expire * 1000)
+                        )
+                    } else {
+                        getString(
+                            R.string.subscription_expire,
+                            Util.timeStamp2Text(expire * 1000)
+                        )
+                    }
                 }
 
                 if (text.isNotEmpty()) {
                     groupTraffic.isVisible = true
                     groupTraffic.text = text
                     groupStatus.setPadding(0)
+                } else {
+                    groupTraffic.isVisible = false
+                    groupStatus.setPadding(0, 0, 0, dp2px(4))
                 }
             } else {
                 groupTraffic.isVisible = false
@@ -524,7 +527,7 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
                         }
 
                         GroupType.SUBSCRIPTION -> {
-                            groupStatus.text = if (size == 0L) {
+                            var statusText = if (size == 0L) {
                                 getString(R.string.group_status_empty_subscription)
                             } else {
                                 val date = Date(group.subscription!!.lastUpdated * 1000L)
@@ -534,7 +537,13 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
                                     "${date.month + 1} - ${date.date}"
                                 )
                             }
-
+                            io.nekohasekai.sagernet.group.GroupUpdater.lastFailures[group.id]
+                                ?.let { failure ->
+                                    statusText += "\n" + getString(
+                                        R.string.group_last_update_failed, failure
+                                    )
+                                }
+                            groupStatus.text = statusText
                         }
                     }
                 }

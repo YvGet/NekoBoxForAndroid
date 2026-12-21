@@ -109,101 +109,177 @@ class SubscriptionFoundException(val link: String) : RuntimeException()
  * at connect time (a "phantom" node). Such nodes are skipped at import.
  * ConfigBean passthrough nodes are exempt: their fields live in raw JSON
  * and are validated by the core (tracked separately).
+ *
+ * Returns null when the node is usable, otherwise why it must be skipped.
  */
-fun AbstractBean.isUsableProxy(): Boolean {
-    if (this is moe.matsuri.nb4a.proxy.config.ConfigBean) return true
-    if (serverAddress.isNullOrBlank()) return false
-    when (this) {
-        is io.nekohasekai.sagernet.fmt.hysteria.HysteriaBean -> {
-            if (serverPorts.isNullOrBlank()) return false
-            if (protocolVersion == 2 && authPayload.isNullOrBlank()) return false
+fun AbstractBean.unusableReason(): io.nekohasekai.sagernet.group.SkipReason? {
+    val missing = io.nekohasekai.sagernet.group.SkipReason.MISSING_FIELD
+    val invalid = io.nekohasekai.sagernet.group.SkipReason.INVALID_FIELD
+    val credential = io.nekohasekai.sagernet.group.SkipReason.MISSING_CREDENTIAL
+    if (this is moe.matsuri.nb4a.proxy.config.ConfigBean) return null
+    if (serverAddress.isNullOrBlank()) return missing
+    fun portReason(): io.nekohasekai.sagernet.group.SkipReason? =
+        if ((serverPort ?: 0) !in 1..65535) invalid else null
+
+    return when (this) {
+        is io.nekohasekai.sagernet.fmt.hysteria.HysteriaBean -> when {
+            serverPorts.isNullOrBlank() -> missing
+            protocolVersion == 2 && authPayload.isNullOrBlank() -> credential
+            else -> null
         }
 
-        is io.nekohasekai.sagernet.fmt.v2ray.VMessBean -> {
-            if ((serverPort ?: 0) !in 1..65535) return false
-            if (uuid.isNullOrBlank()) return false
+        is io.nekohasekai.sagernet.fmt.v2ray.VMessBean -> when {
             // Transports/encryption the sing-box core cannot map.
-            if (type == "xhttp" || type == "splithttp") return false
-            if (isVLESS && encryption?.contains("mlkem") == true) return false
+            type == "xhttp" || type == "splithttp" ->
+                io.nekohasekai.sagernet.group.SkipReason.UNSUPPORTED_TRANSPORT
+
+            isVLESS && encryption?.contains("mlkem") == true ->
+                io.nekohasekai.sagernet.group.SkipReason.UNSUPPORTED_TRANSPORT
+
+            portReason() != null -> portReason()
+            uuid.isNullOrBlank() -> credential
+            else -> null
         }
 
-        is io.nekohasekai.sagernet.fmt.shadowsocks.ShadowsocksBean -> {
-            if ((serverPort ?: 0) !in 1..65535) return false
-            if (method.isNullOrBlank() || password.isNullOrBlank()) return false
+        is io.nekohasekai.sagernet.fmt.shadowsocks.ShadowsocksBean -> when {
+            portReason() != null -> portReason()
+            method.isNullOrBlank() -> missing
+            password.isNullOrBlank() -> credential
+            else -> null
         }
 
-        is io.nekohasekai.sagernet.fmt.trojan.TrojanBean -> {
-            if ((serverPort ?: 0) !in 1..65535) return false
-            if (password.isNullOrBlank()) return false
+        is io.nekohasekai.sagernet.fmt.trojan.TrojanBean -> when {
+            portReason() != null -> portReason()
+            password.isNullOrBlank() -> credential
+            else -> null
         }
 
-        is io.nekohasekai.sagernet.fmt.trojan_go.TrojanGoBean -> {
-            if ((serverPort ?: 0) !in 1..65535) return false
-            if (password.isNullOrBlank()) return false
+        is io.nekohasekai.sagernet.fmt.trojan_go.TrojanGoBean -> when {
+            portReason() != null -> portReason()
+            password.isNullOrBlank() -> credential
+            else -> null
         }
 
-        is io.nekohasekai.sagernet.fmt.tuic.TuicBean -> {
-            if ((serverPort ?: 0) !in 1..65535) return false
+        is io.nekohasekai.sagernet.fmt.tuic.TuicBean -> when {
             // TUIC v4 is rejected by the builder; never import it.
-            if (protocolVersion == 4) return false
-            if (uuid.isNullOrBlank() || token.isNullOrBlank()) return false
+            protocolVersion == 4 ->
+                io.nekohasekai.sagernet.group.SkipReason.UNSUPPORTED_VERSION
+
+            portReason() != null -> portReason()
+            uuid.isNullOrBlank() || token.isNullOrBlank() -> credential
+            else -> null
         }
 
-        is moe.matsuri.nb4a.proxy.anytls.AnyTLSBean -> {
-            if ((serverPort ?: 0) !in 1..65535) return false
-            if (password.isNullOrBlank()) return false
+        is moe.matsuri.nb4a.proxy.anytls.AnyTLSBean -> when {
+            portReason() != null -> portReason()
+            password.isNullOrBlank() -> credential
+            else -> null
         }
 
-        is io.nekohasekai.sagernet.fmt.wireguard.WireGuardBean -> {
-            if ((serverPort ?: 0) !in 1..65535) return false
-            if (privateKey.isNullOrBlank() || peerPublicKey.isNullOrBlank()) return false
+        is io.nekohasekai.sagernet.fmt.wireguard.WireGuardBean -> when {
+            portReason() != null -> portReason()
+            privateKey.isNullOrBlank() || peerPublicKey.isNullOrBlank() -> credential
+            else -> null
         }
 
-        else -> {
-            if ((serverPort ?: 0) !in 1..65535) return false
+        else -> portReason()
+    }
+}
+
+fun AbstractBean.isUsableProxy(): Boolean = unusableReason() == null
+
+/**
+ * Provider "notice" pseudo-nodes (upstream #1121): panels inject entries
+ * named like "剩余流量：100GB" that are announcements, not servers.
+ * Conservative phrase match on the display name only.
+ */
+private val TRAFFIC_NOTICE_PHRASES = listOf(
+    "剩余流量", "已用流量", "总流量", "流量重置", "到期时间", "过期时间",
+    "套餐到期", "官网地址", "请更新订阅", "订阅已过期",
+    "Remaining Traffic", "Traffic Remaining", "Traffic Used",
+)
+
+fun AbstractBean.isTrafficNotice(): Boolean {
+    val display = name?.trim().orEmpty()
+    if (display.isEmpty()) return false
+    return TRAFFIC_NOTICE_PHRASES.any { display.contains(it, ignoreCase = true) }
+}
+
+/** Splits parsed beans into usable ones and a per-entry skip report. */
+fun List<AbstractBean>.splitUsableProxies(): Pair<List<AbstractBean>, List<io.nekohasekai.sagernet.group.SkippedProxy>> {
+    val usable = mutableListOf<AbstractBean>()
+    val skipped = mutableListOf<io.nekohasekai.sagernet.group.SkippedProxy>()
+    forEachIndexed { index, bean ->
+        val reason = if (bean.isTrafficNotice()) {
+            io.nekohasekai.sagernet.group.SkipReason.TRAFFIC_NOTICE
+        } else {
+            bean.unusableReason()
+        }
+        if (reason == null) {
+            usable.add(bean)
+        } else {
+            skipped.add(
+                io.nekohasekai.sagernet.group.SkippedProxy(index + 1, bean.name, reason)
+            )
         }
     }
-    return true
+    return usable to skipped
 }
 
 fun List<AbstractBean>.filterUsableProxies(source: String): List<AbstractBean> {
-    val usable = filter { it.isUsableProxy() }
-    val skipped = size - usable.size
-    if (skipped > 0) {
-        Logs.w("Skipped $skipped unusable proxies from $source")
+    val (usable, skipped) = splitUsableProxies()
+    if (skipped.isNotEmpty()) {
+        Logs.w("Skipped ${skipped.size} unusable proxies from $source")
     }
     return usable
 }
 
-suspend fun parseProxies(text: String): List<AbstractBean> {
+suspend fun parseProxies(text: String): List<AbstractBean> =
+    parseProxiesDetailed(text).proxies
+
+suspend fun parseProxiesDetailed(
+    text: String
+): io.nekohasekai.sagernet.group.ParseResult {
     val links = text.split('\n').flatMap { it.trim().split(' ') }
     val linksByLine = text.split('\n').map { it.trim() }
 
     val entities = ArrayList<AbstractBean>()
     val entitiesByLine = ArrayList<AbstractBean>()
+    val skipped = ArrayList<io.nekohasekai.sagernet.group.SkippedProxy>()
+    val skippedByLine = ArrayList<io.nekohasekai.sagernet.group.SkippedProxy>()
 
-    fun String.parseLink(entities: ArrayList<AbstractBean>) {
+    fun String.parseLink(
+        entities: ArrayList<AbstractBean>,
+        skipped: ArrayList<io.nekohasekai.sagernet.group.SkippedProxy>,
+        index: Int,
+    ) {
         if (startsWith("clash://install-config?") || startsWith("sn://subscription?")) {
             throw SubscriptionFoundException(this)
         }
 
+        fun <T : AbstractBean> addParsed(parse: () -> T) {
+            runCatching { parse() }
+                .onSuccess { entities.add(it) }
+                .onFailure {
+                    Logs.w(it)
+                    skipped.add(
+                        io.nekohasekai.sagernet.group.SkippedProxy(
+                            index + 1, null,
+                            io.nekohasekai.sagernet.group.SkipReason.BROKEN_LINK
+                        )
+                    )
+                }
+        }
+
         if (startsWith("sn://")) {
             Logs.d("Try parse universal link: $this")
-            runCatching {
-                entities.add(parseUniversal(this))
-            }.onFailure {
-                Logs.w(it)
-            }
+            addParsed { parseUniversal(this) }
         } else if (startsWith("socks://") || startsWith("socks4://") || startsWith("socks4a://") || startsWith(
                 "socks5://"
             )
         ) {
             Logs.d("Try parse socks link: $this")
-            runCatching {
-                entities.add(parseSOCKS(this))
-            }.onFailure {
-                Logs.w(it)
-            }
+            addParsed { parseSOCKS(this) }
         } else if (matches("(http|https)://.*".toRegex())) {
             Logs.d("Try parse http link: $this")
             runCatching {
@@ -221,82 +297,48 @@ suspend fun parseProxies(text: String): List<AbstractBean> {
             }
         } else if (startsWith("vmess://")) {
             Logs.d("Try parse v2ray link: $this")
-            runCatching {
-                entities.add(parseV2Ray(this))
-            }.onFailure {
-                Logs.w(it)
-            }
+            addParsed { parseV2Ray(this) }
         } else if (startsWith("vless://")) {
             Logs.d("Try parse vless link: $this")
-            runCatching {
-                entities.add(parseV2Ray(this))
-            }.onFailure {
-                Logs.w(it)
-            }
+            addParsed { parseV2Ray(this) }
         } else if (startsWith("trojan://")) {
             Logs.d("Try parse trojan link: $this")
-            runCatching {
-                entities.add(parseTrojan(this))
-            }.onFailure {
-                Logs.w(it)
-            }
+            addParsed { parseTrojan(this) }
         } else if (startsWith("trojan-go://")) {
             Logs.d("Try parse trojan-go link: $this")
-            runCatching {
-                entities.add(parseTrojanGo(this))
-            }.onFailure {
-                Logs.w(it)
-            }
+            addParsed { parseTrojanGo(this) }
         } else if (startsWith("ss://")) {
             Logs.d("Try parse shadowsocks link: $this")
-            runCatching {
-                entities.add(parseShadowsocks(this))
-            }.onFailure {
-                Logs.w(it)
-            }
+            addParsed { parseShadowsocks(this) }
         } else if (startsWith("naive+")) {
             Logs.d("Try parse naive link: $this")
-            runCatching {
-                entities.add(parseNaive(this))
-            }.onFailure {
-                Logs.w(it)
-            }
+            addParsed { parseNaive(this) }
         } else if (startsWith("hysteria://")) {
             Logs.d("Try parse hysteria1 link: $this")
-            runCatching {
-                entities.add(parseHysteria1(this))
-            }.onFailure {
-                Logs.w(it)
-            }
+            addParsed { parseHysteria1(this) }
         } else if (startsWith("hysteria2://") || startsWith("hy2://")) {
             Logs.d("Try parse hysteria2 link: $this")
-            runCatching {
-                entities.add(parseHysteria2(this))
-            }.onFailure {
-                Logs.w(it)
-            }
+            addParsed { parseHysteria2(this) }
         } else if (startsWith("tuic://")) {
             Logs.d("Try parse TUIC link: $this")
-            runCatching {
-                entities.add(parseTuic(this))
-            }.onFailure {
-                Logs.w(it)
-            }
+            addParsed { parseTuic(this) }
         } else if (startsWith("anytls://")) {
             Logs.d("Try parse anytls link: $this")
-            runCatching {
-                entities.add(parseAnytls(this))
-            }.onFailure {
-                Logs.w(it)
-            }
+            addParsed { parseAnytls(this) }
+        } else if (contains("://")) {
+            // Looks like a share link, but no parser recognizes the scheme.
+            skipped.add(
+                io.nekohasekai.sagernet.group.SkippedProxy(
+                    index + 1, null,
+                    io.nekohasekai.sagernet.group.SkipReason.UNKNOWN_PROTOCOL
+                )
+            )
         }
     }
 
-    for (link in links) {
-        link.parseLink(entities)
-    }
-    for (link in linksByLine) {
-        link.parseLink(entitiesByLine)
+    links.forEachIndexed { index, link -> link.parseLink(entities, skipped, index) }
+    linksByLine.forEachIndexed { index, link ->
+        link.parseLink(entitiesByLine, skippedByLine, index)
     }
 //    var isBadLink = false
     if (entities.onEach { it.initializeDefaultValues() }.size == entitiesByLine.onEach { it.initializeDefaultValues() }.size) run test@{
@@ -308,8 +350,17 @@ suspend fun parseProxies(text: String): List<AbstractBean> {
             }
         }
     }
-    val parsed = if (entities.size > entitiesByLine.size) entities else entitiesByLine
-    return parsed.filterUsableProxies("link list")
+    val useSplit = entities.size > entitiesByLine.size
+    val parsed = if (useSplit) entities else entitiesByLine
+    val linkSkips = if (useSplit) skipped else skippedByLine
+    val (usable, unusableSkips) = parsed.splitUsableProxies()
+    if (unusableSkips.isNotEmpty()) {
+        Logs.w("Skipped ${unusableSkips.size} unusable proxies from link list")
+    }
+    return io.nekohasekai.sagernet.group.ParseResult(
+        proxies = usable,
+        skipped = linkSkips + unusableSkips,
+    )
 }
 
 fun <T : Serializable> T.applyDefaultValues(): T {
