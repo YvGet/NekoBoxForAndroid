@@ -2,4 +2,7 @@
 <resources>
     <color name="fab_color_progress">@color/material_light_white</color>
     <color name="preference_simple_menu_background">#303030</color>
+    <!-- Status text on dark cards: light tones keep >= 4.5:1 contrast. -->
+    <color name="status_available">#A5D6A7</color>
+    <color name="status_error">#EF9A9A</color>
 </resources>
