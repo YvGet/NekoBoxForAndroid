@@ -154,6 +154,16 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 
 ## 已完成的升级记录（倒序）
 
+### v1.7.12：Material 3 界面刷新（2026-12-21）
+
+- 版本：`VERSION_NAME=1.7.12`、`PRE_VERSION_NAME=pre-1.7.12-20261221-1`、`VERSION_CODE=63`（实际 315）；sing-box 仍为 `1.14.10-neko-1`。按维护者决定把 Route B 阶段 4 的界面现代化提前（仅视觉层，逻辑与数据流不变）。
+- 界面：全应用升级 Material 3（material 1.10.0 → 1.12.0）；19 种主题色 + Black 全部重映射 M3 色彩角色（浅色 primary 700/container 100、深色 primary 200/container 800）；形状尺度（4/8/12/16/28dp）、M3 卡片/标签/抽屉/弹窗样式；节点卡片排版与间距重排，选中卡片 secondaryContainer 底色 + 2dp 主色描边。
+- 配色按对比度标准重做：Pink_SSR 主色由 `#fb7299`（白底 2.64:1）改 `pink_700`（5.87:1）；选中底色加深至 200 档；FAB 改主色实心 + onPrimary 图标；延迟/状态文字改主题感知色（浅色 `#2E7D32`/`#C62828`、深色 `#A5D6A7`/`#EF9A9A`，均 ≥4.5:1）；浅色改带紫调浅灰背景 + 白卡片，顶栏/标签栏/抽屉统一 surfaceContainer 框架层；状态栏/导航栏图标明暗由代码按夜间模式设置（`WindowInsetsControllerCompat`，兼容 API 23–26）。
+- 修复：工具页与分组页标签栏在主色背景上粉底粉字不可见；分应用代理页旧粉色折叠顶栏与快速滚动字母提示不可见；M3 BottomAppBar 包装 Context 导致启动闪退（新增 `Context.findActivity()` 解包）；TabLayout 引用 M2 的 `tabRippleColor` 在 M3 下解析失败（主题补齐该属性并审计全部布局 attr）。
+- 验证：CI 全绿（单测、lint、libcore Go 测试、sing-box check）；真机装机迭代六版预览（小米 2211133C，Android 16）确认启动、连接、抽屉、工具页、深色模式正常；发布 APK 独立复核：arm64 SHA-256 与 `SHA256SUMS.txt` 一致（`7852d940…`）、apksigner 证书 `63f0…7a2a`、1.7.12 / 315 / minSdk 23 / targetSdk 36、`zipalign -P 16` 通过。
+- 发布（2026-12-21）：PR #5（M3 刷新，`0155c93`）与 PR #6（版本 bump，`1a8aea9`）合并；Release Build 50754043474 success；Release id `490865180`，tag `v1.7.12`；附件 4 APK + `SHA256SUMS.txt`；发布说明已替换为正式版（含未验证事项与回滚说明）。
+- 未验证：界面变更不涉及连接逻辑，未做 Android 16 真机长时连接回归；16KB 页设备/模拟器安装验证仍待完成（阶段 1 收尾项）。
+
 ### v1.7.11：本地代理认证与接管基线（2026-12-21）
 
 - 版本：`VERSION_NAME=1.7.11`、`PRE_VERSION_NAME=pre-1.7.11-20261221-1`、`VERSION_CODE=62`（实际 310）；sing-box 仍为 `1.14.10-neko-1`。维护者变更：DeepSeek Harness 维护至 2026-12-21，Muse 自 2026-12-21 起接管（Route B：立足存量用户与订阅兼容）。
