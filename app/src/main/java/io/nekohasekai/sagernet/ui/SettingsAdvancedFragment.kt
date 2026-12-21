@@ -102,6 +102,20 @@ class SettingsAdvancedFragment : PreferenceFragmentCompat() {
             true
         }
 
+        val localProxyAuth = findPreference<SwitchPreference>(Key.LOCAL_PROXY_AUTH)!!
+        val localProxyUser = findPreference<EditTextPreference>(Key.LOCAL_PROXY_USER)!!
+        val localProxyPassword = findPreference<EditTextPreference>(Key.LOCAL_PROXY_PASSWORD)!!
+        localProxyPassword.setOnBindEditTextListener { editText ->
+            editText.inputType = EditorInfo.TYPE_CLASS_TEXT or EditorInfo.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        localProxyAuth.setOnPreferenceChangeListener { _, newValue ->
+            if (newValue == true) DataStore.ensureLocalProxyPassword()
+            needReload()
+            true
+        }
+        localProxyUser.onPreferenceChangeListener = reloadListener
+        localProxyPassword.onPreferenceChangeListener = reloadListener
+
         mixedPort.onPreferenceChangeListener = reloadListener
         appendHttpProxy.onPreferenceChangeListener = reloadListener
         trafficSniffing.onPreferenceChangeListener = reloadListener

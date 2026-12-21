@@ -1,0 +1,1 @@
+{"inbounds":[{"listen":"127.0.0.1","listen_port":2080,"tag":"mixed-in","type":"mixed","users":[{"password":"test-password","username":"nekobox"}]}],"log":{"level":"info"},"outbounds":[{"tag":"direct","type":"direct"}],"route":{"final":"direct"}}

@@ -206,7 +206,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                 try {
                     val client = Libcore.newHttpClient().apply {
                         modernTLS()
-                        trySocks5(DataStore.mixedPort)
+                        tryLocalProxy()
                     }
                     val response = client.newRequest().apply {
                         setURL(AppLinks.LATEST_RELEASE_API)

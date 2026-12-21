@@ -3,11 +3,27 @@
 package io.nekohasekai.sagernet.ktx
 
 import io.nekohasekai.sagernet.BuildConfig
+import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.fmt.AbstractBean
+import libcore.HTTPClient
 import moe.matsuri.nb4a.utils.NGUtil
 import okhttp3.HttpUrl
 import java.net.InetSocketAddress
 import java.net.Socket
+
+// Route this client through the local mixed inbound, presenting the local
+// proxy credentials when authentication is enabled.
+fun HTTPClient.tryLocalProxy() {
+    if (DataStore.localProxyAuth) {
+        trySocks5Auth(
+            DataStore.mixedPort,
+            DataStore.localProxyUser,
+            DataStore.ensureLocalProxyPassword(),
+        )
+    } else {
+        trySocks5(DataStore.mixedPort)
+    }
+}
 
 fun linkBuilder() = HttpUrl.Builder().scheme("https")
 

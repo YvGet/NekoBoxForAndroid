@@ -92,6 +92,16 @@ class ConfigBuilderPartsTest {
     }
 
     @Test
+    fun mixedInboundUsersFollowAuthSetting() {
+        assertNull(buildMixedInboundUsers(false, "nekobox", "secret"))
+
+        val users = buildMixedInboundUsers(true, "nekobox", "secret")
+        assertEquals(1, users?.size)
+        assertEquals("nekobox", users?.single()?.username)
+        assertEquals("secret", users?.single()?.password)
+    }
+
+    @Test
     fun tunAddressesFollowIpv6Mode() {
         assertEquals(listOf("172.19.0.1/28"), buildTunAddresses(IPv6Mode.DISABLE))
         assertEquals(

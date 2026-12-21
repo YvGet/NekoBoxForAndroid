@@ -219,6 +219,11 @@ fun buildConfig(
                 tag = TAG_MIXED
                 listen = bind
                 listen_port = DataStore.mixedPort
+                users = buildMixedInboundUsers(
+                    DataStore.localProxyAuth,
+                    DataStore.localProxyUser,
+                    if (DataStore.localProxyAuth) DataStore.ensureLocalProxyPassword() else "",
+                )
             })
         }
 

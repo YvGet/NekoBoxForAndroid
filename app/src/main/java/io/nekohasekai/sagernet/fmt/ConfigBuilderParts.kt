@@ -5,6 +5,7 @@ import io.nekohasekai.sagernet.bg.VpnService
 import moe.matsuri.nb4a.SingBoxOptions.DNSServerOptions
 import moe.matsuri.nb4a.SingBoxOptions.DomainResolveOptions
 import moe.matsuri.nb4a.SingBoxOptions.Rule_DefaultOptions
+import moe.matsuri.nb4a.SingBoxOptions.User
 
 // Pure pieces of buildConfig(). They live here so the sing-box 1.14
 // configuration migration can be pinned by plain JVM unit tests.
@@ -40,6 +41,22 @@ internal fun buildInboundActionRules(
         inbound = inboundTags
         action = "resolve"
         strategy = resolveStrategy
+    })
+}
+
+// The mixed inbound is reachable by every app on the device through the
+// loopback interface, so unauthenticated access lets third-party apps bypass
+// per-app VPN rules and learn the exit IP. When auth is enabled the inbound
+// requires these credentials for both SOCKS5 and HTTP proxy requests.
+internal fun buildMixedInboundUsers(
+    authEnabled: Boolean,
+    username: String,
+    password: String,
+): MutableList<User>? {
+    if (!authEnabled) return null
+    return mutableListOf(User().apply {
+        this.username = username
+        this.password = password
     })
 }
 
