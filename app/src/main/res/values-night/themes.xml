@@ -1,0 +1,695 @@
+<resources>
+
+    <!-- Dark-mode color roles for the Material 3 themes. -->
+    <style name="Theme.SagerNet" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/material_pink_200</item>
+        <item name="colorOnPrimary">@color/material_pink_900</item>
+        <item name="colorPrimaryContainer">@color/material_pink_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_pink_100</item>
+        <item name="colorSecondary">@color/material_pink_200</item>
+        <item name="colorOnSecondary">@color/material_pink_900</item>
+        <item name="colorSecondaryContainer">@color/material_pink_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_pink_100</item>
+        <item name="colorTertiary">@color/material_pink_accent_100</item>
+        <item name="colorOnTertiary">@color/material_pink_900</item>
+        <item name="colorTertiaryContainer">@color/material_pink_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_pink_100</item>
+        <item name="colorPrimaryDark">@color/material_pink_700</item>
+        <item name="colorAccent">@color/material_pink_accent_200</item>
+        <item name="colorMaterial100">@color/material_pink_100</item>
+        <item name="colorMaterial300">@color/material_pink_300</item>
+        <item name="fabColorBackground">?attr/colorPrimaryContainer</item>
+        <item name="selectedColorPrimary">?attr/colorPrimary</item>
+        <item name="whiteOrTextPrimary">?attr/colorOnSurface</item>
+        <item name="accentOrTextSecondary">?attr/colorOnSurfaceVariant</item>
+        <item name="accentOrTextPrimary">?attr/colorPrimary</item>
+        <item name="primaryOrTextSecondary">?attr/colorOnSurfaceVariant</item>
+        <item name="primaryOrTextPrimary">?attr/colorPrimary</item>
+        <item name="actionModeCloseDrawable">@drawable/ic_navigation_close</item>
+        <item name="windowActionModeOverlay">true</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="chipStyle">@style/Widget.Material3.Chip.Filter.SagerNet</item>
+        <item name="itemShapeAppearance">@style/ShapeAppearance.SagerNet.Medium</item>
+        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.SagerNet.ExtraSmall</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.SagerNet.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.SagerNet.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.SagerNet.Large</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.SagerNet.ExtraLarge</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Material3.MaterialAlertDialog.SagerNet</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Material3.MaterialAlertDialog.SagerNet</item>
+        <item name="navigationViewStyle">@style/Widget.Material3.NavigationView.SagerNet</item>
+        <item name="materialCardViewStyle">@style/Widget.Material3.CardView.Filled.SagerNet</item>
+        <item name="tabIndicatorColor">?attr/colorPrimary</item>
+        <item name="tabTextColor">?attr/colorOnSurfaceVariant</item>
+        <item name="tabSelectedTextColor">?attr/colorPrimary</item>
+        <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog" parent="Theme.Material3.DayNight.Dialog.Alert">
+        <item name="colorPrimary">@color/material_pink_200</item>
+        <item name="colorOnPrimary">@color/material_pink_900</item>
+        <item name="colorPrimaryContainer">@color/material_pink_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_pink_100</item>
+        <item name="colorSecondary">@color/material_pink_200</item>
+        <item name="colorOnSecondary">@color/material_pink_900</item>
+        <item name="colorSecondaryContainer">@color/material_pink_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_pink_100</item>
+        <item name="colorTertiary">@color/material_pink_accent_100</item>
+        <item name="colorOnTertiary">@color/material_pink_900</item>
+        <item name="colorTertiaryContainer">@color/material_pink_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_pink_100</item>
+        <item name="colorPrimaryDark">@color/material_pink_700</item>
+        <item name="colorAccent">@color/material_pink_accent_200</item>
+        <item name="colorMaterial100">@color/material_pink_100</item>
+        <item name="colorMaterial300">@color/material_pink_300</item>
+        <item name="fabColorBackground">?attr/colorPrimaryContainer</item>
+        <item name="selectedColorPrimary">?attr/colorPrimary</item>
+        <item name="whiteOrTextPrimary">?attr/colorOnSurface</item>
+        <item name="accentOrTextSecondary">?attr/colorOnSurfaceVariant</item>
+        <item name="accentOrTextPrimary">?attr/colorPrimary</item>
+        <item name="primaryOrTextSecondary">?attr/colorOnSurfaceVariant</item>
+        <item name="primaryOrTextPrimary">?attr/colorPrimary</item>
+        <item name="actionModeCloseDrawable">@drawable/ic_navigation_close</item>
+        <item name="windowActionModeOverlay">true</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="chipStyle">@style/Widget.Material3.Chip.Filter.SagerNet</item>
+        <item name="itemShapeAppearance">@style/ShapeAppearance.SagerNet.Medium</item>
+        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.SagerNet.ExtraSmall</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.SagerNet.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.SagerNet.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.SagerNet.Large</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.SagerNet.ExtraLarge</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Material3.MaterialAlertDialog.SagerNet</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Material3.MaterialAlertDialog.SagerNet</item>
+        <item name="navigationViewStyle">@style/Widget.Material3.NavigationView.SagerNet</item>
+        <item name="materialCardViewStyle">@style/Widget.Material3.CardView.Filled.SagerNet</item>
+        <item name="tabIndicatorColor">?attr/colorPrimary</item>
+        <item name="tabTextColor">?attr/colorOnSurfaceVariant</item>
+        <item name="tabSelectedTextColor">?attr/colorPrimary</item>
+        <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
+        <item name="windowFixedHeightMajor" type="dimen">95%</item>
+    </style>
+
+    <style name="Theme.SagerNet.Pink_SSR">
+        <item name="colorPrimary">@color/material_pink_200</item>
+        <item name="colorOnPrimary">@color/material_pink_900</item>
+        <item name="colorPrimaryContainer">@color/material_pink_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_pink_100</item>
+        <item name="colorSecondary">@color/material_pink_200</item>
+        <item name="colorOnSecondary">@color/material_pink_900</item>
+        <item name="colorSecondaryContainer">@color/material_pink_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_pink_100</item>
+        <item name="colorTertiary">@color/material_pink_accent_100</item>
+        <item name="colorOnTertiary">@color/material_pink_900</item>
+        <item name="colorTertiaryContainer">@color/material_pink_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_pink_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Amber">
+        <item name="colorPrimary">@color/material_amber_200</item>
+        <item name="colorOnPrimary">@color/material_amber_900</item>
+        <item name="colorPrimaryContainer">@color/material_amber_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_amber_100</item>
+        <item name="colorSecondary">@color/material_amber_200</item>
+        <item name="colorOnSecondary">@color/material_amber_900</item>
+        <item name="colorSecondaryContainer">@color/material_amber_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_amber_100</item>
+        <item name="colorTertiary">@color/material_amber_accent_100</item>
+        <item name="colorOnTertiary">@color/material_amber_900</item>
+        <item name="colorTertiaryContainer">@color/material_amber_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_amber_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Blue">
+        <item name="colorPrimary">@color/material_blue_200</item>
+        <item name="colorOnPrimary">@color/material_blue_900</item>
+        <item name="colorPrimaryContainer">@color/material_blue_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_blue_100</item>
+        <item name="colorSecondary">@color/material_blue_200</item>
+        <item name="colorOnSecondary">@color/material_blue_900</item>
+        <item name="colorSecondaryContainer">@color/material_blue_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_blue_100</item>
+        <item name="colorTertiary">@color/material_blue_accent_100</item>
+        <item name="colorOnTertiary">@color/material_blue_900</item>
+        <item name="colorTertiaryContainer">@color/material_blue_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_blue_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.BlueGrey">
+        <item name="colorPrimary">@color/material_blue_grey_200</item>
+        <item name="colorOnPrimary">@color/material_blue_grey_900</item>
+        <item name="colorPrimaryContainer">@color/material_blue_grey_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_blue_grey_100</item>
+        <item name="colorSecondary">@color/material_blue_grey_200</item>
+        <item name="colorOnSecondary">@color/material_blue_grey_900</item>
+        <item name="colorSecondaryContainer">@color/material_blue_grey_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_blue_grey_100</item>
+        <item name="colorTertiary">@color/material_blue_grey_200</item>
+        <item name="colorOnTertiary">@color/material_blue_grey_900</item>
+        <item name="colorTertiaryContainer">@color/material_blue_grey_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_blue_grey_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Brown">
+        <item name="colorPrimary">@color/material_brown_200</item>
+        <item name="colorOnPrimary">@color/material_brown_900</item>
+        <item name="colorPrimaryContainer">@color/material_brown_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_brown_100</item>
+        <item name="colorSecondary">@color/material_brown_200</item>
+        <item name="colorOnSecondary">@color/material_brown_900</item>
+        <item name="colorSecondaryContainer">@color/material_brown_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_brown_100</item>
+        <item name="colorTertiary">@color/material_brown_200</item>
+        <item name="colorOnTertiary">@color/material_brown_900</item>
+        <item name="colorTertiaryContainer">@color/material_brown_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_brown_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Cyan">
+        <item name="colorPrimary">@color/material_cyan_200</item>
+        <item name="colorOnPrimary">@color/material_cyan_900</item>
+        <item name="colorPrimaryContainer">@color/material_cyan_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_cyan_100</item>
+        <item name="colorSecondary">@color/material_cyan_200</item>
+        <item name="colorOnSecondary">@color/material_cyan_900</item>
+        <item name="colorSecondaryContainer">@color/material_cyan_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_cyan_100</item>
+        <item name="colorTertiary">@color/material_cyan_accent_100</item>
+        <item name="colorOnTertiary">@color/material_cyan_900</item>
+        <item name="colorTertiaryContainer">@color/material_cyan_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_cyan_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.DeepOrange">
+        <item name="colorPrimary">@color/material_deep_orange_200</item>
+        <item name="colorOnPrimary">@color/material_deep_orange_900</item>
+        <item name="colorPrimaryContainer">@color/material_deep_orange_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_deep_orange_100</item>
+        <item name="colorSecondary">@color/material_deep_orange_200</item>
+        <item name="colorOnSecondary">@color/material_deep_orange_900</item>
+        <item name="colorSecondaryContainer">@color/material_deep_orange_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_deep_orange_100</item>
+        <item name="colorTertiary">@color/material_deep_orange_accent_100</item>
+        <item name="colorOnTertiary">@color/material_deep_orange_900</item>
+        <item name="colorTertiaryContainer">@color/material_deep_orange_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_deep_orange_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.DeepPurple">
+        <item name="colorPrimary">@color/material_deep_purple_200</item>
+        <item name="colorOnPrimary">@color/material_deep_purple_900</item>
+        <item name="colorPrimaryContainer">@color/material_deep_purple_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_deep_purple_100</item>
+        <item name="colorSecondary">@color/material_deep_purple_200</item>
+        <item name="colorOnSecondary">@color/material_deep_purple_900</item>
+        <item name="colorSecondaryContainer">@color/material_deep_purple_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_deep_purple_100</item>
+        <item name="colorTertiary">@color/material_deep_purple_accent_100</item>
+        <item name="colorOnTertiary">@color/material_deep_purple_900</item>
+        <item name="colorTertiaryContainer">@color/material_deep_purple_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_deep_purple_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Green">
+        <item name="colorPrimary">@color/material_green_200</item>
+        <item name="colorOnPrimary">@color/material_green_900</item>
+        <item name="colorPrimaryContainer">@color/material_green_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_green_100</item>
+        <item name="colorSecondary">@color/material_green_200</item>
+        <item name="colorOnSecondary">@color/material_green_900</item>
+        <item name="colorSecondaryContainer">@color/material_green_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_green_100</item>
+        <item name="colorTertiary">@color/material_green_accent_100</item>
+        <item name="colorOnTertiary">@color/material_green_900</item>
+        <item name="colorTertiaryContainer">@color/material_green_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_green_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Grey">
+        <item name="colorPrimary">@color/material_grey_200</item>
+        <item name="colorOnPrimary">@color/material_grey_900</item>
+        <item name="colorPrimaryContainer">@color/material_grey_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_grey_100</item>
+        <item name="colorSecondary">@color/material_grey_200</item>
+        <item name="colorOnSecondary">@color/material_grey_900</item>
+        <item name="colorSecondaryContainer">@color/material_grey_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_grey_100</item>
+        <item name="colorTertiary">@color/material_grey_200</item>
+        <item name="colorOnTertiary">@color/material_grey_900</item>
+        <item name="colorTertiaryContainer">@color/material_grey_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_grey_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Indigo">
+        <item name="colorPrimary">@color/material_indigo_200</item>
+        <item name="colorOnPrimary">@color/material_indigo_900</item>
+        <item name="colorPrimaryContainer">@color/material_indigo_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_indigo_100</item>
+        <item name="colorSecondary">@color/material_indigo_200</item>
+        <item name="colorOnSecondary">@color/material_indigo_900</item>
+        <item name="colorSecondaryContainer">@color/material_indigo_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_indigo_100</item>
+        <item name="colorTertiary">@color/material_indigo_accent_100</item>
+        <item name="colorOnTertiary">@color/material_indigo_900</item>
+        <item name="colorTertiaryContainer">@color/material_indigo_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_indigo_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.LightBlue">
+        <item name="colorPrimary">@color/material_light_blue_200</item>
+        <item name="colorOnPrimary">@color/material_light_blue_900</item>
+        <item name="colorPrimaryContainer">@color/material_light_blue_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_light_blue_100</item>
+        <item name="colorSecondary">@color/material_light_blue_200</item>
+        <item name="colorOnSecondary">@color/material_light_blue_900</item>
+        <item name="colorSecondaryContainer">@color/material_light_blue_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_light_blue_100</item>
+        <item name="colorTertiary">@color/material_light_blue_accent_100</item>
+        <item name="colorOnTertiary">@color/material_light_blue_900</item>
+        <item name="colorTertiaryContainer">@color/material_light_blue_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_light_blue_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.LightGreen">
+        <item name="colorPrimary">@color/material_light_green_200</item>
+        <item name="colorOnPrimary">@color/material_light_green_900</item>
+        <item name="colorPrimaryContainer">@color/material_light_green_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_light_green_100</item>
+        <item name="colorSecondary">@color/material_light_green_200</item>
+        <item name="colorOnSecondary">@color/material_light_green_900</item>
+        <item name="colorSecondaryContainer">@color/material_light_green_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_light_green_100</item>
+        <item name="colorTertiary">@color/material_light_green_accent_100</item>
+        <item name="colorOnTertiary">@color/material_light_green_900</item>
+        <item name="colorTertiaryContainer">@color/material_light_green_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_light_green_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Lime">
+        <item name="colorPrimary">@color/material_lime_200</item>
+        <item name="colorOnPrimary">@color/material_lime_900</item>
+        <item name="colorPrimaryContainer">@color/material_lime_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_lime_100</item>
+        <item name="colorSecondary">@color/material_lime_200</item>
+        <item name="colorOnSecondary">@color/material_lime_900</item>
+        <item name="colorSecondaryContainer">@color/material_lime_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_lime_100</item>
+        <item name="colorTertiary">@color/material_lime_accent_100</item>
+        <item name="colorOnTertiary">@color/material_lime_900</item>
+        <item name="colorTertiaryContainer">@color/material_lime_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_lime_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Orange">
+        <item name="colorPrimary">@color/material_orange_200</item>
+        <item name="colorOnPrimary">@color/material_orange_900</item>
+        <item name="colorPrimaryContainer">@color/material_orange_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_orange_100</item>
+        <item name="colorSecondary">@color/material_orange_200</item>
+        <item name="colorOnSecondary">@color/material_orange_900</item>
+        <item name="colorSecondaryContainer">@color/material_orange_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_orange_100</item>
+        <item name="colorTertiary">@color/material_orange_accent_100</item>
+        <item name="colorOnTertiary">@color/material_orange_900</item>
+        <item name="colorTertiaryContainer">@color/material_orange_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_orange_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Purple">
+        <item name="colorPrimary">@color/material_purple_200</item>
+        <item name="colorOnPrimary">@color/material_purple_900</item>
+        <item name="colorPrimaryContainer">@color/material_purple_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_purple_100</item>
+        <item name="colorSecondary">@color/material_purple_200</item>
+        <item name="colorOnSecondary">@color/material_purple_900</item>
+        <item name="colorSecondaryContainer">@color/material_purple_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_purple_100</item>
+        <item name="colorTertiary">@color/material_purple_accent_100</item>
+        <item name="colorOnTertiary">@color/material_purple_900</item>
+        <item name="colorTertiaryContainer">@color/material_purple_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_purple_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Red">
+        <item name="colorPrimary">@color/material_red_200</item>
+        <item name="colorOnPrimary">@color/material_red_900</item>
+        <item name="colorPrimaryContainer">@color/material_red_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_red_100</item>
+        <item name="colorSecondary">@color/material_red_200</item>
+        <item name="colorOnSecondary">@color/material_red_900</item>
+        <item name="colorSecondaryContainer">@color/material_red_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_red_100</item>
+        <item name="colorTertiary">@color/material_red_accent_100</item>
+        <item name="colorOnTertiary">@color/material_red_900</item>
+        <item name="colorTertiaryContainer">@color/material_red_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_red_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Teal">
+        <item name="colorPrimary">@color/material_teal_200</item>
+        <item name="colorOnPrimary">@color/material_teal_900</item>
+        <item name="colorPrimaryContainer">@color/material_teal_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_teal_100</item>
+        <item name="colorSecondary">@color/material_teal_200</item>
+        <item name="colorOnSecondary">@color/material_teal_900</item>
+        <item name="colorSecondaryContainer">@color/material_teal_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_teal_100</item>
+        <item name="colorTertiary">@color/material_teal_accent_100</item>
+        <item name="colorOnTertiary">@color/material_teal_900</item>
+        <item name="colorTertiaryContainer">@color/material_teal_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_teal_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Yellow">
+        <item name="colorPrimary">@color/material_yellow_200</item>
+        <item name="colorOnPrimary">@color/material_yellow_900</item>
+        <item name="colorPrimaryContainer">@color/material_yellow_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_yellow_100</item>
+        <item name="colorSecondary">@color/material_yellow_200</item>
+        <item name="colorOnSecondary">@color/material_yellow_900</item>
+        <item name="colorSecondaryContainer">@color/material_yellow_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_yellow_100</item>
+        <item name="colorTertiary">@color/material_yellow_accent_100</item>
+        <item name="colorOnTertiary">@color/material_yellow_900</item>
+        <item name="colorTertiaryContainer">@color/material_yellow_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_yellow_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.Pink_SSR">
+        <item name="colorPrimary">@color/material_pink_200</item>
+        <item name="colorOnPrimary">@color/material_pink_900</item>
+        <item name="colorPrimaryContainer">@color/material_pink_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_pink_100</item>
+        <item name="colorSecondary">@color/material_pink_200</item>
+        <item name="colorOnSecondary">@color/material_pink_900</item>
+        <item name="colorSecondaryContainer">@color/material_pink_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_pink_100</item>
+        <item name="colorTertiary">@color/material_pink_accent_100</item>
+        <item name="colorOnTertiary">@color/material_pink_900</item>
+        <item name="colorTertiaryContainer">@color/material_pink_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_pink_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.Amber">
+        <item name="colorPrimary">@color/material_amber_200</item>
+        <item name="colorOnPrimary">@color/material_amber_900</item>
+        <item name="colorPrimaryContainer">@color/material_amber_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_amber_100</item>
+        <item name="colorSecondary">@color/material_amber_200</item>
+        <item name="colorOnSecondary">@color/material_amber_900</item>
+        <item name="colorSecondaryContainer">@color/material_amber_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_amber_100</item>
+        <item name="colorTertiary">@color/material_amber_accent_100</item>
+        <item name="colorOnTertiary">@color/material_amber_900</item>
+        <item name="colorTertiaryContainer">@color/material_amber_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_amber_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.Blue">
+        <item name="colorPrimary">@color/material_blue_200</item>
+        <item name="colorOnPrimary">@color/material_blue_900</item>
+        <item name="colorPrimaryContainer">@color/material_blue_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_blue_100</item>
+        <item name="colorSecondary">@color/material_blue_200</item>
+        <item name="colorOnSecondary">@color/material_blue_900</item>
+        <item name="colorSecondaryContainer">@color/material_blue_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_blue_100</item>
+        <item name="colorTertiary">@color/material_blue_accent_100</item>
+        <item name="colorOnTertiary">@color/material_blue_900</item>
+        <item name="colorTertiaryContainer">@color/material_blue_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_blue_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.BlueGrey">
+        <item name="colorPrimary">@color/material_blue_grey_200</item>
+        <item name="colorOnPrimary">@color/material_blue_grey_900</item>
+        <item name="colorPrimaryContainer">@color/material_blue_grey_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_blue_grey_100</item>
+        <item name="colorSecondary">@color/material_blue_grey_200</item>
+        <item name="colorOnSecondary">@color/material_blue_grey_900</item>
+        <item name="colorSecondaryContainer">@color/material_blue_grey_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_blue_grey_100</item>
+        <item name="colorTertiary">@color/material_blue_grey_200</item>
+        <item name="colorOnTertiary">@color/material_blue_grey_900</item>
+        <item name="colorTertiaryContainer">@color/material_blue_grey_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_blue_grey_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.Brown">
+        <item name="colorPrimary">@color/material_brown_200</item>
+        <item name="colorOnPrimary">@color/material_brown_900</item>
+        <item name="colorPrimaryContainer">@color/material_brown_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_brown_100</item>
+        <item name="colorSecondary">@color/material_brown_200</item>
+        <item name="colorOnSecondary">@color/material_brown_900</item>
+        <item name="colorSecondaryContainer">@color/material_brown_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_brown_100</item>
+        <item name="colorTertiary">@color/material_brown_200</item>
+        <item name="colorOnTertiary">@color/material_brown_900</item>
+        <item name="colorTertiaryContainer">@color/material_brown_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_brown_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.Cyan">
+        <item name="colorPrimary">@color/material_cyan_200</item>
+        <item name="colorOnPrimary">@color/material_cyan_900</item>
+        <item name="colorPrimaryContainer">@color/material_cyan_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_cyan_100</item>
+        <item name="colorSecondary">@color/material_cyan_200</item>
+        <item name="colorOnSecondary">@color/material_cyan_900</item>
+        <item name="colorSecondaryContainer">@color/material_cyan_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_cyan_100</item>
+        <item name="colorTertiary">@color/material_cyan_accent_100</item>
+        <item name="colorOnTertiary">@color/material_cyan_900</item>
+        <item name="colorTertiaryContainer">@color/material_cyan_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_cyan_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.DeepOrange">
+        <item name="colorPrimary">@color/material_deep_orange_200</item>
+        <item name="colorOnPrimary">@color/material_deep_orange_900</item>
+        <item name="colorPrimaryContainer">@color/material_deep_orange_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_deep_orange_100</item>
+        <item name="colorSecondary">@color/material_deep_orange_200</item>
+        <item name="colorOnSecondary">@color/material_deep_orange_900</item>
+        <item name="colorSecondaryContainer">@color/material_deep_orange_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_deep_orange_100</item>
+        <item name="colorTertiary">@color/material_deep_orange_accent_100</item>
+        <item name="colorOnTertiary">@color/material_deep_orange_900</item>
+        <item name="colorTertiaryContainer">@color/material_deep_orange_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_deep_orange_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.DeepPurple">
+        <item name="colorPrimary">@color/material_deep_purple_200</item>
+        <item name="colorOnPrimary">@color/material_deep_purple_900</item>
+        <item name="colorPrimaryContainer">@color/material_deep_purple_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_deep_purple_100</item>
+        <item name="colorSecondary">@color/material_deep_purple_200</item>
+        <item name="colorOnSecondary">@color/material_deep_purple_900</item>
+        <item name="colorSecondaryContainer">@color/material_deep_purple_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_deep_purple_100</item>
+        <item name="colorTertiary">@color/material_deep_purple_accent_100</item>
+        <item name="colorOnTertiary">@color/material_deep_purple_900</item>
+        <item name="colorTertiaryContainer">@color/material_deep_purple_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_deep_purple_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.Green">
+        <item name="colorPrimary">@color/material_green_200</item>
+        <item name="colorOnPrimary">@color/material_green_900</item>
+        <item name="colorPrimaryContainer">@color/material_green_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_green_100</item>
+        <item name="colorSecondary">@color/material_green_200</item>
+        <item name="colorOnSecondary">@color/material_green_900</item>
+        <item name="colorSecondaryContainer">@color/material_green_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_green_100</item>
+        <item name="colorTertiary">@color/material_green_accent_100</item>
+        <item name="colorOnTertiary">@color/material_green_900</item>
+        <item name="colorTertiaryContainer">@color/material_green_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_green_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.Grey">
+        <item name="colorPrimary">@color/material_grey_200</item>
+        <item name="colorOnPrimary">@color/material_grey_900</item>
+        <item name="colorPrimaryContainer">@color/material_grey_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_grey_100</item>
+        <item name="colorSecondary">@color/material_grey_200</item>
+        <item name="colorOnSecondary">@color/material_grey_900</item>
+        <item name="colorSecondaryContainer">@color/material_grey_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_grey_100</item>
+        <item name="colorTertiary">@color/material_grey_200</item>
+        <item name="colorOnTertiary">@color/material_grey_900</item>
+        <item name="colorTertiaryContainer">@color/material_grey_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_grey_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.Indigo">
+        <item name="colorPrimary">@color/material_indigo_200</item>
+        <item name="colorOnPrimary">@color/material_indigo_900</item>
+        <item name="colorPrimaryContainer">@color/material_indigo_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_indigo_100</item>
+        <item name="colorSecondary">@color/material_indigo_200</item>
+        <item name="colorOnSecondary">@color/material_indigo_900</item>
+        <item name="colorSecondaryContainer">@color/material_indigo_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_indigo_100</item>
+        <item name="colorTertiary">@color/material_indigo_accent_100</item>
+        <item name="colorOnTertiary">@color/material_indigo_900</item>
+        <item name="colorTertiaryContainer">@color/material_indigo_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_indigo_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.LightBlue">
+        <item name="colorPrimary">@color/material_light_blue_200</item>
+        <item name="colorOnPrimary">@color/material_light_blue_900</item>
+        <item name="colorPrimaryContainer">@color/material_light_blue_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_light_blue_100</item>
+        <item name="colorSecondary">@color/material_light_blue_200</item>
+        <item name="colorOnSecondary">@color/material_light_blue_900</item>
+        <item name="colorSecondaryContainer">@color/material_light_blue_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_light_blue_100</item>
+        <item name="colorTertiary">@color/material_light_blue_accent_100</item>
+        <item name="colorOnTertiary">@color/material_light_blue_900</item>
+        <item name="colorTertiaryContainer">@color/material_light_blue_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_light_blue_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.LightGreen">
+        <item name="colorPrimary">@color/material_light_green_200</item>
+        <item name="colorOnPrimary">@color/material_light_green_900</item>
+        <item name="colorPrimaryContainer">@color/material_light_green_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_light_green_100</item>
+        <item name="colorSecondary">@color/material_light_green_200</item>
+        <item name="colorOnSecondary">@color/material_light_green_900</item>
+        <item name="colorSecondaryContainer">@color/material_light_green_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_light_green_100</item>
+        <item name="colorTertiary">@color/material_light_green_accent_100</item>
+        <item name="colorOnTertiary">@color/material_light_green_900</item>
+        <item name="colorTertiaryContainer">@color/material_light_green_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_light_green_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.Lime">
+        <item name="colorPrimary">@color/material_lime_200</item>
+        <item name="colorOnPrimary">@color/material_lime_900</item>
+        <item name="colorPrimaryContainer">@color/material_lime_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_lime_100</item>
+        <item name="colorSecondary">@color/material_lime_200</item>
+        <item name="colorOnSecondary">@color/material_lime_900</item>
+        <item name="colorSecondaryContainer">@color/material_lime_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_lime_100</item>
+        <item name="colorTertiary">@color/material_lime_accent_100</item>
+        <item name="colorOnTertiary">@color/material_lime_900</item>
+        <item name="colorTertiaryContainer">@color/material_lime_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_lime_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.Orange">
+        <item name="colorPrimary">@color/material_orange_200</item>
+        <item name="colorOnPrimary">@color/material_orange_900</item>
+        <item name="colorPrimaryContainer">@color/material_orange_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_orange_100</item>
+        <item name="colorSecondary">@color/material_orange_200</item>
+        <item name="colorOnSecondary">@color/material_orange_900</item>
+        <item name="colorSecondaryContainer">@color/material_orange_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_orange_100</item>
+        <item name="colorTertiary">@color/material_orange_accent_100</item>
+        <item name="colorOnTertiary">@color/material_orange_900</item>
+        <item name="colorTertiaryContainer">@color/material_orange_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_orange_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.Purple">
+        <item name="colorPrimary">@color/material_purple_200</item>
+        <item name="colorOnPrimary">@color/material_purple_900</item>
+        <item name="colorPrimaryContainer">@color/material_purple_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_purple_100</item>
+        <item name="colorSecondary">@color/material_purple_200</item>
+        <item name="colorOnSecondary">@color/material_purple_900</item>
+        <item name="colorSecondaryContainer">@color/material_purple_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_purple_100</item>
+        <item name="colorTertiary">@color/material_purple_accent_100</item>
+        <item name="colorOnTertiary">@color/material_purple_900</item>
+        <item name="colorTertiaryContainer">@color/material_purple_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_purple_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.Red">
+        <item name="colorPrimary">@color/material_red_200</item>
+        <item name="colorOnPrimary">@color/material_red_900</item>
+        <item name="colorPrimaryContainer">@color/material_red_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_red_100</item>
+        <item name="colorSecondary">@color/material_red_200</item>
+        <item name="colorOnSecondary">@color/material_red_900</item>
+        <item name="colorSecondaryContainer">@color/material_red_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_red_100</item>
+        <item name="colorTertiary">@color/material_red_accent_100</item>
+        <item name="colorOnTertiary">@color/material_red_900</item>
+        <item name="colorTertiaryContainer">@color/material_red_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_red_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.Teal">
+        <item name="colorPrimary">@color/material_teal_200</item>
+        <item name="colorOnPrimary">@color/material_teal_900</item>
+        <item name="colorPrimaryContainer">@color/material_teal_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_teal_100</item>
+        <item name="colorSecondary">@color/material_teal_200</item>
+        <item name="colorOnSecondary">@color/material_teal_900</item>
+        <item name="colorSecondaryContainer">@color/material_teal_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_teal_100</item>
+        <item name="colorTertiary">@color/material_teal_accent_100</item>
+        <item name="colorOnTertiary">@color/material_teal_900</item>
+        <item name="colorTertiaryContainer">@color/material_teal_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_teal_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.Yellow">
+        <item name="colorPrimary">@color/material_yellow_200</item>
+        <item name="colorOnPrimary">@color/material_yellow_900</item>
+        <item name="colorPrimaryContainer">@color/material_yellow_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_yellow_100</item>
+        <item name="colorSecondary">@color/material_yellow_200</item>
+        <item name="colorOnSecondary">@color/material_yellow_900</item>
+        <item name="colorSecondaryContainer">@color/material_yellow_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_yellow_100</item>
+        <item name="colorTertiary">@color/material_yellow_accent_100</item>
+        <item name="colorOnTertiary">@color/material_yellow_900</item>
+        <item name="colorTertiaryContainer">@color/material_yellow_800</item>
+        <item name="colorOnTertiaryContainer">@color/material_yellow_100</item>
+    </style>
+
+    <style name="Theme.SagerNet.Black">
+        <item name="colorPrimary">@color/material_grey_200</item>
+        <item name="colorOnPrimary">@color/material_light_black</item>
+        <item name="colorPrimaryContainer">@color/material_grey_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_grey_200</item>
+        <item name="colorSecondary">@color/material_grey_400</item>
+        <item name="colorOnSecondary">@color/material_light_black</item>
+        <item name="colorSecondaryContainer">@color/material_grey_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_grey_200</item>
+        <item name="colorTertiary">@color/material_grey_400</item>
+        <item name="colorOnTertiary">@color/material_light_black</item>
+        <item name="colorTertiaryContainer">@color/material_grey_700</item>
+        <item name="colorOnTertiaryContainer">@color/material_grey_200</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.Black">
+        <item name="colorPrimary">@color/material_grey_200</item>
+        <item name="colorOnPrimary">@color/material_light_black</item>
+        <item name="colorPrimaryContainer">@color/material_grey_700</item>
+        <item name="colorOnPrimaryContainer">@color/material_grey_200</item>
+        <item name="colorSecondary">@color/material_grey_400</item>
+        <item name="colorOnSecondary">@color/material_light_black</item>
+        <item name="colorSecondaryContainer">@color/material_grey_700</item>
+        <item name="colorOnSecondaryContainer">@color/material_grey_200</item>
+        <item name="colorTertiary">@color/material_grey_400</item>
+        <item name="colorOnTertiary">@color/material_light_black</item>
+        <item name="colorTertiaryContainer">@color/material_grey_700</item>
+        <item name="colorOnTertiaryContainer">@color/material_grey_200</item>
+    </style>
+
+</resources>

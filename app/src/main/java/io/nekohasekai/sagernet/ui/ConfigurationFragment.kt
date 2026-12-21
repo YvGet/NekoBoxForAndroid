@@ -27,6 +27,8 @@ import androidx.core.view.isVisible
 import androidx.core.view.size
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceDataStore
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.MaterialColors
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -1578,6 +1580,20 @@ class ConfigurationFragment @JvmOverloads constructor(
             val selectedView: LinearLayout = view.findViewById(R.id.selected_view)
             val moreButton: ImageView = view.findViewById(R.id.profile_more)
 
+            fun applySelectedStyle(selected: Boolean) {
+                selectedView.visibility = if (selected) View.VISIBLE else View.INVISIBLE
+                (view as? MaterialCardView)?.setCardBackgroundColor(
+                    MaterialColors.getColor(
+                        view,
+                        if (selected) {
+                            com.google.android.material.R.attr.colorSecondaryContainer
+                        } else {
+                            com.google.android.material.R.attr.colorSurfaceContainerLow
+                        }
+                    )
+                )
+            }
+
             fun bind(proxyEntity: ProxyEntity, trafficData: TrafficData? = null) {
                 val pf = parentFragment as? ConfigurationFragment ?: return
 
@@ -1597,7 +1613,7 @@ class ConfigurationFragment @JvmOverloads constructor(
                                 lastSelected = DataStore.selectedProxy
                                 DataStore.selectedProxy = proxyEntity.id
                                 onMainDispatcher {
-                                    selectedView.visibility = View.VISIBLE
+                                    applySelectedStyle(true)
                                 }
                             }
 
@@ -1690,7 +1706,7 @@ class ConfigurationFragment @JvmOverloads constructor(
                     val selected = (selectedItem?.id ?: DataStore.selectedProxy) == proxyEntity.id
                     onMainDispatcher {
                         if (entity.id != proxyEntity.id) return@onMainDispatcher
-                        selectedView.visibility = if (selected) View.VISIBLE else View.INVISIBLE
+                        applySelectedStyle(selected)
                         moreButton.setOnClickListener {
                             showProfileActions(it, proxyEntity)
                         }
