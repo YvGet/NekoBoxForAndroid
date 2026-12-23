@@ -19,4 +19,8 @@ type BoxPlatformInterface interface {
 	PackageNameByUid(uid int32) (string, error)
 	UIDByPackageName(packageName string) (int32, error)
 	WIFIState() string
+	// GetInterfaces returns a JSON array of platform network
+	// interfaces (name/index/mtu/addresses/flags/type/dns/gateway/
+	// metered), mirroring libbox GetInterfaces in SFA.
+	GetInterfaces() (string, error)
 }

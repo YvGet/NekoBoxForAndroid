@@ -7,15 +7,18 @@ import (
 	"fmt"
 	"libcore/procfs"
 	"log"
+	"net"
 	"net/netip"
 	"strings"
 	"syscall"
 
 	"github.com/matsuridayo/libneko/neko_log"
 	"github.com/sagernet/sing-box/adapter"
+	C "github.com/sagernet/sing-box/constant"
 	sblog "github.com/sagernet/sing-box/log"
 	"github.com/sagernet/sing-box/option"
 	tun "github.com/sagernet/sing-tun"
+	"github.com/sagernet/sing/common/control"
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/logger"
 	N "github.com/sagernet/sing/common/network"
@@ -116,11 +119,102 @@ func (w *boxPlatformInterfaceWrapper) CreateDefaultInterfaceMonitor(logger.Logge
 }
 
 func (w *boxPlatformInterfaceWrapper) UsePlatformNetworkInterfaces() bool {
-	return false
+	// Align with official libbox/SFA: the platform supplies the
+	// interface table from ConnectivityManager/LinkProperties.
+	// Returning false made sing-box fall back to netlink enumeration
+	// (denied by Android 16 SELinux) and left the interface table
+	// empty, so the network-strategy dialer never engaged.
+	return true
+}
+
+type platformInterfaceJSON struct {
+	Name      string   `json:"name"`
+	Index     int      `json:"index"`
+	MTU       int      `json:"mtu"`
+	Addresses []string `json:"addresses"`
+	Flags     uint32   `json:"flags"`
+	Type      int      `json:"type"`
+	DNS       []string `json:"dns"`
+	Gateway   []string `json:"gateway"`
+	Metered   bool     `json:"metered"`
+}
+
+func linkFlags(raw uint32) net.Flags {
+	var f net.Flags
+	if raw&syscall.IFF_UP != 0 {
+		f |= net.FlagUp
+	}
+	if raw&syscall.IFF_RUNNING != 0 {
+		f |= net.FlagRunning
+	}
+	if raw&syscall.IFF_BROADCAST != 0 {
+		f |= net.FlagBroadcast
+	}
+	if raw&syscall.IFF_LOOPBACK != 0 {
+		f |= net.FlagLoopback
+	}
+	if raw&syscall.IFF_POINTOPOINT != 0 {
+		f |= net.FlagPointToPoint
+	}
+	if raw&syscall.IFF_MULTICAST != 0 {
+		f |= net.FlagMulticast
+	}
+	return f
+}
+
+func parsePlatformInterfaces(payload string) ([]adapter.NetworkInterface, error) {
+	var raw []platformInterfaceJSON
+	if err := json.Unmarshal([]byte(payload), &raw); err != nil {
+		return nil, err
+	}
+	interfaces := make([]adapter.NetworkInterface, 0, len(raw))
+	seen := make(map[string]bool, len(raw))
+	for _, it := range raw {
+		if it.Name == "" || seen[it.Name] {
+			continue
+		}
+		seen[it.Name] = true
+		var addresses []netip.Prefix
+		for _, a := range it.Addresses {
+			if prefix, err := netip.ParsePrefix(a); err == nil {
+				addresses = append(addresses, prefix)
+			}
+		}
+		var gateways []netip.Addr
+		for _, g := range it.Gateway {
+			if addr, err := netip.ParseAddr(g); err == nil {
+				gateways = append(gateways, addr.Unmap().WithZone(""))
+			}
+		}
+		typ := it.Type
+		if typ < 0 || typ > 3 {
+			typ = 3
+		}
+		interfaces = append(interfaces, adapter.NetworkInterface{
+			Interface:  controlInterface(it, addresses),
+			Type:       interfaceType(typ),
+			DNSServers: it.DNS,
+			Gateways:   gateways,
+			Expensive:  it.Metered,
+		})
+	}
+	return interfaces, nil
 }
 
 func (w *boxPlatformInterfaceWrapper) NetworkInterfaces() ([]adapter.NetworkInterface, error) {
-	return nil, errors.New("platform network interfaces are not supported")
+	payload, err := intfBox.GetInterfaces()
+	if err != nil {
+		return nil, err
+	}
+	interfaces, err := parsePlatformInterfaces(payload)
+	if err != nil {
+		return nil, err
+	}
+	for _, it := range interfaces {
+		log.Printf("platform interface: %s index=%d type=%s addresses=%d dns=%d gateways=%d flags=%v",
+			it.Name, it.Index, it.Type, len(it.Addresses), len(it.DNSServers), len(it.Gateways), it.Flags)
+	}
+	return interfaces, nil
 }
 
 func (w *boxPlatformInterfaceWrapper) UnderNetworkExtension() bool {
@@ -284,4 +378,18 @@ func (w *boxPlatformLogWriterWrapper) WriteMessage(level uint8, message string) 
 		message += "\n"
 	}
 	neko_log.LogWriter.Write([]byte(message))
+}
+
+func controlInterface(it platformInterfaceJSON, addresses []netip.Prefix) control.Interface {
+	return control.Interface{
+		Index:     it.Index,
+		MTU:       it.MTU,
+		Name:      it.Name,
+		Addresses: addresses,
+		Flags:     linkFlags(it.Flags),
+	}
+}
+
+func interfaceType(t int) C.InterfaceType {
+	return C.InterfaceType(t)
 }
