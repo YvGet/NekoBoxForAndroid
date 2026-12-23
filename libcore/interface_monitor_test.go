@@ -21,20 +21,50 @@ func TestMonitorNoNetworkClearsAndFires(t *testing.T) {
 	}
 }
 
-func TestMonitorLookupFailureKeepsPrevious(t *testing.T) {
+func TestMonitorPushBeforeNetworkManagerNotDropped(t *testing.T) {
 	m := &platformDefaultInterfaceMonitor{}
-	previous := &control.Interface{Name: "wlan0", Index: 3}
-	m.defaultInterface = previous
-	m.initialized = true
-	fired := 0
-	m.RegisterCallback(func(iface *control.Interface, flags int) { fired++ })
-	// No networkManager: resolution fails, previous value must survive.
-	m.UpdateDefaultInterface("rmnet0", 7)
-	if m.DefaultInterface() != previous {
-		t.Fatal("lookup failure must keep the previous interface")
+	// No networkManager yet (box not created): push must be cached and
+	// applied by direct name+index construction, never dropped and
+	// never dependent on netlink enumeration.
+	m.UpdateDefaultInterface("wlan0", 3)
+	iface := m.DefaultInterface()
+	if iface == nil || iface.Name != "wlan0" || iface.Index != 3 {
+		t.Fatalf("expected wlan0/3, got %+v", iface)
 	}
-	if fired != 0 {
-		t.Fatal("no callback expected on lookup failure")
+}
+
+func TestMonitorReplayOnStartFiresCallback(t *testing.T) {
+	m := &platformDefaultInterfaceMonitor{}
+	m.UpdateDefaultInterface("rmnet0", 7)
+	var fired []*control.Interface
+	m.RegisterCallback(func(iface *control.Interface, flags int) {
+		fired = append(fired, iface)
+	})
+	// Simulate the box starting after the push: Start replays only on
+	// change, so force the uninitialized state a fresh box dispatch
+	// would race against by clearing initialized via a lost push first.
+	m.UpdateDefaultInterface("", -1)
+	fired = nil
+	m.UpdateDefaultInterface("rmnet0", 7)
+	if len(fired) != 1 || fired[0] == nil || fired[0].Name != "rmnet0" {
+		t.Fatalf("expected one rmnet0 callback, got %v", fired)
+	}
+	if err := m.Start(); err != nil {
+		t.Fatal(err)
+	}
+	if m.DefaultInterface() == nil {
+		t.Fatal("default interface must survive Start replay")
+	}
+}
+
+func TestMonitorNameOnlyPushStillApplies(t *testing.T) {
+	m := &platformDefaultInterfaceMonitor{}
+	// Kotlin could not resolve the index: name alone must still apply
+	// instead of being mistaken for "no network".
+	m.UpdateDefaultInterface("wlan0", -1)
+	iface := m.DefaultInterface()
+	if iface == nil || iface.Name != "wlan0" {
+		t.Fatalf("expected wlan0, got %+v", iface)
 	}
 }
 

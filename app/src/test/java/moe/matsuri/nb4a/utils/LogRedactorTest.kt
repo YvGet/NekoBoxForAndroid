@@ -62,6 +62,23 @@ class LogRedactorTest {
     }
 
     @Test
+    fun redactsSettingsDumpCamelCaseKeys() {
+        // Real export shape: CrashHandler header Settings dump, key: value
+        // lines with camelCase compound key names.
+        val dump = """
+            Settings:
+            localProxyPassword: FakePassw0rdValue1
+            localProxyAuthNoticeShown: true
+            mixedPort: 2080
+            subscriptionToken=tok-xyz-789
+        """.trimIndent()
+        assertRedacted(dump, "FakePassw0rdValue1", "tok-xyz-789")
+        val out = LogRedactor.redact(dump)
+        assertTrue(out.contains("mixedPort: 2080"))
+        assertTrue(out.contains("localProxyAuthNoticeShown: true"))
+    }
+
+    @Test
     fun leavesOrdinaryLogLinesAlone() {
         val line = "Network changed: wlan0 -> rmnet0, selector count 3"
         assertTrue(LogRedactor.redact(line) == line)
