@@ -272,16 +272,16 @@ suspend fun parseProxiesDetailed(
         }
 
         if (startsWith("sn://")) {
-            Logs.d("Try parse universal link: $this")
+            Logs.d("Try parse universal link")
             addParsed { parseUniversal(this) }
         } else if (startsWith("socks://") || startsWith("socks4://") || startsWith("socks4a://") || startsWith(
                 "socks5://"
             )
         ) {
-            Logs.d("Try parse socks link: $this")
+            Logs.d("Try parse socks link")
             addParsed { parseSOCKS(this) }
         } else if (matches("(http|https)://.*".toRegex())) {
-            Logs.d("Try parse http link: $this")
+            Logs.d("Try parse http link")
             runCatching {
                 entities.add(parseHttp(this))
             }.onFailure {
@@ -296,34 +296,34 @@ suspend fun parseProxiesDetailed(
                 throw (SubscriptionFoundException(clashUrl))
             }
         } else if (startsWith("vmess://")) {
-            Logs.d("Try parse v2ray link: $this")
+            Logs.d("Try parse v2ray link")
             addParsed { parseV2Ray(this) }
         } else if (startsWith("vless://")) {
-            Logs.d("Try parse vless link: $this")
+            Logs.d("Try parse vless link")
             addParsed { parseV2Ray(this) }
         } else if (startsWith("trojan://")) {
-            Logs.d("Try parse trojan link: $this")
+            Logs.d("Try parse trojan link")
             addParsed { parseTrojan(this) }
         } else if (startsWith("trojan-go://")) {
-            Logs.d("Try parse trojan-go link: $this")
+            Logs.d("Try parse trojan-go link")
             addParsed { parseTrojanGo(this) }
         } else if (startsWith("ss://")) {
-            Logs.d("Try parse shadowsocks link: $this")
+            Logs.d("Try parse shadowsocks link")
             addParsed { parseShadowsocks(this) }
         } else if (startsWith("naive+")) {
-            Logs.d("Try parse naive link: $this")
+            Logs.d("Try parse naive link")
             addParsed { parseNaive(this) }
         } else if (startsWith("hysteria://")) {
-            Logs.d("Try parse hysteria1 link: $this")
+            Logs.d("Try parse hysteria1 link")
             addParsed { parseHysteria1(this) }
         } else if (startsWith("hysteria2://") || startsWith("hy2://")) {
-            Logs.d("Try parse hysteria2 link: $this")
+            Logs.d("Try parse hysteria2 link")
             addParsed { parseHysteria2(this) }
         } else if (startsWith("tuic://")) {
-            Logs.d("Try parse TUIC link: $this")
+            Logs.d("Try parse TUIC link")
             addParsed { parseTuic(this) }
         } else if (startsWith("anytls://")) {
-            Logs.d("Try parse anytls link: $this")
+            Logs.d("Try parse anytls link")
             addParsed { parseAnytls(this) }
         } else if (contains("://")) {
             // Looks like a share link, but no parser recognizes the scheme.

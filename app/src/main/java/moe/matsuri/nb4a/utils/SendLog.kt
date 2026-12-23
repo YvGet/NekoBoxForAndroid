@@ -12,7 +12,6 @@ import io.nekohasekai.sagernet.ktx.use
 import io.nekohasekai.sagernet.utils.CrashHandler
 import java.io.File
 import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.io.IOException
 
 object SendLog {
@@ -30,11 +29,9 @@ object SendLog {
         logFile.writeText(report)
 
         try {
-            Runtime.getRuntime().exec(arrayOf("logcat", "-d")).inputStream.use(
-                FileOutputStream(
-                    logFile, true
-                )
-            )
+            val logcat = Runtime.getRuntime().exec(arrayOf("logcat", "-d"))
+                .inputStream.bufferedReader().readText()
+            logFile.appendText(LogRedactor.redact(logcat))
             logFile.appendText("\n")
         } catch (e: IOException) {
             Logs.w(e)
@@ -42,7 +39,7 @@ object SendLog {
         }
 
         logFile.appendText("\n")
-        logFile.appendBytes(getNekoLog(0))
+        logFile.appendText(LogRedactor.redact(String(getNekoLog(0), Charsets.UTF_8)))
 
         context.startActivity(
             Intent.createChooser(
