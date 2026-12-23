@@ -43,6 +43,7 @@ func InitCore(process, cachePath, internalAssets, externalAssets string,
 	neko_common.RunMode = neko_common.RunMode_NekoBoxForAndroid
 	intfNB4A = if1
 	intfBox = if2
+	pinnedJavaInterfaces = append(pinnedJavaInterfaces, if1, if2, if3)
 	useProcfs = intfBox.UseProcFS()
 	gLocalDNSTransport = newPlatformTransport(if3, "", option.LocalDNSServerOptions{})
 

@@ -44,7 +44,12 @@ class SagerNet : Application(),
         application = this
     }
 
-    private val nativeInterface = NativeInterface()
+    // Distinct instances per gomobile interface parameter: passing the
+    // same Java object twice creates two Go proxies sharing one Seq
+    // refnum; when either proxy is GC-finalized the ref is deleted and
+    // the next callback aborts the process (go/Seq Unknown reference).
+    private val nb4aInterface = NativeInterface()
+    private val boxPlatformInterface = NativeInterface()
 
     val externalAssets: File by lazy { getExternalFilesDir(null) ?: filesDir }
     val process: String = JavaUtil.getProcessName()
@@ -66,7 +71,7 @@ class SagerNet : Application(),
                 externalAssets.absolutePath + "/",
                 DataStore.logBufSize,
                 DataStore.logLevel > 0,
-                nativeInterface, nativeInterface, LocalResolverImpl
+                nb4aInterface, boxPlatformInterface, LocalResolverImpl
             )
 
             // fix multi process issue in Android 9+

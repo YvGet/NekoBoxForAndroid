@@ -34,6 +34,7 @@ class VpnService : BaseVpnService(),
     }
 
     var conn: ParcelFileDescriptor? = null
+    private var establishCount = 0
 
     private var metered = false
 
@@ -89,6 +90,7 @@ class VpnService : BaseVpnService(),
     }
 
     fun startVpn(tunOptionsJson: String, tunPlatformOptionsJson: String): Int {
+        Logs.d("startVpn: establish #${++establishCount} thread=${Thread.currentThread().name}")
 //        Logs.d(tunOptionsJson)
 //        Logs.d(tunPlatformOptionsJson)
 //        val tunOptions = JSONObject(tunOptionsJson)
