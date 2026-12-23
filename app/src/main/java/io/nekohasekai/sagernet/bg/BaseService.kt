@@ -235,8 +235,14 @@ class BaseService {
         }
 
         fun stopRunner(restart: Boolean = false, msg: String? = null) {
-            DataStore.baseService = null
-            DataStore.vpnService = null
+            // Identity-checked: a stopping old instance must not clear
+            // the references of a newer instance that already started.
+            DataStore.baseService =
+                moe.matsuri.nb4a.ProtectDiagnostics.clearIfSame(DataStore.baseService, this)
+            (this as? VpnService)?.let { self ->
+                DataStore.vpnService =
+                    moe.matsuri.nb4a.ProtectDiagnostics.clearIfSame(DataStore.vpnService, self)
+            }
 
             if (data.state == State.Stopping) return
             data.notification?.destroy()

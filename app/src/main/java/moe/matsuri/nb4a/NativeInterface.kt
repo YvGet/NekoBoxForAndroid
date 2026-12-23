@@ -24,7 +24,24 @@ class NativeInterface : BoxPlatformInterface, NB4AInterface {
     //  libbox interface
 
     override fun autoDetectInterfaceControl(fd: Int) {
-        DataStore.vpnService?.protect(fd)
+        val service = DataStore.vpnService
+        if (service == null) {
+            ProtectDiagnostics.record(ProtectDiagnostics.Outcome.NO_SERVICE)
+                ?.let { Logs.w(it) }
+            ProtectDiagnostics.evaluate(hasService = false, protectResult = null)
+            return
+        }
+        val result = service.protect(fd)
+        if (result) {
+            ProtectDiagnostics.record(ProtectDiagnostics.Outcome.OK)
+                ?.let { Logs.d(it) }
+        } else {
+            ProtectDiagnostics.record(ProtectDiagnostics.Outcome.FAILED)
+                ?.let { Logs.w(it) }
+        }
+        // Throws on failure so the Go dialer sees the error instead of
+        // a silent timeout.
+        ProtectDiagnostics.evaluate(hasService = true, protectResult = result)
     }
 
     override fun openTun(singTunOptionsJson: String, tunPlatformOptionsJson: String): Long {

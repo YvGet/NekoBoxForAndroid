@@ -197,22 +197,35 @@ class VpnService : BaseVpnService(),
 
         metered = DataStore.meteredNetwork
         if (Build.VERSION.SDK_INT >= 29) builder.setMetered(metered)
+        Logs.d(
+            "establish: underlyingNetwork=${SagerNet.underlyingNetwork ?: "none"}"
+        )
         conn = builder.establish() ?: throw NullConnectionException()
 
         return conn!!.fd
     }
 
     fun updateUnderlyingNetwork(builder: Builder? = null) {
-        SagerNet.underlyingNetwork?.let {
-            builder?.setUnderlyingNetworks(arrayOf(SagerNet.underlyingNetwork))
-                ?: setUnderlyingNetworks(arrayOf(SagerNet.underlyingNetwork))
+        val underlying = SagerNet.underlyingNetwork
+        Logs.d("updateUnderlyingNetwork: ${underlying ?: "none"}")
+        if (underlying != null) {
+            builder?.setUnderlyingNetworks(arrayOf(underlying))
+                ?: setUnderlyingNetworks(arrayOf(underlying))
+        } else if (builder == null) {
+            // Default network lost: clear the stale underlying network
+            // instead of leaving the dead one in place.
+            setUnderlyingNetworks(null)
         }
     }
 
     override fun onRevoke() = stopRunner()
 
     override fun onDestroy() {
-        DataStore.vpnService = null
+        // Only clear if we are still the current instance: an old
+        // instance destroying late must not wipe the new instance's
+        // reference, or protect() silently no-ops for the new core.
+        DataStore.vpnService =
+            moe.matsuri.nb4a.ProtectDiagnostics.clearIfSame(DataStore.vpnService, this)
         super.onDestroy()
         data.binder.close()
     }
