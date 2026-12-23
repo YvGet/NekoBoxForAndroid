@@ -11,14 +11,22 @@ object LogRedactor {
 
     private const val MASK = "***"
 
-    // "password": "value" / 'token': 'value' (JSON / YAML-ish quoted fields)
+    // Sensitive key names, including camelCase compounds such as
+    // localProxyPassword: the sensitive word may sit inside a longer
+    // identifier, so no word boundary is required before it. Requiring
+    // \bpassword is exactly how the Settings dump leaked.
+    private const val SENSITIVE_KEY =
+        "[A-Za-z0-9_-]*(?:password|passwd|pwd|uuid|token|secret|private[_-]?key|" +
+            "pre[_-]?shared[_-]?key|psk|auth[_-]?key|access[_-]?key|api[_-]?key|username)[A-Za-z0-9_-]*"
+
+    // "password": "value" / 'localProxyPassword': 'value' (quoted fields)
     private val quotedField = Regex(
-        """(?i)(["']?(?:password|passwd|pwd|uuid|token|secret|private[_-]?key|pre[_-]?shared[_-]?key|psk|auth[_-]?key|access[_-]?key|api[_-]?key|username|user)["']?\s*[:=]\s*)("[^"]*"|'[^']*')""",
+        """(?i)(["']?$SENSITIVE_KEY["']?\s*[:=]\s*)("[^"]*"|'[^']*')""",
     )
 
-    // password=value / token: value (unquoted, stops at separators)
+    // password=value / localProxyPassword: value (key: value dump form)
     private val bareField = Regex(
-        """(?i)\b(password|passwd|pwd|uuid|token|secret|private[_-]?key|pre[_-]?shared[_-]?key|psk|auth[_-]?key|access[_-]?key|api[_-]?key)(\s*[:=]\s*)[^\s,;}\]"']+""",
+        """(?i)($SENSITIVE_KEY)(\s*[:=]\s*)[^\s,;}\]"']+""",
     )
 
     // scheme://userinfo@host -> scheme://***@host (share links, subscription URLs)

@@ -101,7 +101,11 @@ object CrashHandler : Thread.UncaughtExceptionHandler {
             report += "Settings: \n"
             for (pair in PublicDatabase.kvPairDao.all()) {
                 report += "\n"
-                report += pair.key + ": " + pair.toString()
+                // Never dump credential values at the source; the export
+                // redactor is only the second line of defense.
+                val sensitive = listOf("password", "token", "secret", "uuid", "key")
+                    .any { pair.key.contains(it, ignoreCase = true) }
+                report += pair.key + ": " + if (sensitive) "***" else pair.toString()
             }
         } catch (e: Exception) {
             report += "Export settings failed: " + formatThrowable(e)

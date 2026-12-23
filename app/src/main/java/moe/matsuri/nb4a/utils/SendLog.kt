@@ -22,24 +22,26 @@ object SendLog {
             ".log",
             File(app.cacheDir, "log").also { it.mkdirs() })
 
+        // Assemble the whole export first, then redact the entire file
+        // (header and Settings dump included) in one pass. Redacting
+        // only some sections is how credentials leaked in the header.
         var report = CrashHandler.buildReportHeader()
 
         report += "Logcat: \n\n"
 
-        logFile.writeText(report)
-
         try {
-            val logcat = Runtime.getRuntime().exec(arrayOf("logcat", "-d"))
+            report += Runtime.getRuntime().exec(arrayOf("logcat", "-d"))
                 .inputStream.bufferedReader().readText()
-            logFile.appendText(LogRedactor.redact(logcat))
-            logFile.appendText("\n")
+            report += "\n"
         } catch (e: IOException) {
             Logs.w(e)
-            logFile.appendText("Export logcat error: " + CrashHandler.formatThrowable(e))
+            report += "Export logcat error: " + CrashHandler.formatThrowable(e)
         }
 
-        logFile.appendText("\n")
-        logFile.appendText(LogRedactor.redact(String(getNekoLog(0), Charsets.UTF_8)))
+        report += "\n"
+        report += String(getNekoLog(0), Charsets.UTF_8)
+
+        logFile.writeText(LogRedactor.redact(report))
 
         context.startActivity(
             Intent.createChooser(

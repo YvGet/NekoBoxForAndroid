@@ -285,6 +285,7 @@ class BaseService {
                     SagerNet.underlyingNetwork = null
                     DataStore.vpnService?.updateUnderlyingNetwork()
                     upstreamInterfaceName = null
+                    Logs.d("Push default interface: none")
                     Libcore.updateDefaultInterface("", -1)
                     return@start
                 }
@@ -314,6 +315,7 @@ class BaseService {
             } catch (_: Exception) {
                 -1
             }
+            Logs.d("Push default interface: $name index=$index")
             Libcore.updateDefaultInterface(name, index)
         }
 
@@ -387,6 +389,11 @@ class BaseService {
                     Executable.killAll()    // clean up old processes
                     preInit()
                     proxy.init()
+                    // Repush after the box exists: preInit pushes race
+                    // box creation, and a lost push leaves the core
+                    // paused with missing default interface. The Go
+                    // side also caches/replays; this is the second belt.
+                    SagerNet.connectivity.activeNetwork?.let { pushDefaultInterface(it) }
                     DataStore.currentProfile = profile.id
 
                     proxy.processes = GuardedProcessPool {
