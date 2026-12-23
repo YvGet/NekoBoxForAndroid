@@ -84,6 +84,14 @@ func (m *platformDefaultInterfaceMonitor) applyPendingLocked() (*control.Interfa
 			index = 0
 		}
 		newInterface = &control.Interface{Name: m.pendingName, Index: index}
+		// Prefer the full platform-table entry (addresses/MTU/flags)
+		// when the network manager has one; fall back to the direct
+		// name+index construction, never to netlink enumeration.
+		if m.networkManager != nil && index > 0 {
+			if full, err := m.networkManager.InterfaceFinder().ByIndex(index); err == nil && full != nil && full.Name == m.pendingName {
+				newInterface = full
+			}
+		}
 	}
 	oldInterface := m.defaultInterface
 	m.defaultInterface = newInterface
@@ -150,13 +158,17 @@ func (m *platformDefaultInterfaceMonitor) UpdateDefaultInterface(interfaceName s
 	m.pendingIndex = interfaceIndex
 	m.hasPending = true
 	networkManager := m.networkManager
-	iface, callbacks, fire := m.applyPendingLocked()
 	m.access.Unlock()
 	if networkManager != nil {
-		// Keep sing-box's own interface table fresh for other users;
-		// never gate the default interface on it.
+		// Official libbox order: refresh the platform interface
+		// table first, then resolve and dispatch the default
+		// interface from it, so consumers never see a default
+		// interface missing from the table.
 		_ = networkManager.UpdateInterfaces()
 	}
+	m.access.Lock()
+	iface, callbacks, fire := m.applyPendingLocked()
+	m.access.Unlock()
 	if fire {
 		for _, callback := range callbacks {
 			callback(iface, 0)
