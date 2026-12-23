@@ -210,6 +210,26 @@ func (w *boxPlatformInterfaceWrapper) NetworkInterfaces() ([]adapter.NetworkInte
 	if err != nil {
 		return nil, err
 	}
+	// Defense in depth, mirroring official libbox: never report our
+	// own TUN as an available interface, even if the platform table
+	// included it. Kotlin already filters VPN networks by transport.
+	myInterfaces := defaultInterfaceMonitor.MyInterfaces()
+	if len(myInterfaces) > 0 {
+		filtered := interfaces[:0]
+		for _, it := range interfaces {
+			own := false
+			for _, name := range myInterfaces {
+				if it.Name == name {
+					own = true
+					break
+				}
+			}
+			if !own {
+				filtered = append(filtered, it)
+			}
+		}
+		interfaces = filtered
+	}
 	for _, it := range interfaces {
 		log.Printf("platform interface: %s index=%d type=%s addresses=%d dns=%d gateways=%d flags=%v",
 			it.Name, it.Index, it.Type, len(it.Addresses), len(it.DNSServers), len(it.Gateways), it.Flags)

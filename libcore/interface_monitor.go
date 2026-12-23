@@ -31,6 +31,13 @@ type platformDefaultInterfaceMonitor struct {
 	pendingName  string
 	pendingIndex int32
 	hasPending   bool
+	// Last interface-table refresh, to skip redundant
+	// UpdateInterfaces calls for unchanged pushes: each refresh
+	// re-dispatches the available-networks set in the core.
+	lastRefreshManager adapter.NetworkManager
+	lastRefreshName    string
+	lastRefreshIndex   int32
+	hasRefreshed       bool
 }
 
 // The monitor is a process-wide singleton: Kotlin pushes interface
@@ -158,8 +165,18 @@ func (m *platformDefaultInterfaceMonitor) UpdateDefaultInterface(interfaceName s
 	m.pendingIndex = interfaceIndex
 	m.hasPending = true
 	networkManager := m.networkManager
+	unchanged := m.hasRefreshed &&
+		m.lastRefreshManager == networkManager &&
+		m.lastRefreshName == interfaceName &&
+		m.lastRefreshIndex == interfaceIndex
+	if networkManager != nil && !unchanged {
+		m.lastRefreshManager = networkManager
+		m.lastRefreshName = interfaceName
+		m.lastRefreshIndex = interfaceIndex
+		m.hasRefreshed = true
+	}
 	m.access.Unlock()
-	if networkManager != nil {
+	if networkManager != nil && !unchanged {
 		// Official libbox order: refresh the platform interface
 		// table first, then resolve and dispatch the default
 		// interface from it, so consumers never see a default

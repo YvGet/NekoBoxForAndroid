@@ -283,7 +283,17 @@ class BaseService {
         suspend fun preInit() {
             // Push the current default interface before the box starts so
             // its first interface dispatch sees a real interface.
-            SagerNet.connectivity.activeNetwork?.let { pushDefaultInterface(it) }
+            // activeNetwork is resolved for this app's UID and returns
+            // our own VPN while it is up; never push the tun itself.
+            SagerNet.connectivity.activeNetwork?.let { network ->
+                val caps = SagerNet.connectivity.getNetworkCapabilities(network)
+                val isVpn = caps == null ||
+                    caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) ||
+                    !caps.hasCapability(
+                        android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN
+                    )
+                if (!isVpn) pushDefaultInterface(network)
+            }
             DefaultNetworkListener.start(this) { network ->
                 if (network == null) {
                     // Default network lost: clear the stale underlying
@@ -296,6 +306,18 @@ class BaseService {
                     return@start
                 }
                 val link = SagerNet.connectivity.getLinkProperties(network)
+                // Dedupe: onCapabilitiesChanged re-delivers the same
+                // network constantly. Re-pushing an unchanged default
+                // refreshes the core interface table every time and,
+                // combined with tun appearing/disappearing, fed a
+                // disconnect/reconnect loop. Same network + same
+                // interface name means nothing changed: do nothing.
+                if (network == SagerNet.underlyingNetwork &&
+                    link?.interfaceName != null &&
+                    link.interfaceName == upstreamInterfaceName
+                ) {
+                    return@start
+                }
                 val oldNetwork = SagerNet.underlyingNetwork
                 SagerNet.underlyingNetwork = network
                 DataStore.vpnService?.updateUnderlyingNetwork()
