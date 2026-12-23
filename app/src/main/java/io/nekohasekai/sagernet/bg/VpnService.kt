@@ -5,6 +5,8 @@ import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.ProxyInfo
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -123,6 +125,14 @@ class VpnService : BaseVpnService(),
             }
         }
 
+        // Seed the underlying network synchronously: the async
+        // DefaultNetworkListener callback races establish(), and a VPN
+        // established with no underlying network leaves protect()ed
+        // core sockets with no working egress on some OEM builds
+        // (observed Android 16 / MIUI: protect OK, direct dial dead).
+        if (SagerNet.underlyingNetwork == null) {
+            SagerNet.underlyingNetwork = findUnderlyingNetwork()
+        }
         updateUnderlyingNetwork(builder)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(metered)
 
@@ -165,9 +175,14 @@ class VpnService : BaseVpnService(),
             val added = mutableListOf<String>()
 
             individual.apply {
-                // Allow Matsuri itself using VPN.
+                // Keep our own package out of the VPN (SFA approach):
+                // core egress then never depends on protect() alone.
+                // Subscription fetch uses the loopback mixed inbound,
+                // which is unaffected.
                 remove(packageName)
-                if (!bypass) add(packageName)
+                if (needBypassRootUid) {
+                    if (!bypass) add(packageName)
+                } else if (bypass) add(packageName)
             }.forEach {
                 try {
                     if (bypass) {
@@ -195,14 +210,40 @@ class VpnService : BaseVpnService(),
             builder.setHttpProxy(ProxyInfo.buildDirectProxy(LOCALHOST, DataStore.mixedPort))
         }
 
+        if (!proxyApps && !needBypassRootUid) {
+            try {
+                builder.addDisallowedApplication(packageName)
+            } catch (ex: PackageManager.NameNotFoundException) {
+                Logs.w(ex)
+            }
+        }
         metered = DataStore.meteredNetwork
         if (Build.VERSION.SDK_INT >= 29) builder.setMetered(metered)
         Logs.d(
-            "establish: underlyingNetwork=${SagerNet.underlyingNetwork ?: "none"}"
+            "establish: underlyingNetwork=${SagerNet.underlyingNetwork ?: "none"} " +
+                "interface=${SagerNet.underlyingNetwork?.let {
+                    SagerNet.connectivity.getLinkProperties(it)?.interfaceName
+                } ?: "none"} selfExcluded=${!needBypassRootUid}"
         )
         conn = builder.establish() ?: throw NullConnectionException()
 
         return conn!!.fd
+    }
+
+    private fun findUnderlyingNetwork(): Network? {
+        val cm = SagerNet.connectivity
+        fun usable(network: Network): Boolean {
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) &&
+                !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        }
+        cm.activeNetwork?.takeIf { usable(it) }?.let { return it }
+        val candidates = cm.allNetworks.filter { usable(it) }
+        return candidates.firstOrNull {
+            cm.getNetworkCapabilities(it)
+                ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+        } ?: candidates.firstOrNull()
     }
 
     fun updateUnderlyingNetwork(builder: Builder? = null) {
