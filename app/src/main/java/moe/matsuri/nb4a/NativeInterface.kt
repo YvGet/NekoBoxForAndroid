@@ -112,6 +112,21 @@ class NativeInterface : BoxPlatformInterface, NB4AInterface {
         for (network in connectivity.allNetworks) {
             val linkProperties = connectivity.getLinkProperties(network) ?: continue
             val capabilities = connectivity.getNetworkCapabilities(network) ?: continue
+            // Never report a VPN network (above all our own tun) as an
+            // available platform interface: sing-box then treats tun0
+            // as an egress network, every establish changes the
+            // available-networks set, and the service loops
+            // disconnect/reconnect. Official libbox filters its own
+            // TUN by name; filtering by transport covers any VPN.
+            if (PlatformInterfaceFilter.isVpnNetwork(
+                    hasVpnTransport = capabilities.hasTransport(
+                        NetworkCapabilities.TRANSPORT_VPN
+                    ),
+                    hasNotVpnCapability = capabilities.hasCapability(
+                        NetworkCapabilities.NET_CAPABILITY_NOT_VPN
+                    )
+                )
+            ) continue
             val name = linkProperties.interfaceName ?: continue
             val javaInterface = javaInterfaces.find { it.name == name } ?: continue
             val type = when {
