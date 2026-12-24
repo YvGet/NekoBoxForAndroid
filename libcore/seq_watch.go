@@ -81,3 +81,69 @@ func watchInstanceResolver(localTransport LocalDNSTransport) {
 	log.Printf("SeqWatch: NewSingBoxInstance call #%d", n)
 	watchSeqProxy(fmt.Sprintf("localResolver-instance-%d", n), localTransport)
 }
+
+// countingBoxPlatform wraps the BoxPlatformInterface proxy with
+// exact per-method callback counters. The Java guardian's
+// replenished total equals the net extra dec total; reconciling it
+// against these counts identifies which callback path leaks decs
+// (e.g. replenished == FindConnectionOwner count means that path
+// nets -1 per callback). Counts are logged at 1/10/100/1000 and
+// every 10000 thereafter per method, so the exported log carries
+// the cumulative curve without flooding.
+type countingBoxPlatform struct {
+	BoxPlatformInterface
+	counts [8]atomic.Int64
+}
+
+var boxCallbackNames = [8]string{
+	"AutoDetectInterfaceControl", "OpenTun", "UseProcFS",
+	"FindConnectionOwner", "PackageNameByUid", "UIDByPackageName",
+	"WIFIState", "GetInterfaces",
+}
+
+func (c *countingBoxPlatform) count(i int) {
+	n := c.counts[i].Add(1)
+	if n == 1 || n == 10 || n == 100 || n == 1000 || n%10000 == 0 {
+		log.Printf("SeqWatch: callback %s count=%d", boxCallbackNames[i], n)
+	}
+}
+
+func (c *countingBoxPlatform) AutoDetectInterfaceControl(fd int32) error {
+	c.count(0)
+	return c.BoxPlatformInterface.AutoDetectInterfaceControl(fd)
+}
+
+func (c *countingBoxPlatform) OpenTun(a, b string) (int, error) {
+	c.count(1)
+	return c.BoxPlatformInterface.OpenTun(a, b)
+}
+
+func (c *countingBoxPlatform) UseProcFS() bool {
+	c.count(2)
+	return c.BoxPlatformInterface.UseProcFS()
+}
+
+func (c *countingBoxPlatform) FindConnectionOwner(ipProtocol int32, sourceAddress string, sourcePort int32, destinationAddress string, destinationPort int32) (int32, error) {
+	c.count(3)
+	return c.BoxPlatformInterface.FindConnectionOwner(ipProtocol, sourceAddress, sourcePort, destinationAddress, destinationPort)
+}
+
+func (c *countingBoxPlatform) PackageNameByUid(uid int32) (string, error) {
+	c.count(4)
+	return c.BoxPlatformInterface.PackageNameByUid(uid)
+}
+
+func (c *countingBoxPlatform) UIDByPackageName(packageName string) (int32, error) {
+	c.count(5)
+	return c.BoxPlatformInterface.UIDByPackageName(packageName)
+}
+
+func (c *countingBoxPlatform) WIFIState() string {
+	c.count(6)
+	return c.BoxPlatformInterface.WIFIState()
+}
+
+func (c *countingBoxPlatform) GetInterfaces() (string, error) {
+	c.count(7)
+	return c.BoxPlatformInterface.GetInterfaces()
+}

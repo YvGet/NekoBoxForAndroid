@@ -70,16 +70,26 @@ class SagerNet : Application(),
             // was observed on device (go/Seq Unknown reference abort in
             // BoxPlatformInterface callbacks) even with distinct Java
             // instances and the Go proxies pinned in a global slice.
-            // Take one extra permanent Seq count per interface before
-            // initCore so a finalizer decrement can never reach zero,
-            // and hold strong Java references for the process lifetime.
-            // LocalResolverImpl is also re-passed to every
-            // newSingBoxInstance; the same permanent count covers it.
+            // Device evidence (2026-12-24): a baseline of 2 was still
+            // deleted, so net extra decs accumulate with callbacks
+            // and a one-count pin cannot hold. Raise each interface
+            // to TARGET_BASELINE-1 before initCore (initCore's pass
+            // inc reaches the target); SeqRefWatcher then holds the
+            // floor by replenishing any drop and counting the total,
+            // which equals the net extra dec total. See
+            // SeqRefWatcher for the accounting bound.
             processLifetimeInterfaces.addAll(
                 listOf(nb4aInterface, boxPlatformInterface, LocalResolverImpl)
             )
-            val pinnedRefnums = processLifetimeInterfaces.map { Seq.incRef(it) }
-            Logs.d("Seq pin: process-lifetime interface refnums=$pinnedRefnums")
+            val pinnedRefnums = processLifetimeInterfaces.map { iface ->
+                var refnum = Seq.incRef(iface)
+                repeat(SeqRefWatcher.TARGET_BASELINE - 2) { refnum = Seq.incRef(iface) }
+                refnum
+            }
+            Logs.d(
+                "Seq pin: process-lifetime interface refnums=$pinnedRefnums " +
+                    "target=${SeqRefWatcher.TARGET_BASELINE}"
+            )
             Libcore.initCore(
                 process,
                 cacheDir.absolutePath + "/",
@@ -93,7 +103,7 @@ class SagerNet : Application(),
             // lost before the native log writer is set up. The watcher
             // logs refcnt baseline changes for these refnums only.
             Logs.d("Seq pin: process-lifetime interface refnums=$pinnedRefnums (post-initCore)")
-            SeqRefWatcher.start(pinnedRefnums)
+            SeqRefWatcher.start(processLifetimeInterfaces, pinnedRefnums)
 
             // fix multi process issue in Android 9+
             JavaUtil.handleWebviewDir(this)

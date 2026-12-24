@@ -8,52 +8,57 @@ import org.junit.Test
 class SeqRefWatcherTest {
 
     @Test
-    fun initialAndSteadyBaseline() {
-        val tracker = SeqRefWatcher.BaselineTracker(43)
-        assertEquals("SeqWatch: ref=43 initial refcnt=2", tracker.observe(2))
-        repeat(100) { assertNull(tracker.observe(2)) }
+    fun steadyAtTargetNoReplenish() {
+        val state = SeqRefWatcher.GuardianState(43)
+        val first = state.observe(1024, 0)
+        assertEquals(0, first.replenish)
+        assertTrue(first.event!!.contains("initial refcnt=1024"))
+        repeat(100) { assertEquals(0, state.observe(1024, it * 5L).replenish) }
+        assertEquals(0L, state.replenishedTotal)
     }
 
     @Test
-    fun transientCallbackPairIsNotLogged() {
-        val tracker = SeqRefWatcher.BaselineTracker(43)
-        tracker.observe(2)
-        // Poll lands inside a callback: inc seen, then back to baseline.
-        assertNull(tracker.observe(3))
-        assertNull(tracker.observe(2))
-        assertNull(tracker.observe(2))
+    fun dropReplenishedImmediatelySingleSample() {
+        val state = SeqRefWatcher.GuardianState(43)
+        state.observe(1024, 0)
+        val d = state.observe(1020, 5)
+        assertEquals(4, d.replenish)
+        assertEquals(4L, state.replenishedTotal)
+        assertTrue(d.event!!.contains("replenished +4 total=4"))
     }
 
     @Test
-    fun stableDropBelowPinnedBaselineIsAnomaly() {
-        val tracker = SeqRefWatcher.BaselineTracker(43)
-        tracker.observe(2)
-        assertNull(tracker.observe(1)) // first sighting, needs confirmation
-        val event = tracker.observe(1)
-        assertTrue(event!!.contains("refcnt baseline 2 -> 1"))
-        assertTrue(event.contains("ANOMALY"))
-        assertNull(tracker.observe(1))
+    fun aboveTargetNotTouched() {
+        // Resolver repass / in-flight callback inc reads above target.
+        val state = SeqRefWatcher.GuardianState(44)
+        state.observe(1025, 0)
+        assertEquals(0, state.observe(1030, 5).replenish)
+        assertEquals(0L, state.replenishedTotal)
     }
 
     @Test
-    fun resolverRepassBaselineMovesAreLoggedOnce() {
-        val tracker = SeqRefWatcher.BaselineTracker(44)
-        tracker.observe(2)
-        assertNull(tracker.observe(3))
-        val up = tracker.observe(3)
-        assertTrue(up!!.contains("refcnt baseline 2 -> 3"))
-        assertTrue(!up.contains("ANOMALY"))
-        assertNull(tracker.observe(2))
-        assertTrue(tracker.observe(2)!!.contains("refcnt baseline 3 -> 2"))
+    fun cumulativeTotalEqualsNetDecAndLogsPerHundred() {
+        val state = SeqRefWatcher.GuardianState(43)
+        state.observe(1024, 0)
+        var events = 0
+        // 250 net decs over 250 polls (1 per 5ms = 200/s leak).
+        for (i in 1..250) {
+            val d = state.observe(1023, i * 5L)
+            assertEquals(1, d.replenish)
+            if (d.event != null) events++
+        }
+        assertEquals(250L, state.replenishedTotal)
+        // First replenishment + crossings of 100 and 200.
+        assertEquals(3, events)
     }
 
     @Test
-    fun missingEntryReportedOnceAndReappearanceLogged() {
-        val tracker = SeqRefWatcher.BaselineTracker(43)
-        tracker.observe(2)
-        val missing = tracker.observe(null)
-        assertTrue(missing!!.contains("MISSING"))
-        assertNull(tracker.observe(null))
-        assertTrue(tracker.observe(2)!!.contains("reappeared"))
+    fun missingEntryReportedOnce() {
+        val state = SeqRefWatcher.GuardianState(43)
+        state.observe(1024, 0)
+        val missing = state.observe(null, 5)
+        assertEquals(0, missing.replenish)
+        assertTrue(missing.event!!.contains("MISSING"))
+        assertNull(state.observe(null, 10).event)
     }
 }
