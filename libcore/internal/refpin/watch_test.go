@@ -124,3 +124,58 @@ func TestWatchedUnpinnedReportsCleanup(t *testing.T) {
 	}
 }
 
+
+// Guardian accounting bound: baseline target 1024, guardian polls
+// every 5ms and replenishes any drop back to target. The entry is
+// deleted only if more than 1023 net decs land inside one poll
+// interval. Sustained leaks are absorbed indefinitely because each
+// poll restores the floor; the replenished total then equals the
+// net extra dec total.
+func TestLedgerGuardianBound(t *testing.T) {
+	const target = 1024
+	l := &Ledger{Count: target}
+	// Burst just under the bound inside one interval: survives,
+	// guardian replenishes to target.
+	for i := 0; i < target-1; i++ {
+		if l.Dec() {
+			t.Fatalf("deleted at burst %d, want survival below bound", i)
+		}
+	}
+	replenished := target - l.Count
+	for i := 0; i < replenished; i++ {
+		l.Inc()
+	}
+	if l.Count != target || l.Deleted {
+		t.Fatalf("after replenish count=%d deleted=%v", l.Count, l.Deleted)
+	}
+	// Sustained leak: 100k net decs across polls, each poll
+	// replenishes; never deleted, total tracks net decs.
+	total := replenished
+	for poll := 0; poll < 1000; poll++ {
+		for i := 0; i < 100; i++ {
+			if l.Dec() {
+				t.Fatalf("deleted during sustained leak poll %d", poll)
+			}
+		}
+		d := target - l.Count
+		total += d
+		for i := 0; i < d; i++ {
+			l.Inc()
+		}
+	}
+	if total != (target-1)+100000 {
+		t.Fatalf("replenished total = %d, want net dec total %d", total, (target-1)+100000)
+	}
+	// Burst at the bound inside one interval: deletes. This is
+	// the residual gap, stated not hidden.
+	l2 := &Ledger{Count: target}
+	deleted := false
+	for i := 0; i < target; i++ {
+		if l2.Dec() {
+			deleted = true
+		}
+	}
+	if !deleted {
+		t.Fatal("burst of target net decs in one interval must delete (residual bound)")
+	}
+}

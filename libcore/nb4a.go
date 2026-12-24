@@ -43,7 +43,7 @@ func InitCore(process, cachePath, internalAssets, externalAssets string,
 
 	neko_common.RunMode = neko_common.RunMode_NekoBoxForAndroid
 	intfNB4A = if1
-	intfBox = if2
+	intfBox = &countingBoxPlatform{BoxPlatformInterface: if2}
 	// Keep the gomobile proxies reachable for the process lifetime;
 	// see internal/refpin. The Java side also holds one permanent
 	// Seq count per interface, so a finalizer decrement alone can
