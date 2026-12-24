@@ -64,6 +64,22 @@ class SagerNet : Application(),
         if (isMainProcess || isBgProcess) {
             externalAssets.mkdirs()
             Seq.setContext(this)
+            // Process-lifetime gomobile interfaces must never have their
+            // Seq ref deleted. The Go proxy finalizer decrements the Java
+            // tracker count and removes the ref at zero; that deletion
+            // was observed on device (go/Seq Unknown reference abort in
+            // BoxPlatformInterface callbacks) even with distinct Java
+            // instances and the Go proxies pinned in a global slice.
+            // Take one extra permanent Seq count per interface before
+            // initCore so a finalizer decrement can never reach zero,
+            // and hold strong Java references for the process lifetime.
+            // LocalResolverImpl is also re-passed to every
+            // newSingBoxInstance; the same permanent count covers it.
+            processLifetimeInterfaces.addAll(
+                listOf(nb4aInterface, boxPlatformInterface, LocalResolverImpl)
+            )
+            val pinnedRefnums = processLifetimeInterfaces.map { Seq.incRef(it) }
+            Logs.d("Seq pin: process-lifetime interface refnums=$pinnedRefnums")
             Libcore.initCore(
                 process,
                 cacheDir.absolutePath + "/",
@@ -129,6 +145,11 @@ class SagerNet : Application(),
     companion object {
 
         lateinit var application: SagerNet
+
+        // Strong references to the Java objects behind the gomobile
+        // platform interfaces, held for the process lifetime. See the
+        // Seq.incRef pinning in onCreate.
+        private val processLifetimeInterfaces = mutableListOf<Any>()
 
         val isTv by lazy {
             uiMode.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION

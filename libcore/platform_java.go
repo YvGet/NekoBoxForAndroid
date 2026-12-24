@@ -3,12 +3,6 @@ package libcore
 var intfBox BoxPlatformInterface
 var intfNB4A NB4AInterface
 
-// pinnedJavaInterfaces keeps the gomobile proxies for the Java
-// platform interfaces reachable for the process lifetime. If a proxy
-// is GC-finalized, gomobile deletes the Seq ref and the next callback
-// into Java aborts with "Unknown reference".
-var pinnedJavaInterfaces []any
-
 var useProcfs bool
 var isBgProcess bool
 
