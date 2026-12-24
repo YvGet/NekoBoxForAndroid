@@ -1,0 +1,80 @@
+diff --git a/bind/java/Seq.java b/bind/java/Seq.java
+--- a/bind/java/Seq.java
++++ b/bind/java/Seq.java
+@@ -6,5 +6,6 @@ package go;
+ 
+ import android.content.Context;
++import android.util.Log;
+ 
+ import java.lang.ref.PhantomReference;
+ import java.lang.ref.Reference;
+@@ -60,6 +61,16 @@ public class Seq {
+ 	public static int incRef(Object o) {
+ 		return tracker.inc(o);
+ 	}
++
++	// pinRef permanently pins a Java object in the tracker: its entry
++	// is never removed by dec, however many decrements arrive. For
++	// process-lifetime interface objects whose Go proxies must remain
++	// callable for the whole process; a deleted entry aborts the
++	// process on the next callback (go/Seq Unknown reference).
++	// Returns the refnum, like incRef.
++	public static int pinRef(Object o) {
++		return tracker.pin(o);
++	}
+ 
+ 	public static int incGoObjectRef(GoObject o) {
+ 		return o.incRefnum();
+@@ -161,6 +172,13 @@ public class Seq {
+ 		// only reference to them is held by Go code.
+ 		private final RefMap javaObjs = new RefMap();
+ 
++		// Refnums pinned for the process lifetime via pinRef. dec
++		// never removes these entries and clamps refcnt at 1.
++		private final HashSet<Integer> pinned = new HashSet<>();
++		// Per-pinned-refnum dec attempt counts, for attribution.
++		private final java.util.HashMap<Integer, Integer> pinnedDecs =
++			new java.util.HashMap<>();
++
+ 		// Java objects to refnum
+ 		private final IdentityHashMap<Object, Integer> javaRefs = new IdentityHashMap<>();
+ 
+@@ -190,6 +208,16 @@ public class Seq {
+ 			return refnum;
+ 		}
+ 
++		// pin increments like inc and marks the refnum permanent.
++		synchronized int pin(Object o) {
++			int refnum = inc(o);
++			if (refnum != NULL_REFNUM) {
++				pinned.add(refnum);
++				Log.i("SeqPin", "pinned refnum=" + refnum);
++			}
++			return refnum;
++		}
++
+ 		synchronized void incRefnum(int refnum) {
+ 			Ref ref = javaObjs.get(refnum);
+ 			if (ref == null) {
+@@ -213,6 +241,21 @@ public class Seq {
+ 			if (obj == null) {
+ 				throw new RuntimeException("referenced Java object is not found: refnum="+refnum);
+ 			}
++			if (pinned.contains(refnum)) {
++				// Permanent pin: never remove, clamp refcnt at 1.
++				// Count dec attempts for attribution; logcat only,
++				// throttled, since exported app logs are truncated.
++				int n = pinnedDecs.getOrDefault(refnum, 0) + 1;
++				pinnedDecs.put(refnum, n);
++				if (obj.refcnt > 1) {
++					obj.refcnt--;
++				}
++				if (n == 1 || n == 10 || n == 100 || n == 1000 || n % 10000 == 0) {
++					Log.i("SeqPin", "dec on pinned refnum=" + refnum +
++						" count=" + n + " refcnt=" + obj.refcnt);
++				}
++				return;
++			}
+ 			obj.refcnt--;
+ 			if (obj.refcnt <= 0) {
+ 				javaObjs.remove(refnum);

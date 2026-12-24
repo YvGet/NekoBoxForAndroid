@@ -8,6 +8,7 @@ source "buildScript/lib/core/get_source_env.sh"
 REPO_ROOT="$(pwd)"
 SING_BOX_PATCH="$REPO_ROOT/buildScript/lib/core/sing-box-1.14.10-neko.patch"
 SING_QUIC_PATCH="$REPO_ROOT/buildScript/lib/core/sing-quic-0.7.2-neko.patch"
+MOBILE_PATCH="$REPO_ROOT/buildScript/lib/core/mobile-seq-permanent-pin.patch"
 pushd ..
 
 ####
@@ -47,6 +48,24 @@ if [ ! -d "libneko" ]; then
 fi
 pushd libneko
 git checkout "$COMMIT_LIBNEKO"
+popd
+
+####
+
+# golang.org/x/mobile is replaced by this sibling (libcore/go.mod) so
+# the Seq.java copied into the AAR by gobind carries the permanent
+# pin for process-lifetime interfaces. Pinned to the commit the
+# go.mod pseudo-version named; bump deliberately with the patch.
+if [ ! -d "mobile" ]; then
+  git clone --no-checkout https://github.com/golang/mobile.git
+fi
+pushd mobile
+if ! git cat-file -e "${COMMIT_MOBILE}^{commit}" 2>/dev/null; then
+  git fetch --tags --force https://github.com/golang/mobile.git
+fi
+git checkout -f --detach "$COMMIT_MOBILE"
+git clean -fd
+git apply --whitespace=nowarn "$MOBILE_PATCH"
 popd
 
 ####
