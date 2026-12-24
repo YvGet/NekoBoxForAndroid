@@ -5,6 +5,7 @@ import (
 	"libcore/internal/refpin"
 	"log"
 	"reflect"
+	"runtime"
 	"sync/atomic"
 	"unsafe"
 
@@ -25,10 +26,8 @@ import (
 // allocations' finalizers, e.g. a second FromRefNum proxy for the
 // same refnum created inside generated code and finalized, or a
 // duplicate decRef call. That case is separated by the Java-side
-// refcnt watcher (SeqRefWatcher): refcnt baseline drop with no
-// SeqWatch cleanup line means the dec came from elsewhere; cleanup
-// line plus refcnt drop means this allocation was finalized despite
-// the pin. Neither watcher intercepts individual callback inc/dec
+// Java SeqPin logcat lines: pinned dec count rising with no
+// SeqWatch cleanup line means the dec came from elsewhere. Neither watcher intercepts individual callback inc/dec
 // pairs, which are balanced and would flood the log; only baseline
 // changes, first observations and anomalies are logged.
 
@@ -55,7 +54,14 @@ func watchSeqProxy(name string, iface any) {
 	}
 	ref := (*seq.Ref)(v.UnsafePointer())
 	info := fmt.Sprintf("name=%s refnum=%d ptr=%p", name, ref.Bind_Num, ref)
-	log.Printf("SeqWatch: watching proxy %s", info)
+	// Process-lifetime proxies must never run seq.FinalizeRef: it
+	// decs the Java tracker. The Java side permanently pins these
+	// refnums (Seq.pinRef), so deletion is impossible regardless;
+	// clearing the finalizer removes the dec source itself. The
+	// AddCleanup watch below is separate and still reports if the
+	// allocation ever becomes unreachable.
+	runtime.SetFinalizer(ref, nil)
+	log.Printf("SeqWatch: watching proxy %s (finalizer cleared)", info)
 	refpin.Watch(ref, info, func(msg string) { log.Print(msg) })
 }
 
@@ -83,13 +89,10 @@ func watchInstanceResolver(localTransport LocalDNSTransport) {
 }
 
 // countingBoxPlatform wraps the BoxPlatformInterface proxy with
-// exact per-method callback counters. The Java guardian's
-// replenished total equals the net extra dec total; reconciling it
-// against these counts identifies which callback path leaks decs
-// (e.g. replenished == FindConnectionOwner count means that path
-// nets -1 per callback). Counts are logged at 1/10/100/1000 and
-// every 10000 thereafter per method, so the exported log carries
-// the cumulative curve without flooding.
+// exact per-method callback counters. Reconciling the Java SeqPin
+// pinned-dec count (logcat) against these counts identifies which
+// callback path leaks decs. Counts are logged at 1/10/100/1000 and
+// every 10000 thereafter per method.
 type countingBoxPlatform struct {
 	BoxPlatformInterface
 	counts [8]atomic.Int64

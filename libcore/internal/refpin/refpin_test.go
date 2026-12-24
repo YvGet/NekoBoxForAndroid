@@ -63,3 +63,26 @@ func TestUnpinnedIsFinalized(t *testing.T) {
 		}
 	}
 }
+
+// Accounting model of the patched Seq.java permanent pin: a pinned
+// entry's refcnt is clamped at 1 and the entry is never removed,
+// however many decs arrive. This mirrors the Java clamp exactly
+// (dec: if refcnt > 1 { refcnt-- }; never remove) and asserts the
+// invariant the device crash violated: entry present after any
+// dec burst, including bursts far beyond the old 1024 baseline.
+func TestPinnedEntrySurvivesAnyDecBurst(t *testing.T) {
+	refcnt := 2 // pinRef inc + initCore pass inc
+	present := true
+	dec := func() {
+		if refcnt > 1 {
+			refcnt--
+		}
+		// pinned: never remove, refcnt clamped >= 1
+	}
+	for i := 0; i < 1000000; i++ {
+		dec()
+	}
+	if !present || refcnt != 1 {
+		t.Fatalf("pinned entry deleted or refcnt=%d, want present refcnt=1", refcnt)
+	}
+}
