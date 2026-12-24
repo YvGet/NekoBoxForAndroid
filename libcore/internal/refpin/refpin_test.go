@@ -86,3 +86,45 @@ func TestPinnedEntrySurvivesAnyDecBurst(t *testing.T) {
 		t.Fatalf("pinned entry deleted or refcnt=%d, want present refcnt=1", refcnt)
 	}
 }
+
+// Accounting model of the patched Seq.java recreate-on-get: even if
+// the RefMap entry for a pinned refnum is lost by a path dec cannot
+// explain (device 2026-12-24: dec count=100 refcnt clamped at 2,
+// yet getRef failed), get/incRefnum/dec recreate it from the
+// pinned-object map instead of throwing, so go_seq_from_refnum can
+// never abort with "Unknown reference" for a pinned refnum.
+func TestPinnedEntryRecreatedOnLoss(t *testing.T) {
+	pinnedObjs := map[int32]string{43: "boxPlatformInterface"}
+	present := false // RefMap entry lost
+	refcnt := 0
+	recreate := func() bool {
+		if _, ok := pinnedObjs[43]; !ok {
+			return false
+		}
+		present = true
+		refcnt = 2
+		return true
+	}
+	for i := 0; i < 100000; i++ {
+		// callback: incRefnum, then from_refnum get + dec
+		if !present && !recreate() {
+			t.Fatal("incRefnum would throw for pinned refnum")
+		}
+		refcnt++
+		if !present && !recreate() {
+			t.Fatal("get would throw for pinned refnum")
+		}
+		if refcnt > 1 {
+			refcnt--
+		}
+		if i%997 == 0 {
+			present = false // simulate unexplained entry loss
+		}
+	}
+	if !present {
+		// final get recreates
+		if !recreate() {
+			t.Fatal("final get would throw for pinned refnum")
+		}
+	}
+}

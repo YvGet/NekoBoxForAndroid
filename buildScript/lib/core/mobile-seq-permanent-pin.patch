@@ -1,18 +1,19 @@
 diff --git a/bind/java/Seq.java b/bind/java/Seq.java
+index 367acdb..8f68186 100644
 --- a/bind/java/Seq.java
 +++ b/bind/java/Seq.java
-@@ -6,5 +6,6 @@ package go;
+@@ -5,6 +5,7 @@
+ package go;
  
  import android.content.Context;
 +import android.util.Log;
  
  import java.lang.ref.PhantomReference;
  import java.lang.ref.Reference;
-@@ -60,6 +61,16 @@ public class Seq {
- 	public static int incRef(Object o) {
+@@ -67,6 +68,16 @@ public class Seq {
  		return tracker.inc(o);
  	}
-+
+ 
 +	// pinRef permanently pins a Java object in the tracker: its entry
 +	// is never removed by dec, however many decrements arrive. For
 +	// process-lifetime interface objects whose Go proxies must remain
@@ -22,10 +23,11 @@ diff --git a/bind/java/Seq.java b/bind/java/Seq.java
 +	public static int pinRef(Object o) {
 +		return tracker.pin(o);
 +	}
- 
++
  	public static int incGoObjectRef(GoObject o) {
  		return o.incRefnum();
-@@ -161,6 +172,13 @@ public class Seq {
+ 	}
+@@ -167,6 +178,37 @@ public class Seq {
  		// only reference to them is held by Go code.
  		private final RefMap javaObjs = new RefMap();
  
@@ -35,11 +37,35 @@ diff --git a/bind/java/Seq.java b/bind/java/Seq.java
 +		// Per-pinned-refnum dec attempt counts, for attribution.
 +		private final java.util.HashMap<Integer, Integer> pinnedDecs =
 +			new java.util.HashMap<>();
++		// Pinned refnum -> Java object, retained outside RefMap so a
++		// pinned entry can be recreated even if the RefMap entry is
++		// ever lost (observed on device 2026-12-24: dec on pinned
++		// refnum=43 counted to 100 with refcnt clamped at 2, yet
++		// getRef still failed and go_seq_from_refnum aborted).
++		private final java.util.HashMap<Integer, Object> pinnedObjs =
++			new java.util.HashMap<>();
++
++		// recreatePinned returns the Ref for a pinned refnum,
++		// recreating the RefMap entry from pinnedObjs if missing.
++		// Returns null only for non-pinned refnums.
++		private Ref recreatePinned(int refnum, String where) {
++			Object o = pinnedObjs.get(refnum);
++			if (o == null) {
++				return null;
++			}
++			Ref ref = new Ref(refnum, o);
++			ref.refcnt = 2;
++			javaObjs.put(refnum, ref);
++			javaRefs.put(o, refnum);
++			Log.i("SeqPin", "recreated pinned refnum=" + refnum +
++				" in " + where);
++			return ref;
++		}
 +
  		// Java objects to refnum
  		private final IdentityHashMap<Object, Integer> javaRefs = new IdentityHashMap<>();
  
-@@ -190,6 +208,16 @@ public class Seq {
+@@ -197,8 +239,22 @@ public class Seq {
  			return refnum;
  		}
  
@@ -48,6 +74,7 @@ diff --git a/bind/java/Seq.java b/bind/java/Seq.java
 +			int refnum = inc(o);
 +			if (refnum != NULL_REFNUM) {
 +				pinned.add(refnum);
++				pinnedObjs.put(refnum, o);
 +				Log.i("SeqPin", "pinned refnum=" + refnum);
 +			}
 +			return refnum;
@@ -55,8 +82,19 @@ diff --git a/bind/java/Seq.java b/bind/java/Seq.java
 +
  		synchronized void incRefnum(int refnum) {
  			Ref ref = javaObjs.get(refnum);
++			if (ref == null) {
++				ref = recreatePinned(refnum, "incRefnum");
++			}
  			if (ref == null) {
-@@ -213,6 +241,21 @@ public class Seq {
+ 				throw new RuntimeException("referenced Java object is not found: refnum="+refnum);
+ 			}
+@@ -221,9 +277,27 @@ public class Seq {
+ 			}
+ 			// Java objects are removed on request of Go.
+ 			Ref obj = javaObjs.get(refnum);
++			if (obj == null) {
++				obj = recreatePinned(refnum, "dec");
++			}
  			if (obj == null) {
  				throw new RuntimeException("referenced Java object is not found: refnum="+refnum);
  			}
@@ -78,3 +116,39 @@ diff --git a/bind/java/Seq.java b/bind/java/Seq.java
  			obj.refcnt--;
  			if (obj.refcnt <= 0) {
  				javaObjs.remove(refnum);
+@@ -240,6 +314,9 @@ public class Seq {
+ 				return nullRef;
+ 			}
+ 			Ref ref = javaObjs.get(refnum);
++			if (ref == null) {
++				ref = recreatePinned(refnum, "get");
++			}
+ 			if (ref == null) {
+ 				throw new RuntimeException("unknown java Ref: "+refnum);
+ 			}
+diff --git a/bind/java/seq_android.c.support b/bind/java/seq_android.c.support
+index 77ec5f4..f2f4a3c 100644
+--- a/bind/java/seq_android.c.support
++++ b/bind/java/seq_android.c.support
+@@ -257,6 +257,21 @@ jobject go_seq_from_refnum(JNIEnv *env, int32_t refnum, jclass proxy_class, jmet
+ 	// Seq.Ref ref = Seq.getRef(refnum)
+ 	jobject ref = (*env)->CallStaticObjectMethod(env, seq_class, seq_getRef, (jint)refnum);
+ 	if (ref == NULL) {
++		// A pending JNI exception from an earlier call on this
++		// thread makes CallStaticObjectMethod return NULL even
++		// when the ref exists; describe, clear and retry once
++		// before declaring the reference unknown.
++		if ((*env)->ExceptionCheck(env)) {
++			(*env)->ExceptionDescribe(env);
++			(*env)->ExceptionClear(env);
++			ref = (*env)->CallStaticObjectMethod(env, seq_class, seq_getRef, (jint)refnum);
++		}
++	}
++	if (ref == NULL) {
++		if ((*env)->ExceptionCheck(env)) {
++			(*env)->ExceptionDescribe(env);
++			(*env)->ExceptionClear(env);
++		}
+ 		LOG_FATAL("Unknown reference: %d", refnum);
+ 	}
+ 	// Go incremented the reference count just before passing the refnum. Decrement it here.
