@@ -3,6 +3,7 @@ package libcore
 import (
 	"fmt"
 	"libcore/device"
+	"libcore/internal/refpin"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -43,7 +44,11 @@ func InitCore(process, cachePath, internalAssets, externalAssets string,
 	neko_common.RunMode = neko_common.RunMode_NekoBoxForAndroid
 	intfNB4A = if1
 	intfBox = if2
-	pinnedJavaInterfaces = append(pinnedJavaInterfaces, if1, if2, if3)
+	// Keep the gomobile proxies reachable for the process lifetime;
+	// see internal/refpin. The Java side also holds one permanent
+	// Seq count per interface, so a finalizer decrement alone can
+	// never delete the ref.
+	refpin.Pin(if1, if2, if3)
 	useProcfs = intfBox.UseProcFS()
 	gLocalDNSTransport = newPlatformTransport(if3, "", option.LocalDNSServerOptions{})
 
@@ -64,6 +69,9 @@ func InitCore(process, cachePath, internalAssets, externalAssets string,
 	neko_log.LogWriterDisable = !logEnable
 	neko_log.TruncateOnStart = isBgProcess
 	neko_log.SetupLog(int(maxLogSizeKb)*1024, filepath.Join(cachePath, "neko.log"))
+
+	// After log setup so SeqWatch lines land in the exported log.
+	watchInitCoreInterfaces(if1, if2, if3)
 
 	// nekoutils
 	nekoutils.Selector_OnProxySelected = intfNB4A.Selector_OnProxySelected
