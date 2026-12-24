@@ -89,6 +89,11 @@ class SagerNet : Application(),
                 DataStore.logLevel > 0,
                 nb4aInterface, boxPlatformInterface, LocalResolverImpl
             )
+            // Repeat after initCore: the pre-initCore log line can be
+            // lost before the native log writer is set up. The watcher
+            // logs refcnt baseline changes for these refnums only.
+            Logs.d("Seq pin: process-lifetime interface refnums=$pinnedRefnums (post-initCore)")
+            SeqRefWatcher.start(pinnedRefnums)
 
             // fix multi process issue in Android 9+
             JavaUtil.handleWebviewDir(this)
