@@ -1,0 +1,63 @@
+#AOCI-CODE-VOLUME: 1
+
+===/<repository>/===
+nb4a.properties[FV9T]: F:版本号唯一来源 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt | A:VERSION_NAME,VERSION_CODE | S:VERSION_CODE每版加一,实际versionCode为其五倍;发版只改此文件成独立PR
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/===
+Constants.kt[FC7M]: F:全局常量与设置键名 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:Key常量 | S:键名是存量设置兼容面,改名等于丢用户设置,不可随意重命名
+SagerNet.kt[EB9M]: F:Application入口,双进程初始化与libcore initCore | R:code:libcore/nb4a.go | A:Libcore.initCore,Seq.pinRef | S:三进程生命周期接口须独立实例并在initCore前pinRef为42/43/44,共享实例或漏pin会致:bg Unknown reference崩溃循环
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/bg/===
+BaseService.kt[AN9L]: F:代理服务基类,启停编排与默认接口推送 | R:code:app/src/main/java/io/nekohasekai/sagernet/utils/DefaultNetworkListener.kt,code:libcore/interface_monitor.go | A:DefaultNetworkListener,Libcore | S:接口推送不可丢:core未就绪须缓存重放;引用清理须identity校验,旧实例onDestroy不得清新实例引用
+ProxyService.kt[AN8T]: F:非VPN代理服务入口 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:BaseService | S:与VpnService共用BaseService编排,改启停须双模式都验
+SubscriptionUpdater.kt[AB9S]: F:订阅拉取解析与事务对账 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyGroup.kt | A:HTTP拉取,格式嗅探 | S:空解析结果绝不可清空旧节点组;单节点坏须容错跳过并报告,失败保留旧节点
+VpnService.kt[AN9M]: F:Android VPN服务,TUN建立与underlying网络 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:VpnService.Builder,protect | S:establish前同步种子underlying且须NOT_VPN;自有包排除VPN,protect失败须抛错不可静默吞
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/bg/proto/===
+BoxInstance.kt[AN8M]: F:Box实例生命周期封装 | R:code:libcore/box.go | A:Libcore | S:core唤醒条件依赖默认接口非空,接口丢失会永久paused,不可改回无条件假设
+ProxyInstance.kt[AN9T]: F:sing-box实例构建与配置装载 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt,code:libcore/box.go | A:ConfigBuilder,Libcore.newSingBoxInstance | S:完整配置含节点凭证,日志只能DEBUG且导出须脱敏;localTransport单例重传为已知卫生项
+TestInstance.kt[AN7T]: F:测速临时实例 | R:code:libcore/box.go | A:newSingBoxInstance | S:临时实例重传localTransport单例,频繁测速放大proxy新建与GC配平风险
+UrlTest.kt[AN7T]: F:节点延迟测试 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/TestInstance.kt | A:urltest | S:测试实例与正式实例共用接口传参路径,改传参须两处同验
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/===
+ConfigBuilder.kt[DC9L]: F:由profile与设置生成sing-box完整配置 | R:code:app/src/main/java/moe/matsuri/nb4a/SingBoxOptions.java,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:SingBoxOptions,DataStore | S:默认分流geosite:cn/geoip:cn须buildConfig时确保创建且默认启用,懒创建加默认禁用等于静默全局代理
+
+===/<repository>/app/src/main/java/moe/matsuri/nb4a/===
+NativeInterface.kt[IN9M]: F:Kotlin侧libbox平台接口实现 | R:code:libcore/platform_box.go,code:app/src/main/java/io/nekohasekai/sagernet/bg/VpnService.kt | A:protect,findConnectionOwner,getInterfaces | S:getInterfaces须过滤VPN网络含自有tun0,否则自触发re-establish循环;protect结果须校验
+PlatformInterfaceFilter.kt[IN8T]: F:平台接口表VPN过滤逻辑 | R:code:app/src/main/java/moe/matsuri/nb4a/NativeInterface.kt | A:TRANSPORT_VPN,NOT_VPN | S:过滤须严于官方按名过滤:TRANSPORT_VPN或缺NOT_VPN都排除
+ProtectDiagnostics.kt[RO7T]: F:protect结果诊断计数 | R:code:app/src/main/java/moe/matsuri/nb4a/NativeInterface.kt | A:protect outcome | S:诊断只记状态变化计数,不可每包打日志拖慢数据面
+SingBoxOptions.java[FC9L]: F:sing-box配置模型手写类集 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt | A:Gson序列化 | S:4717行单点:sing-box升级字段漂移全在此,改字段须对照core版本schema
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/utils/===
+CrashHandler.kt[RO8S]: F:崩溃报告头与Settings转储 | R:code:app/src/main/java/moe/matsuri/nb4a/utils/SendLog.kt | A:PublicDatabase转储 | S:源头转储须跳过敏感键(password/token/secret/uuid/key子串),导出脱敏只是第二道
+DefaultNetworkListener.kt[RN9S]: F:ConnectivityManager默认网络监听 | R:code:libcore/interface_monitor.go,code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:registerBestMatchingNetworkCallback | S:请求须带NET_CAPABILITY_NOT_VPN,否则best-matching匹配自有VPN触发误清underlying
+
+===/<repository>/libcore/===
+box.go[AN9M]: F:sing-box实例创建与启停Go入口 | R:code:libcore/platform_box.go,code:libcore/nb4a.go | A:sing-box box.New | S:补丁随core版本pin,升级须重放patch并验冲突
+build.sh[OV8T]: F:libcore gomobile构建脚本 | R:code:libcore/init.sh | A:gomobile bind | S:gomobile版本pin提交,升级须重验Seq生成路径与16KB对齐
+init.sh[OV9T]: F:libcore源码克隆与patch应用脚本 | R:code:libcore/box.go | A:git clone,git apply | S:Seq永久pin patch在此clone后应用,CI缓存键须含跟踪patch内容哈希否则不失效重建
+interface_monitor.go[RN9M]: F:Go侧默认接口监视与推送缓存 | R:code:app/src/main/java/io/nekohasekai/sagernet/utils/DefaultNetworkListener.kt | A:control.Interface,networkManager | S:networkManager未就绪推送须缓存最新并在就绪/Start重放;Android禁netlink枚举,须用推送name+index直构
+nb4a.go[EB9S]: F:libcore导出入口initCore与接口持有 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt,code:libcore/seq_watch.go | A:InitCore,NewSingBoxInstance | S:三proxy须清finalizer并进程生命周期持有;每接口独立Java实例,共享refnum会被GC误删
+platform_box.go[IN9L]: F:libbox平台接口Go侧与protect转发 | R:code:app/src/main/java/moe/matsuri/nb4a/NativeInterface.kt | A:UsePlatformNetworkInterfaces,sendFdToProtect | S:UsePlatformNetworkInterfaces须true且接口表来自Kotlin;protect错误须向dialer传播不可吞
+seq_watch.go[RR8S]: F:Seq引用计数观测与回调计数 | R:code:libcore/nb4a.go | A:AddCleanup,SeqPin logcat | S:dec计数高不等于泄漏:每回调inc/dec配平,refcnt不掉即无净泄漏,判读须配对账目
+
+===/<repository>/app/src/main/java/moe/matsuri/nb4a/utils/===
+LogRedactor.kt[SO9T]: F:日志导出凭证脱敏器 | R:code:app/src/main/java/moe/matsuri/nb4a/utils/SendLog.kt | A:正则脱敏 | S:须覆盖驼峰复合键与key:value形式并以真实导出样本单测;只洗部分段落等于没洗
+SendLog.kt[SO9T]: F:日志导出打包 | R:code:app/src/main/java/moe/matsuri/nb4a/utils/LogRedactor.kt,code:app/src/main/java/io/nekohasekai/sagernet/utils/CrashHandler.kt | A:logcat,neko.log | S:整个导出文件含header与Settings转储须过脱敏器,不可只洗日志正文
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/database/===
+DataStore.kt[PC9M]: F:全局设置与运行状态单例 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/preference/PublicDatabase.kt | A:configurationStore | S:bypassLanInCore默认true;存量已落库设置不被新默认覆盖,改默认须同时给存量手动动作
+ProxyEntity.kt[PD8L]: F:节点实体Kryo BLOB存储 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt | A:Kryo序列化 | S:bean类与反序列化器是存量数据兼容层,砍功能也不可删,TYPE码不可复用
+ProxyGroup.kt[PD7S]: F:节点组与订阅元数据实体 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/SubscriptionUpdater.kt | A:Room实体 | S:订阅流量与到期信息展示依赖此实体字段,解析改动须同步
+RuleEntity.kt[PC8S]: F:路由规则实体 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/RouteFragment.kt | A:Room实体 | S:geosite:cn/geoip:cn默认bypass启用状态存于此,存量用户选择不可被覆盖
+SagerDatabase.kt[PD8T]: F:Room数据库定义 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyEntity.kt | A:Room,fallbackToDestructiveMigration | S:destructive migration失败会静默清库,改之须给导出路径与降级说明
+
+===/<repository>/app/src/main/java/moe/matsuri/nb4a/net/===
+LocalResolverImpl.kt[IN8S]: F:本地DNS解析器单例 | R:code:libcore/nb4a.go | A:LocalDNSTransport | S:单例每次newSingBoxInstance重传新建proxy靠GC配平,与官方只传一次不同构,为已知卫生项
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/ui/===
+MainActivity.kt[EU7L]: F:主界面入口与导航 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt | A:Material3主题 | S:主题context wrap后不可直接强转Activity,曾致启动崩溃,改主题须冷启验
+RouteFragment.kt[AU8M]: F:路由规则列表与默认规则创建 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt | A:RuleEntity | S:默认规则不可只在此页打开时创建,ConfigBuilder须确保存在,此页只做展示编辑
+
+===/<repository>/app/src/main/java/moe/matsuri/nb4a/plugin/===
+Plugins.kt[IE7S]: F:外部插件发现与执行 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt | A:插件SOCKS桥 | S:插件无签名校验且桥无鉴权为已知洞,计划砍除但bean只读兼容保留
