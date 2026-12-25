@@ -5,9 +5,12 @@
 .gitignore[FC5T]: F:声明构建产物、签名材料、本机配置与 AOCI 宿主配置等忽略路径 | R:- | A:- | S:.mcp.json 为本机绑定的 AOCI 宿主配置，由 init 追加忽略，不可提交
 AGENTS.md[SG8S]: F:定义本仓库 AOCI 认知层的接入、读取、维护与收尾规则 | R:code:docs/README.md | A:- | S:aoci:begin/end 区块由 aoci 托管；规则以 aoci_rules、实时 Guide 与工具 Schema 为准，禁止手工改写
 AUTHORS[SG2T]: F:记录上游 SagerNet 原作者与贡献者名单 | R:- | A:- | S:-
+CODEOWNERS[FQ3T]: F:声明代码所有者：仓库所有者保留发布、签名、安全敏感配置与认知索引的最终审核权 | R:code:SECURITY.md,code:CONTRIBUTING.md | A:- | S:仅声明 GitHub 账号归属，不改变分支保护或合并权限
+CONTRIBUTING.md[SQ4T]: F:维护流程与门槛：先复现后改代码、每版一主题、未验证须显式、本地门槛与 AOCI 收尾 | R:code:SECURITY.md,code:docs/upgrade-plan.md | A:- | S:规则来自连接测试五次补丁不收敛的复盘；改版本号会触发发布流水线，只有所有者确认发布才改
 LICENSE[SV4T]: F:声明本程序按 GNU GPL v3 或更高版本分发 | R:- | A:GPL-3.0-or-later | S:分发二进制须同时提供对应源代码并保留版权声明
 README.md[SG7S]: F:项目说明：AI 维护分支声明、下载与签名迁移、支持协议与订阅格式、许可与合规 | R:code:docs/README.md,code:RELEASING.md,code:app/src/main/java/io/nekohasekai/sagernet/Constants.kt | A:- | S:发布签名指纹与上游迁移说明必须与 RELEASING.md 一致；Google Play 版本自 2024-05 起被第三方控制，为非开源版本
 RELEASING.md[SV5T]: F:说明发布签名材料、Release Build 流程与密钥轮换要求 | R:code:.github/workflows/release.yml | A:- | S:当前签名证书 SHA-256 指纹固定，apksigner 校验不符即拒绝发布
+SECURITY.md[SS5T]: F:安全策略：私密漏洞报告渠道、响应目标、范围、已知接受的残余风险与发布校验步骤 | R:code:RELEASING.md,code:app/src/main/res/xml/backup_rules.xml,code:app/src/main/res/xml/network_security_config.xml | A:- | S:插件 SOCKS 桥只绑 127.0.0.1 且端口随机但无认证，属已接受残余风险；无遥测；签名指纹须与 RELEASING 一致
 build.gradle.kts[FV4T]: F:根构建脚本：应用仓库配置、注册 clean 任务并以 apply false 声明 KSP 插件 | R:code:settings.gradle.kts,code:repositories.gradle.kts,code:buildSrc/build.gradle.kts | A:- | S:KSP 插件版本 2.1.21-2.0.2，apply false 由子模块启用
 gradle.properties[FV3T]: F:Gradle 全局属性，设置 JVM 堆与并行构建、AndroidX 与 Jetifier、Kotlin 代码风格及资源 ID 策略 | R:code:build.gradle.kts,code:buildSrc/src/main/kotlin/Helpers.kt | A:- | S:jvmargs 固定 -Xmx4g；nonTransitiveRClass 为 false
 gradlew[FV3M]: F:POSIX 环境的 Gradle Wrapper 启动脚本，解析 APP_HOME、查找 Java 并以 GradleWrapperMain 执行 | R:code:gradle/wrapper/gradle-wrapper.properties,code:gradlew.bat | A:GradleWrapperMain | S:依赖 gradle-wrapper.jar；JAVA_OPTS 覆盖默认 JVM 参数
@@ -141,7 +144,7 @@ Dimens.kt[CU2T]: F:按系统屏幕密度把 dp 值换算为像素（浮点值与
 Formats.kt[DB7M]: F:提供 JSON/Base64 辅助、链接解析入口、节点可用性校验、流量公告识别与订阅链接检测 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/ParseResult.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/V2RayFmt.kt | A:parseProxiesDetailed,unusableReason,splitUsableProxies,isTrafficNotice,SubscriptionFoundException,decodeBase64UrlSafe | S:ConfigBean 透传节点跳过可用性校验；TUIC v4、xhttp/splithttp 与 VLESS mlkem 在此标记为跳过；遇到 clash://install-config 或 sn://subscription 抛 SubscriptionFoundException；链接解析同时按空格切分与按行解析并取条目更多者；http 链接解析失败会转成 clash:// 订阅链接异常抛出
 Kryos.kt[CG4T]: F:提供 Kryo ByteBuffer 的字符串集合读写，以及 Parcelable 与 Parcel 字节数组互转扩展 | R:- | A:byteBuffer,readStringList,readStringSet,writeStringList,marshall,unmarshall | S:unmarshall 后必须把数据位置重置为 0 才能读取
 Layouts.kt[CU3T]: F:提供 FixedLinearLayoutManager，在滚动时按底部栏开关联动隐藏或显示主界面悬浮按钮并吞掉布局越界异常 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/MainActivity.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:FixedLinearLayoutManager | S:关闭底部栏时退回普通滚动，宿主不是 MainActivity 时禁用监听
-Logs.kt[CO5T]: F:统一日志输出对象，按级别带调用类名标签写入原生日志，并在原生库缺失时回退到 stderr | R:- | A:Logs,use | S:标签取当前线程栈第 4 层的类名；JVM 单测无原生日志器时必须回退 stderr 且不得抛出异常
+Logs.kt[CO5T]: F:统一日志输出对象，按级别带调用类名标签写入原生日志；release 逐行脱敏、调试保留原文，原生库缺失回退 stderr | R:code:app/src/main/java/moe/matsuri/nb4a/utils/LogRedactor.kt,code:app/src/main/java/moe/matsuri/nb4a/utils/SendLog.kt | A:Logs,persistedMessage,print,use | S:persistedMessage 在 release 经 LogRedactor 再落盘；JVM 单测无原生日志器时回退 stderr 且不得抛出异常
 Nets.kt[CN6T]: F:提供 HTTP 客户端走本地混合代理、分享链接构建、IP 地址判断与 IPv6 括号处理、随机空闲端口及默认 User-Agent 常量 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:tryLocalProxy,linkBuilder,toLink,isIpAddress,wrapIPV6Host,USER_AGENT | S:USER_AGENT 含 BuildConfig 版本号并声明 Prefer ClashMeta Format，服务端可能据此返回 Clash 格式；toLink 借助临时端口 14514 保留默认端口；tryLocalProxy 在开启本地代理认证时附带用户名与密码
 Ports.kt[CG3T]: F:解析端口字符串，非法或越界时回退默认值 | R:- | A:parsePort | S:小于 min（默认 1025）或大于 65535 时返回 default
 Preferences.kt[CG5T]: F:为 PreferenceDataStore 提供委托属性扩展，覆盖字符串、布尔、整数、集合以及以字符串存储的数值类型 | R:- | A:PreferenceProxy,string,boolean,int,stringToInt,stringToLong | S:stringToIntIfExists 写入时把不大于 0 的值存为空串；stringToInt 系列以字符串形式持久化并容错解析
@@ -580,8 +583,8 @@ themes.xml[FU2L]: F:定义 Material 3 日间主题、20 种配色主题、对话
 ===/<repository>/app/src/main/res/xml/===
 advanced_preferences.xml[FC3M]: F:定义高级设置页的偏好项，涵盖 TUN、DNS、入站与杂项 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/SettingsAdvancedFragment.kt | A:R.xml.advanced_preferences | S:SettingsAdvancedFragment 与 SettingsHomeFragment 共用
 anytls_preferences.xml[FU4T]: F:AnyTLS 配置页，绑定地址、密码、SNI、ALPN、证书与 uTLS 指纹 | R:code:app/src/main/java/moe/matsuri/nb4a/proxy/anytls/AnyTLSSettingsActivity.kt | A:R.xml.anytls_preferences | S:名称键用 name 而非 profileName，与 AnyTLSBean 字段一致
-backup_descriptor.xml[FD2T]: F:Android 9 及以下的全量备份规则，只包含两个数据库文件 | R:code:app/src/main/AndroidManifest.xml | A:R.xml.backup_descriptor | S:含 database 与 device_database 两处 configuration.db
-backup_rules.xml[FD3T]: F:Android 12 以上云备份与设备迁移规则，包含 sager_net.db 与 configuration.db | R:code:app/src/main/AndroidManifest.xml | A:R.xml.backup_rules | S:仅列出的数据库参与备份，configuration.db 在 device_database
+backup_descriptor.xml[FD4T]: F:Android 6–11 全量备份规则：排除凭据库与可重新下载的资源，旧版备份不会把节点或设置带入云端 | R:code:app/src/main/res/xml/backup_rules.xml,code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt | A:R.xml.backup_descriptor | S:旧系统无独立设备迁移规则，故以 exclude 排除 sager_net.db 与两个 domain 的 configuration.db 及 file/external
+backup_rules.xml[FD4T]: F:Android 12+ 备份规则：云备份排除凭据库，设备迁移保留节点与设置 | R:code:app/src/main/res/xml/backup_descriptor.xml,code:app/src/main/java/io/nekohasekai/sagernet/database/preference/PublicDatabase.kt | A:R.xml.backup_rules | S:sager_net.db 存节点凭据与订阅 URL，configuration.db 存本地代理密码；cloud-backup 只能 exclude，不得再 include
 balancer_preferences.xml[FU3T]: F:负载均衡配置页，绑定名称、均衡类型、策略与分组 | R:- | A:R.xml.balancer_preferences | S:当前仓库内无代码引用，属遗留界面
 cache_paths.xml[FC2T]: F:FileProvider 路径声明，只暴露缓存目录 | R:code:app/src/main/AndroidManifest.xml | A:R.xml.cache_paths | S:用 cache-path 映射根目录，供分享缓存文件
 config_preferences.xml[FU3T]: F:自定义配置页，绑定名称、仅出站开关与配置文本编辑项 | R:code:app/src/main/java/moe/matsuri/nb4a/proxy/config/ConfigSettingActivity.kt | A:R.xml.config_preferences | S:配置文本项用 EditConfigPreference 打开全屏编辑器
@@ -678,6 +681,7 @@ SubscriptionParseTest.kt[TB6L]: F:订阅解析回归测试：Clash 十类分支�
 SubscriptionUserinfoTest.kt[TB3T]: F:验证订阅 Userinfo 响应头解析：流量、到期时间、更新间隔与容错 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/SubscriptionUserinfo.kt | A:SubscriptionUserinfoTest,parsesStandardHeader,toleratesSpacesFloatsAndNegatives,expiredDetection | S:字段缺失返回 null；负数与小数需容忍
 
 ===/<repository>/app/src/test/java/io/nekohasekai/sagernet/ktx/===
+LogsPersistRedactionTest.kt[TS3T]: F:验证 release 日志落盘前经脱敏、debug 保留原文，且非敏感上下文不被破坏 | R:code:app/src/main/java/io/nekohasekai/sagernet/ktx/Logs.kt | A:LogsPersistRedactionTest,releaseLogLinesAreRedactedBeforePersist,debugLogLinesStayVerbatimForLocalDiagnosis | S:debug 参数区分构建类型，单测默认以 debug 构建运行
 NetsKtTest.kt[TN3T]: F:验证 IPv6 主机加方括号与去括号，以及纯 IP 地址判断 | R:code:app/src/main/java/io/nekohasekai/sagernet/ktx/Nets.kt | A:NetsKtTest,ipv6HostsAreWrappedAndUnwrapped,ipAddressChecksAcceptBareAddressesOnly | S:带端口或域名不算纯 IP，重复方括号需归一
 ParsePortTest.kt[TG2T]: F:验证端口解析的边界与非法值回退默认端口 | R:code:app/src/main/java/io/nekohasekai/sagernet/ktx/Ports.kt | A:ParsePortTest,validValuesRespectBounds,invalidValuesFallBackToTheProvidedDefault | S:支持指定最小值下限，越界或非数字返回默认值
 
@@ -787,7 +791,7 @@ Helpers.kt[FV6M]: F:提供 setupCommon、setupAppCommon 与 setupApp 扩展函�
 README.md[SG4T]: F:面向用户的文档首页，说明 AI 维护分支定位、下载渠道、签名指纹、快速开始、路由与插件 | R:code:README.md,code:docs/upgrade-plan.md,code:docs/regression-checklist.md | A:- | S:要求 Android 6.0 即 API 23 以上；签名指纹须与实际发布一致
 connection-test-root-cause-analysis.md[SB4M]: F:复盘连接测试超时在 v1.7.5 至 v1.7.9 未收敛的根因、日志证据、对照实验与验收门槛 | R:code:buildScript/lib/core/sing-quic-0.7.2-neko.patch,code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/UrlTest.kt | A:- | S:根因是共享 pending 握手与多层超时叠加，结论随版本更新，改前先读文首状态
 regression-checklist.md[SB4T]: F:发版前真机回归清单，覆盖安装与生命周期、订阅、DNS 路由 TUN、分应用代理与协议回归 | R:code:docs/upgrade-plan.md | A:- | S:未实测项必须保留未验证，不能写成已通过
-upgrade-plan.md[SB4M]: F:记录版本路线图、各版本发布与根因记录、1.14.x 补丁跟进、1.15 升级条件与固定发布门槛 | R:code:docs/regression-checklist.md,code:nb4a.properties | A:- | S:每个版本只做一个主题，核心升级不与工具链大改同版；1.15 只接受正式版
+upgrade-plan.md[SB4M]: F:记录版本路线图、各版本发布与根因记录、1.14.x 补丁跟进、1.15 升级条件与固定发布门槛 | R:code:docs/regression-checklist.md,code:nb4a.properties,code:SECURITY.md | A:- | S:每个版本只做一个主题，核心升级不与工具链大改同版；1.15 只接受正式版；未发布批次标注进行中
 
 ===/<repository>/gradle/wrapper/===
 gradle-wrapper.properties[FV2T]: F:Gradle Wrapper 配置，固定使用 8.11.1 发行版并从官方服务下载 | R:code:gradlew,code:gradlew.bat | A:distributionUrl | S:升级 Gradle 须同步验证 AGP 8.9.3 与 Kotlin 2.1.21
@@ -858,3 +862,9 @@ smoke-vmess-tls.ps1[OQ5S]: F:VMess+TLS+WS 本地冒烟脚本：启动 Xray 服�
 README.md[SG3T]: F:说明冒烟测试夹具用途、证书来源、模板占位符与运行方式 | R:code:scripts/smoke-vmess-tls.ps1 | A:- | S:自签证书仅用于回环测试，不得用于正式服务
 client.template.json[FQ3T]: F:sing-box 客户端配置模板，含 mixed 入站与 VMess+TLS+WS 出站 | R:code:scripts/smoke-vmess-tls.ps1 | A:mixed-in,proxy | S:security 固定 aes-128-gcm，端口与路径用占位符
 server.template.json[FQ3T]: F:Xray 服务端配置模板，含 VMess+WS+TLS 入站与 freedom 出站 | R:code:scripts/smoke-vmess-tls.ps1 | A:vmess,freedom | S:finalRules 只放行回环地址与 origin 端口的 tcp
+
+===/<repository>/app/src/test/java/io/nekohasekai/sagernet/===
+BackupRulesTest.kt[TS4T]: F:锁定备份规则：云备份与遗留备份不得包含凭据库，设备迁移保留节点与设置 | R:code:app/src/main/res/xml/backup_rules.xml,code:app/src/main/res/xml/backup_descriptor.xml | A:BackupRulesTest,cloudBackupExcludesCredentialDatabases,deviceTransferKeepsNodesAndSettings,legacyFullBackupExcludesCredentialDatabases | S:按模块相对路径读取 res/xml 文件并用 include/exclude 正则断言，改备份规则须同步本测试
+
+===/<repository>/docs/adr/===
+0001-adopt-aoci-cognition-volume.md[SG5T]: F:ADR 0001：把 AOCI 认知索引纳入版本库的背景、决策与后果 | R:code:AGENTS.md,code:aoci.code.txt | A:- | S:认知索引只是上下文不是证据；索引未对齐时不得声称治理已对齐，改受管文件后须维护收尾
