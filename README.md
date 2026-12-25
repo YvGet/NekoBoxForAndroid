@@ -48,7 +48,24 @@ source version. Please do not download it.**
 - [使用说明与维护文档](docs/README.md)
 - [更新计划：核心与必要更新优先](docs/upgrade-plan.md)
 - [发版前真机回归清单](docs/regression-checklist.md)
+- [安全策略与残余风险](SECURITY.md) · [参与维护](CONTRIBUTING.md)
 - [下载与更新日志](https://github.com/YvGet/NekoBoxForAndroid/releases)
+
+## 质量与验证 / Quality and verification
+
+每次推送到 `main` 或提交 PR 时，[CI](https://github.com/YvGet/NekoBoxForAndroid/actions/workflows/ci.yml) 会运行三项检查：
+
+- **LibCore 原生构建**：Go 1.26 + NDK 28.2 构建 `libcore.aar`（sing-box 1.14.10 + 7 个 Neko patch）。
+- **LibCore Go 测试**：`go test ./internal/...`，覆盖 Hysteria2 pending-offer 生命周期（`hy2probe`）、连接测试的单请求与超时归属（`urltestprobe`）等。
+- **单元测试与 Lint**：`./gradlew :app:testOssDebugUnitTest :app:lintOssDebug`，包含备份规则、日志落盘脱敏、连接测试流程与状态机等纯 JVM 单测。
+
+需要真实进程或真实握手的检查放在每晚的 [Runtime Smoke](https://github.com/YvGet/NekoBoxForAndroid/actions/workflows/smoke.yml)（也可手动触发）：一条用 Xray 26.11.9 + sing-box CLI 在 127.0.0.1 上跑通 VMess + TLS + WebSocket + AES-128-GCM 的真实请求（`scripts/smoke-vmess-tls.sh`，与 `scripts/smoke-vmess-tls.ps1` 等价），另一条用本地 Hysteria2 服务端跑 `hy2probe` 的丢包/取消握手故障注入测试。
+
+本地复现：`./gradlew :app:testOssDebugUnitTest :app:lintOssDebug`、`cd libcore && go test ./internal/...`、`bash scripts/smoke-vmess-tls.sh --sing-box <sing-box> --xray <xray>`。自动化检查不能替代真机验证，发版前仍按[真机回归清单](docs/regression-checklist.md)执行。
+
+## 仓库认知索引 / Repository cognition volume (AOCI)
+
+仓库根目录的 `aoci.txt`、`aoci.code.txt` 与 `.aoci/` 是本仓库的 AOCI 认知层：每个受管文件有一条索引（职责、引用、符号、约束），由 `tools/bin/aoci.exe` 校验，规则见 [AGENTS.md](AGENTS.md) 与 [ADR 0001](docs/adr/0001-adopt-aoci-cognition-volume.md)。修改受管文件后需要同步更新对应条目；这只是维护辅助，不影响构建。
 
 ## 支持的代理协议 / Supported Proxy Protocols
 

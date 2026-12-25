@@ -1,0 +1,28 @@
+{
+  "log": { "level": "info", "timestamp": true },
+  "inbounds": [
+    {
+      "type": "hysteria2",
+      "tag": "hy2-in",
+      "listen": "127.0.0.1",
+      "listen_port": __HY2_PORT__,
+      "users": [
+        {
+          "name": "probe",
+          "password": "probe-password"
+        }
+      ],
+      "tls": {
+        "enabled": true,
+        "certificate_path": "__CERT_PATH__",
+        "key_path": "__KEY_PATH__"
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "direct",
+      "tag": "direct"
+    }
+  ]
+}

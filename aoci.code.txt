@@ -8,7 +8,7 @@ AUTHORS[SG2T]: F:记录上游 SagerNet 原作者与贡献者名单 | R:- | A:- |
 CODEOWNERS[FQ3T]: F:声明代码所有者：仓库所有者保留发布、签名、安全敏感配置与认知索引的最终审核权 | R:code:SECURITY.md,code:CONTRIBUTING.md | A:- | S:仅声明 GitHub 账号归属，不改变分支保护或合并权限
 CONTRIBUTING.md[SQ4T]: F:维护流程与门槛：先复现后改代码、每版一主题、未验证须显式、本地门槛与 AOCI 收尾 | R:code:SECURITY.md,code:docs/upgrade-plan.md | A:- | S:规则来自连接测试五次补丁不收敛的复盘；改版本号会触发发布流水线，只有所有者确认发布才改
 LICENSE[SV4T]: F:声明本程序按 GNU GPL v3 或更高版本分发 | R:- | A:GPL-3.0-or-later | S:分发二进制须同时提供对应源代码并保留版权声明
-README.md[SG7S]: F:项目说明：AI 维护分支声明、正式主页与下载、签名迁移、支持协议与订阅格式、许可与合规 | R:code:docs/README.md,code:RELEASING.md,code:app/src/main/java/io/nekohasekai/sagernet/Constants.kt | A:- | S:发布签名指纹与上游迁移说明必须与 RELEASING.md 一致；自 2026-12-25 起正式主页为 YvGet/NekoBoxForAndroid；Google Play 版本自 2024-05 起被第三方控制，为非开源版本
+README.md[SG7S]: F:项目说明：AI 维护分支声明、正式主页与下载、签名迁移、支持协议、质量验证与 AOCI 认知索引 | R:code:docs/README.md,code:RELEASING.md,code:app/src/main/java/io/nekohasekai/sagernet/Constants.kt,code:.github/workflows/ci.yml | A:- | S:发布签名指纹与上游迁移说明必须与 RELEASING.md 一致；自 2026-12-25 起正式主页为 YvGet/NekoBoxForAndroid；Google Play 版本自 2024-05 起被第三方控制，为非开源版本
 RELEASING.md[SV5T]: F:说明发布签名材料、正式主页与 Secrets 配置要求、Release Build 流程与密钥轮换 | R:code:.github/workflows/release.yml,code:docs/adr/0002-yvget-as-canonical-home.md | A:- | S:签名证书指纹固定不变；正式主页 YvGet 未配置 KEYSTORE_BASE64 与 LOCAL_PROPERTIES 前 publish job 拒绝运行
 SECURITY.md[SS5T]: F:安全策略：私密漏洞报告渠道、响应目标、范围、已知接受的残余风险与发布校验步骤 | R:code:RELEASING.md,code:app/src/main/res/xml/backup_rules.xml,code:app/src/main/res/xml/network_security_config.xml | A:- | S:插件 SOCKS 桥只绑 127.0.0.1 且端口随机但无认证，属已接受残余风险；无遥测；签名指纹须与 RELEASING 一致；正式主页为 YvGet
 build.gradle.kts[FV4T]: F:根构建脚本：应用仓库配置、注册 clean 任务并以 apply false 声明 KSP 插件 | R:code:settings.gradle.kts,code:repositories.gradle.kts,code:buildSrc/build.gradle.kts | A:- | S:KSP 插件版本 2.1.21-2.0.2，apply false 由子模块启用
@@ -23,18 +23,20 @@ settings.gradle.kts[FV2T]: F:Gradle 设置文件，声明只包含 app 模块并
 
 ===/<repository>/app/src/main/java/io/nekohasekai/sagernet/bg/===
 AbstractInstance.kt[ER3T]: F:定义可启动、可关闭的后台代理实例抽象接口 | R:- | A:AbstractInstance,launch,close | S:-
-BaseService.kt[ER9L]: F:后台服务核心：管理服务状态机、AIDL 回调广播、启停流程、网络接口推送与测速 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/ProxyInstance.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/SagerConnection.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/ServiceNotification.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:BaseService,State,Binder,startRunner,stopRunner | S:stopRunner 按身份清理 DataStore.baseService 与 vpnService，避免旧实例清掉新实例引用；网络变化或设备唤醒可按设置调用 Libcore.resetAllConnections；CONNECTION_ID_RESTART_BG 回调会让进程 exit(0)
+BaseService.kt[ER9L]: F:后台服务核心：管理服务状态机、AIDL 回调广播、启停流程、网络接口推送与测速 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/ProxyInstance.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/SagerConnection.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/ServiceNotification.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:BaseService,State,Binder,startRunner,stopRunner | S:stopRunner 按身份清理 DataStore.baseService 与 vpnService，避免旧实例清掉新实例引用；启动接受、reload 决策与重复 stop 忽略统一走 ServiceStateMachine；网络变化或设备唤醒可按设置调用 Libcore.resetAllConnections
 Executable.kt[ER6T]: F:扫描 /proc 并按可执行文件名 SIGKILL 残留的插件与核心子进程 | R:- | A:Executable,killAll | S:只杀白名单 libtrojan、libnaive、libtuic、libhysteria 等进程，alsoKillBg 时同时杀 :bg
 GuardedProcessPool.kt[ER6S]: F:托管子进程并在异常退出后自动重启的守护进程池 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:GuardedProcessPool,start,close | S:启动 1 秒内退出视为致命错误并回调 onFatal；API<24 用反射取 pid 发 SIGTERM 清理
 ProxyService.kt[ER6T]: F:本地代理模式的前台服务实现 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/ServiceNotification.kt | A:ProxyService | S:使用 service-proxy 通知渠道并持有 sagernet:proxy 唤醒锁
 SagerConnection.kt[ER7S]: F:绑定后台服务并注册 AIDL 回调，把状态、流量与选节点事件转发给界面或快捷方式 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/aidl/io/nekohasekai/sagernet/aidl/ISagerNetService.aidl | A:SagerConnection,Callback,connect,disconnect,updateConnectionId | S:回调统一切主线程分发；CONNECTION_ID_RESTART_BG 注册会令服务进程 exit(0) 重启
 ServiceNotification.kt[EO6M]: F:管理前台服务通知的构建、速率与标题更新、操作按钮与销毁 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt | A:ServiceNotification,postNotificationSpeedUpdate,postNotificationTitle,genTitle,destroy | S:用 Mutex 串行化 builder 更新；Android 13+ 未授予 POST_NOTIFICATIONS 时跳过 notify；屏幕开关广播控制是否刷新速率
+ServiceStateMachine.kt[DR7T]: F:BaseService 的纯状态转移规则：启动接受、reload 决策、通知条件与重复停止忽略 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:ServiceStateMachine,ReloadAction,canAcceptStart,reloadAction,shouldNotify,shouldStop | S:仅 Stopped 接受启动；selectorOnly 的 reload 只选节点不启停；Stopping 期间忽略重复 stop
 SubscriptionUpdater.kt[AB7S]: F:用 RemoteWorkManager 周期调度订阅自动更新，按 autoUpdateDelay 过滤并推送更新与失败通知 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/GroupUpdater.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyGroup.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:reconfigureUpdater,UpdateTask,doWork | S:周期下限钳制为15分钟、首次延迟最多60秒；未连接时跳过 updateWhenConnectedOnly 的订阅；失败通知ID为10000+id%10000并在下次成功后取消
 TileService.kt[EU4T]: F:提供快捷设置磁贴，监听服务状态切换图标并在点击时启停代理服务 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/SagerConnection.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:TileService,onClick,stateChanged,updateTile | S:服务未连接时点击先置 tapPending 待连接后补执行；锁屏下用 unlockAndRun
 VpnService.kt[RN9M]: F:建立 Android VpnService 的 TUN 接口与路由，配置按应用分流、底层网络与代理提示并返回给核心 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt,code:app/src/main/java/moe/matsuri/nb4a/ProtectDiagnostics.kt | A:startVpn,updateUnderlyingNetwork,onRevoke,onStartCommand,PRIVATE_VLAN4_CLIENT | S:establish 前须同步填充 SagerNet.underlyingNetwork 否则部分 OEM 上 protect 后无出口；ProxyInfo 仅在 localProxyAuth 关闭时设置；onDestroy 用 clearIfSame 避免旧实例清除新实例引用；IPv6 禁用时不加 v6 地址与路由
 
 ===/<repository>/app/src/main/java/io/nekohasekai/sagernet/bg/proto/===
 BoxInstance.kt[RB8M]: F:核心实例基类，负责编译配置、按需拉起外部插件进程、启动与关闭 sing-box Box | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyEntity.kt,code:app/src/main/java/io/nekohasekai/sagernet/plugin/PluginManager.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/AbstractInstance.kt | A:BoxInstance,init,launch,close,buildConfig,isInitialized | S:外部插件(TrojanGo/Mieru/Naive/Hysteria1)配置写入 cacheDir 临时文件并在 close 时删除；Hysteria faketcp 以 su -c 包裹启动；close 依次关外部实例、删缓存文件、关进程池与 box
+ConnectionTestFlow.kt[DU6T]: F:连接测试的 UI 侧策略：generation 守卫、超时重试一次、断连与失败的结果判定 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/ConnectionTestOrchestrator.kt,code:app/src/main/java/io/nekohasekai/sagernet/widget/StatsBar.kt | A:ConnectionTestFlow,ConnectionTestOutcome,run | S:每次点击只调用一次 attempt，唯一重试仅在首次失败为超时且未切节点未断连时发生
 ConnectionTestOrchestrator.kt[DW6T]: F:编排一次有界连接测试：先丢弃挂起握手、仅尝试一次且失败不重试、失败后清理残留挂起 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/TestInstance.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/UrlTest.kt | A:ConnectionTestOrchestrator,run | S:失败时不重试也不重置整个 box；异常原样抛出，清理不算重试
 ProxyInstance.kt[RB8T]: F:主代理实例，记录选择器组与主入口、将 box 设为主实例并驱动流量统计循环 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/BoxInstance.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/TrafficLooper.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/ServiceNotification.kt | A:ProxyInstance,buildConfig,buildConfigTmp,launch,close,notTmp | S:launch 先 box.setAsMain() 再启动并在默认调度器创建 TrafficLooper；close 用 runBlocking 停止 looper；buildConfigTmp 会置 notTmp=false 抑制调试日志
 TestInstance.kt[RN7T]: F:临时测试实例，为单次 URL 测试构建不含选择器的配置并在超时内返回延迟 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/BoxInstance.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt | A:TestInstance,doTest,buildConfig,loadConfig | S:doTest 用 suspendCoroutine 包装并在默认调度器执行；存在插件进程时延迟500ms等待启动；buildConfig 传 forTest=true
@@ -198,6 +200,7 @@ dependabot.yml[FV3T]: F:配置 Dependabot 每周为 GitHub Actions 与 Gradle �
 ci.yml[OQ5S]: F:PR 与 main 推送的 CI：构建 libcore AAR、跑单元测试与 lint、执行 Go 测试 | R:code:.github/workflows/release.yml,code:run,code:buildScript/lib/core/get_source.sh | A:GitHub Actions workflow | S:quality 任务用 sing-box CLI 校验生成的配置，需先用 get_source.sh 取回固定版本源码并把 sing-box 指向本地补丁版
 preview.yml[OV5S]: F:ui/** 与 preview/** 分支推送时构建 arm64 预览 APK 并覆盖滚动 preview 预发布 | R:code:.github/workflows/release.yml,code:.github/workflows/ci.yml | A:GitHub Actions workflow | S:复用与 release 相同的 libcore 缓存键；预览版用 release 密钥签名但不用于正式发布
 release.yml[OV8M]: F:版本号属性变更或手动触发时构建四个 ABI 正式 APK、校验签名与 16KB 对齐并发布 GitHub Release | R:code:RELEASING.md,code:nb4a.properties,code:run | A:GitHub Actions workflow | S:发布前用 apksigner 校验证书 SHA-256 指纹与 nb4a.properties 版本，VERSION_CODE 乘 5；同名 Release 已存在时 push 触发跳过、手动触发则删除重建
+smoke.yml[OQ5S]: F:夜间与手动触发的运行时冒烟：VMess+TLS+WS 真实请求与 Hysteria2 故障注入两个 job | R:code:scripts/smoke-vmess-tls.sh,code:scripts/smoke/hy2/server.template.json,code:scripts/smoke/vmess-tls/cert.pem | A:vmess-tls,hy2-fault-injection | S:Xray 固定 v26.11.9 并校验 sha256；hy2 job 用 sing-box CLI 起本地服务端并设 HY2_E2E_ADDR；cron 每日 03:23 UTC
 
 ===/<repository>/app/===
 .gitignore[FC1T]: F:忽略 app 模块的 build 输出目录 | R:- | A:- | S:-
@@ -469,7 +472,7 @@ LinkOrContentPreference.kt[EU3T]: F:可填链接或内容的偏好项，校验 U
 OutboundPreference.kt[EU3T]: F:出站选择偏好项，读取并显示已路由到的出站 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:OutboundPreference,getSummary | S:值存于 profileCacheStore 的 key+Long 项
 QRCodeDialog.kt[EU4S]: F:二维码弹窗，把配置链接编码为二维码并显示名称 | R:- | A:QRCodeDialog,onCreateView | S:用 ISO-8859-1 编码提示兼容扫描端；尺寸取屏幕或默认值
 ServiceButton.kt[EU5S]: F:主界面启停按钮，按服务状态切换图标动画并联动进度指示器 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/java/io/nekohasekai/sagernet/ui/MainActivity.kt | A:ServiceButton,changeState,initProgress,onCreateDrawableState | S:动画队列串行播放，状态切换时先停止旧动画再启动新动画
-StatsBar.kt[EU6M]: F:底部状态栏，显示服务状态、上下行速率与连接测试结果 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/java/io/nekohasekai/sagernet/ui/MainActivity.kt | A:StatsBar,changeState,updateSpeed,testConnection,YourBehavior | S:stateGeneration 防止切节点后旧测试结果回写；超时按设置重试一次
+StatsBar.kt[EU6M]: F:底部状态栏，显示服务状态、上下行速率与连接测试结果 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/ConnectionTestFlow.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/java/io/nekohasekai/sagernet/ui/MainActivity.kt | A:StatsBar,changeState,updateSpeed,testConnection,YourBehavior | S:stateGeneration 防止切节点后旧测试结果回写；测试流程交给 ConnectionTestFlow，本类只把结果映射为文案
 UndoSnackbarManager.kt[EU3T]: F:删除操作的撤销条管理器，收集待删项并在提示消失时提交 | R:- | A:UndoSnackbarManager,remove,flush | S:连续删除合并进同一提示，撤销时回调还原
 UserAgentPreference.kt[EU3T]: F:自定义 User-Agent 偏好项，显示当前 UA 并支持恢复默认 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:UserAgentPreference,getSummary | S:摘要为空时显示默认 UA
 WindowInsetsListeners.kt[EU2T]: F:窗口边距监听器单例，给视图应用系统栏与输入法边距 | R:- | A:ListListener,onApplyWindowInsets | S:-
@@ -653,6 +656,7 @@ layout_webview.xml[FU1T]: F:网页视图页，AppBar 下为全屏 WebView | R:co
 simple_menu_dropdown_item.xml[FU1T]: F:简易菜单下拉项，48dp 高的居中 CheckedTextView | R:code:app/src/main/java/moe/matsuri/nb4a/ui/SimpleMenuPreference.kt | A:- | S:继承 spinnerDropDownItemStyle，单选高亮由代码设置背景
 
 ===/<repository>/app/src/test/java/io/nekohasekai/sagernet/bg/proto/===
+ConnectionTestFlowTest.kt[TU6S]: F:验证连接测试 UI 策略：成功、超时重试一次、非超时不重试、切节点与断连丢弃结果 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/ConnectionTestFlow.kt | A:ConnectionTestFlowTest,timeoutRetriesOnceAndReportsTotalElapsedTime,nodeSwitchDuringAttemptDiscardsResultAndSkipsRetry | S:用注入的假时钟与回调记录事件顺序，断言超时重试前先触发 onRetry
 ConnectionTestOrchestratorTest.kt[TR3T]: F:验证连接测试编排器：先丢弃挂起握手、只尝试一次、失败不重试并记录耗时 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/ConnectionTestOrchestrator.kt | A:ConnectionTestOrchestratorTest,oneAttemptRunsAfterDiscardingPendingHandshakeWithoutRetry,failureIsReportedAfterOneAttemptWithoutRetryOrReset | S:用注入的假时钟与回调记录调用顺序，断言 discardPending 先于 attempt
 
 ===/<repository>/app/src/test/java/io/nekohasekai/sagernet/database/===
@@ -857,9 +861,10 @@ utils.go[LN2T]: F:提供 STUN 报文填充、4 字节对齐与本地地址判断
 
 ===/<repository>/scripts/===
 smoke-vmess-tls.ps1[OQ5S]: F:VMess+TLS+WS 本地冒烟脚本：启动 Xray 服务端与 sing-box 客户端并校验经代理的 HTTP 响应 | R:code:scripts/smoke/vmess-tls/server.template.json,code:scripts/smoke/vmess-tls/client.template.json | A:smoke-vmess-tls.ps1,Get-FreeTcpPort,Wait-TcpPort | S:需传入 SingBoxCli、XrayCli 且系统有 curl.exe；模板占位符运行时替换；失败时保留临时目录日志
+smoke-vmess-tls.sh[OQ5M]: F:VMess+TLS+WS 跨平台冒烟脚本：启 Xray 与 sing-box 并校验经代理的 HTTP 响应 | R:code:scripts/smoke-vmess-tls.ps1,code:scripts/smoke/vmess-tls/server.template.json,code:scripts/smoke/vmess-tls/client.template.json | A:smoke-vmess-tls.sh,free_port,wait_for_port,render_template | S:需 python3 与 curl；Git Bash 下临时目录固定用 /tmp 且证书路径转 Windows 形式；失败保留日志目录
 
 ===/<repository>/scripts/smoke/vmess-tls/===
-README.md[SG3T]: F:说明冒烟测试夹具用途、证书来源、模板占位符与运行方式 | R:code:scripts/smoke-vmess-tls.ps1 | A:- | S:自签证书仅用于回环测试，不得用于正式服务
+README.md[SG3T]: F:说明冒烟测试夹具用途、证书来源、模板占位符与 PowerShell/bash 运行方式 | R:code:scripts/smoke-vmess-tls.ps1,code:scripts/smoke-vmess-tls.sh | A:- | S:自签证书仅用于回环测试，不得用于正式服务
 client.template.json[FQ3T]: F:sing-box 客户端配置模板，含 mixed 入站与 VMess+TLS+WS 出站 | R:code:scripts/smoke-vmess-tls.ps1 | A:mixed-in,proxy | S:security 固定 aes-128-gcm，端口与路径用占位符
 server.template.json[FQ3T]: F:Xray 服务端配置模板，含 VMess+WS+TLS 入站与 freedom 出站 | R:code:scripts/smoke-vmess-tls.ps1 | A:vmess,freedom | S:finalRules 只放行回环地址与 origin 端口的 tcp
 
@@ -869,3 +874,10 @@ BackupRulesTest.kt[TS4T]: F:锁定备份规则：云备份与遗留备份不得�
 ===/<repository>/docs/adr/===
 0001-adopt-aoci-cognition-volume.md[SG5T]: F:ADR 0001：把 AOCI 认知索引纳入版本库的背景、决策与后果 | R:code:AGENTS.md,code:aoci.code.txt | A:- | S:认知索引只是上下文不是证据；索引未对齐时不得声称治理已对齐，改受管文件后须维护收尾
 0002-yvget-as-canonical-home.md[SG5T]: F:ADR 0002：YvGet 作为正式主页、沿用原签名证书与 Secrets 配置要求的决策 | R:code:RELEASING.md,code:app/src/main/java/io/nekohasekai/sagernet/Constants.kt | A:- | S:签名证书不变以保证存量用户原地升级；所有者未在新主页配置两个 Secrets 前 publish job 拒绝发布
+
+===/<repository>/app/src/test/java/io/nekohasekai/sagernet/bg/===
+ServiceStateMachineTest.kt[TR7T]: F:验证服务状态机：启动守卫、reload 决策表、通知条件与重复停止 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/ServiceStateMachine.kt | A:ServiceStateMachineTest,startIsOnlyAcceptedFromStopped,reloadStartsWhenStoppedAndStopsWhenRunning,selectorOnlyReloadNeverStartsOrStopsTheRunner | S:覆盖 BaseService.State 全部枚举值，改状态机须同步本测试
+
+===/<repository>/scripts/smoke/hy2/===
+README.md[SG3T]: F:说明 Hysteria2 故障注入夹具：本地服务端模板、探针测试与启用方式 | R:code:scripts/smoke/hy2/server.template.json,code:libcore/internal/hy2probe/README.md | A:- | S:未设 HY2_E2E_ADDR 时两个实时探针跳过，只在夜间 Runtime Smoke 运行
+server.template.json[FQ3T]: F:sing-box 本地 Hysteria2 服务端配置模板，供 hy2probe 实时探针使用 | R:code:.github/workflows/smoke.yml,code:scripts/smoke/vmess-tls/cert.pem | A:hy2-in,probe-password | S:只监听 127.0.0.1，密码固定 probe-password，端口与证书路径用占位符

@@ -16,4 +16,10 @@ powershell -ExecutionPolicy Bypass -File scripts\smoke-vmess-tls.ps1 `
   -XrayCli .toolchain\tmp\xray-26.11.9\xray.exe
 ```
 
+Linux / macOS / Git Bash 使用等价脚本 `scripts/smoke-vmess-tls.sh`（需要 python3 与 curl；CI 的夜间 Runtime Smoke 就是用它）：
+
+```bash
+bash scripts/smoke-vmess-tls.sh --sing-box /path/to/sing-box --xray /path/to/xray
+```
+
 这不是自动化测试的替代品：`sing-box check` 只做配置静态校验，这个脚本才会真正启动进程、经过 VMess + TLS 握手并发起请求。发版候选版本仍需按真机回归清单做设备验证。

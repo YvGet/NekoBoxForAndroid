@@ -15,6 +15,8 @@ import com.google.android.material.bottomappbar.BottomAppBar
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.group.localizedMessage
 import io.nekohasekai.sagernet.bg.BaseService
+import io.nekohasekai.sagernet.bg.proto.ConnectionTestFlow
+import io.nekohasekai.sagernet.bg.proto.ConnectionTestOutcome
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.*
 import io.nekohasekai.sagernet.ui.MainActivity
@@ -32,6 +34,11 @@ class StatsBar @JvmOverloads constructor(
     private lateinit var behavior: YourBehavior
 
     var allowShow = true
+
+    // Bumped on the main thread whenever the service leaves Connected. The
+    // connection test reads it from a background coroutine to detect that the
+    // box it tested has been replaced.
+    @Volatile
     private var stateGeneration = 0
 
     override fun getBehavior(): YourBehavior {
@@ -134,72 +141,48 @@ class StatsBar @JvmOverloads constructor(
         isEnabled = false
         setStatus(app.getText(R.string.connection_test_testing))
         runOnDefaultDispatcher {
-            val startedAt = SystemClock.elapsedRealtime()
-            try {
-                val elapsed = activity.urlTest()
-                onMainDispatcher {
-                    isEnabled = true
-                    // A node switch / stop while the test was running owns the
-                    // status text now; this result belongs to the old box.
-                    if (generation != stateGeneration) {
-                        return@onMainDispatcher
+            val flow = ConnectionTestFlow(
+                currentGeneration = { stateGeneration },
+                isConnected = { DataStore.serviceState.connected },
+                isTimeout = { it.message == app.getString(R.string.connection_test_timeout) },
+                attempt = { activity.urlTest() },
+                elapsedRealtime = { SystemClock.elapsedRealtime() },
+                log = { Logs.i(it) },
+                onRetry = {
+                    runOnMainDispatcher {
+                        setStatus(app.getText(R.string.connection_test_retrying))
                     }
-                    if (!DataStore.serviceState.connected) {
-                        changeState(DataStore.serviceState)
-                        return@onMainDispatcher
-                    }
-                    setStatus(
-                        app.getString(
-                            if (DataStore.connectionTestURL.startsWith("https://")) {
-                                R.string.connection_test_available
-                            } else {
-                                R.string.connection_test_available_http
-                            }, elapsed
-                        )
-                    )
-                }
-
-            } catch (e: Exception) {
-                Logs.w(e.toString())
-                val shouldRetry = onMainDispatcher {
-                    if (generation != stateGeneration) {
-                        isEnabled = true
-                        false
-                    } else if (!DataStore.serviceState.connected) {
-                        isEnabled = true
-                        changeState(DataStore.serviceState)
-                        false
-                    } else if (e.message == app.getString(R.string.connection_test_timeout)) {
-                        setStatus(app.getString(R.string.connection_test_retrying))
-                        Logs.i("connection test timed out; retrying once")
-                        true
-                    } else {
-                        showConnectionTestFailure(activity, generation, e)
-                        false
-                    }
-                }
-                if (!shouldRetry) return@runOnDefaultDispatcher
-                try {
-                    activity.urlTest()
-                    val totalElapsed = SystemClock.elapsedRealtime() - startedAt
-                    onMainDispatcher {
-                        isEnabled = true
-                        if (generation != stateGeneration) return@onMainDispatcher
-                        if (!DataStore.serviceState.connected) {
-                            changeState(DataStore.serviceState)
-                            return@onMainDispatcher
-                        }
-                        setStatus(
-                            app.getString(
-                                R.string.connection_test_available_after_retry,
-                                totalElapsed
+                },
+            )
+            val outcome = flow.run(generation)
+            onMainDispatcher {
+                isEnabled = true
+                when (outcome) {
+                    ConnectionTestOutcome.Stale -> Unit
+                    ConnectionTestOutcome.Disconnected -> changeState(DataStore.serviceState)
+                    is ConnectionTestOutcome.Available -> {
+                        if (outcome.retried) {
+                            setStatus(
+                                app.getString(
+                                    R.string.connection_test_available_after_retry,
+                                    outcome.elapsedMs
+                                )
                             )
-                        )
+                        } else {
+                            setStatus(
+                                app.getString(
+                                    if (DataStore.connectionTestURL.startsWith("https://")) {
+                                        R.string.connection_test_available
+                                    } else {
+                                        R.string.connection_test_available_http
+                                    }, outcome.elapsedMs
+                                )
+                            )
+                        }
                     }
-                } catch (retryError: Exception) {
-                    Logs.w(retryError.toString())
-                    onMainDispatcher {
-                        showConnectionTestFailure(activity, generation, retryError)
+                    is ConnectionTestOutcome.Failed -> {
+                        Logs.w(outcome.error.toString())
+                        showConnectionTestFailure(activity, generation, outcome.error)
                     }
                 }
             }

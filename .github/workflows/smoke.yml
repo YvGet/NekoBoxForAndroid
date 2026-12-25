@@ -1,0 +1,115 @@
+name: Runtime Smoke
+
+# Nightly runtime checks that need real processes or a real handshake. They are
+# kept out of per-push CI because they download a pinned Xray binary and run
+# multi-second timeout scenarios.
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: smoke-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  vmess-tls:
+    name: VMess TLS Smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Golang
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Fetch pinned sources
+        run: bash buildScript/lib/core/get_source.sh
+      - name: Build sing-box CLI
+        run: |
+          cd ../sing-box
+          # The Neko patch references CancelPending from the patched sing-quic;
+          # point the CLI build at the patched sibling like libcore does.
+          go mod edit -replace github.com/sagernet/sing-quic=../sing-quic
+          go build -tags "with_conntrack,with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api" -o "$RUNNER_TEMP/sing-box" ./cmd/sing-box
+          "$RUNNER_TEMP/sing-box" version
+      - name: Download Xray v26.11.9 (pinned)
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/xray.zip" \
+            https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-linux-64.zip
+          echo "b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82  $RUNNER_TEMP/xray.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/xray"
+          unzip -q "$RUNNER_TEMP/xray.zip" -d "$RUNNER_TEMP/xray"
+          chmod +x "$RUNNER_TEMP/xray/xray"
+          "$RUNNER_TEMP/xray/xray" version
+      - name: Run VMess TLS smoke
+        run: |
+          bash scripts/smoke-vmess-tls.sh \
+            --sing-box "$RUNNER_TEMP/sing-box" \
+            --xray "$RUNNER_TEMP/xray/xray"
+      - name: Upload smoke logs on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: vmess-smoke-logs
+          path: /tmp/nb4a-vmess-smoke-*
+          if-no-files-found: ignore
+  hy2-fault-injection:
+    name: Hysteria2 Fault Injection
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install Golang
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Fetch pinned sources
+        run: bash buildScript/lib/core/get_source.sh
+      - name: Build sing-box CLI
+        run: |
+          cd ../sing-box
+          go mod edit -replace github.com/sagernet/sing-quic=../sing-quic
+          go build -tags "with_conntrack,with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api" -o "$RUNNER_TEMP/sing-box" ./cmd/sing-box
+          "$RUNNER_TEMP/sing-box" version
+      - name: Run Hysteria2 fault-injection probes
+        working-directory: libcore
+        env:
+          HY2_E2E_ADDR: 127.0.0.1:24443
+        run: |
+          set -uo pipefail
+          sed -e "s|__HY2_PORT__|24443|" \
+              -e "s|__CERT_PATH__|$GITHUB_WORKSPACE/scripts/smoke/vmess-tls/cert.pem|" \
+              -e "s|__KEY_PATH__|$GITHUB_WORKSPACE/scripts/smoke/vmess-tls/key.pem|" \
+              "$GITHUB_WORKSPACE/scripts/smoke/hy2/server.template.json" > "$RUNNER_TEMP/hy2-server.json"
+          "$RUNNER_TEMP/sing-box" run -c "$RUNNER_TEMP/hy2-server.json" > "$RUNNER_TEMP/hy2-server.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          STARTED=0
+          for i in $(seq 1 60); do
+            if grep -q "inbound/hysteria2\[hy2-in\]" "$RUNNER_TEMP/hy2-server.log"; then STARTED=1; break; fi
+            if ! kill -0 $SERVER_PID 2>/dev/null; then break; fi
+            sleep 0.25
+          done
+          if [ "$STARTED" -ne 1 ]; then
+            echo "Hysteria2 server did not start:"
+            cat "$RUNNER_TEMP/hy2-server.log"
+            exit 1
+          fi
+          go test ./internal/hy2probe -v -count=1
+          STATUS=$?
+          if [ "$STATUS" -ne 0 ]; then
+            echo "--- hy2 server log ---"
+            cat "$RUNNER_TEMP/hy2-server.log"
+          fi
+          exit "$STATUS"

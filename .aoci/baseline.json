@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-25T04:58:07Z",
-  "updated_at": "2026-12-25T06:19:59Z",
+  "updated_at": "2026-12-25T06:32:04Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -57,6 +57,12 @@
       "size": 11261,
       "normalized_sha256": "c18129451c02978c7e204fc5a3a3abef54dd9e97b15c35e4e81c8148a7333745"
     },
+    ".github/workflows/smoke.yml": {
+      "role": "index",
+      "sha256": "98654bb10fa4904e8247968d4df046aac51c92248dbb9381ca52921e544b3164",
+      "size": 4734,
+      "normalized_sha256": "98654bb10fa4904e8247968d4df046aac51c92248dbb9381ca52921e544b3164"
+    },
     ".gitignore": {
       "role": "index",
       "sha256": "3649816dc8a43aec6556d1b28bee95d149067277aaaa7dddf449e07bf4085236",
@@ -95,9 +101,9 @@
     },
     "README.md": {
       "role": "index",
-      "sha256": "aa03c440a6c1a5057039acbac8f33c2d17e2e6195f267a7a97edc3b5312f16c7",
-      "size": 7695,
-      "normalized_sha256": "67c9f251514005d5462e2558c2b882c85ee8d90a9c9f7456c44a6d2871029870"
+      "sha256": "4758e22a796680ce6ab4bc406131f8e7d1ffb57026e8a85678acca6edbe9c65e",
+      "size": 9682,
+      "normalized_sha256": "02cbd0cd7918864358bf6756e20ef18810552e960c95b96fde880e5bfef467d0"
     },
     "RELEASING.md": {
       "role": "index",
@@ -113,9 +119,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "799bfd64f3a9836f786dd80a3c2b9b3a42e30bfd8e2be6413bf593f4f6b995f8",
-      "size": 208806,
-      "normalized_sha256": "799bfd64f3a9836f786dd80a3c2b9b3a42e30bfd8e2be6413bf593f4f6b995f8"
+      "sha256": "186ed3abb69c943f239d9e832df5d5bf09958f329e55f53ad654f671fd6f0531",
+      "size": 212327,
+      "normalized_sha256": "186ed3abb69c943f239d9e832df5d5bf09958f329e55f53ad654f671fd6f0531"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -315,9 +321,9 @@
     },
     "app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt": {
       "role": "index",
-      "sha256": "c96d2531f987d19dd596e4b689f2b3a12bf8c4059e6bbc1ba8606858fdf14c2c",
-      "size": 18864,
-      "normalized_sha256": "be17eb80be939f39bddc55c352c2e418ff39320718286cd2817af4a806bd41d5"
+      "sha256": "0bb053ac27750bb4973302206f1d032d127b51d1770fae8bff6b0c4dc7e40a2f",
+      "size": 19108,
+      "normalized_sha256": "f36d23030348f0c789f2ca6a5d969e457ebe9cd56d5704cc892f8a95251060f1"
     },
     "app/src/main/java/io/nekohasekai/sagernet/bg/Executable.kt": {
       "role": "index",
@@ -349,6 +355,12 @@
       "size": 8679,
       "normalized_sha256": "aecf425a09ef8244840c69491082b3f97f455f4fceb6cc40dd955c395a3775aa"
     },
+    "app/src/main/java/io/nekohasekai/sagernet/bg/ServiceStateMachine.kt": {
+      "role": "index",
+      "sha256": "89b92ded026eade4d5fd4d7a852db922f5b3ee790f4389c35951b2f709de60e3",
+      "size": 1699,
+      "normalized_sha256": "89b92ded026eade4d5fd4d7a852db922f5b3ee790f4389c35951b2f709de60e3"
+    },
     "app/src/main/java/io/nekohasekai/sagernet/bg/SubscriptionUpdater.kt": {
       "role": "index",
       "sha256": "d3bf65a24f65c14da8ae0ccf30734f38a7fba8da11f730e2e6bca605d14abfe4",
@@ -372,6 +384,12 @@
       "sha256": "7bc21835b152637301d28599e4f00e51892c8e6e37a3c3821432c9a284192527",
       "size": 8522,
       "normalized_sha256": "945f64a6e18893e0e9783144d71d8f13e25584617d87b7ff2e0f2446283feb0a"
+    },
+    "app/src/main/java/io/nekohasekai/sagernet/bg/proto/ConnectionTestFlow.kt": {
+      "role": "index",
+      "sha256": "a2bdb65ef90e82de458d0004d9e66c2338b4c08aab335fe173205cf0249ff479",
+      "size": 3109,
+      "normalized_sha256": "a2bdb65ef90e82de458d0004d9e66c2338b4c08aab335fe173205cf0249ff479"
     },
     "app/src/main/java/io/nekohasekai/sagernet/bg/proto/ConnectionTestOrchestrator.kt": {
       "role": "index",
@@ -1197,9 +1215,9 @@
     },
     "app/src/main/java/io/nekohasekai/sagernet/widget/StatsBar.kt": {
       "role": "index",
-      "sha256": "61d3dc82e9c81be66489a999c206568a6538b58927eec267cfb8036d351f3c5e",
-      "size": 8980,
-      "normalized_sha256": "ca3bfce2cfa1354f4dc5c5c6505af729def54c278dcfa203b3a051fccf62823b"
+      "sha256": "ff2c911574b196852e8488366c15c41960548ca12c88de71ae44edeee82de520",
+      "size": 8293,
+      "normalized_sha256": "ffe2d3004e066933a7e8a4c766276855d2946509af4fbcabcb99619e2d7cbf62"
     },
     "app/src/main/java/io/nekohasekai/sagernet/widget/UndoSnackbarManager.kt": {
       "role": "index",
@@ -2954,6 +2972,18 @@
       "size": 2565,
       "normalized_sha256": "5ed7b8fb5262274140987914a77cae31d133dd877624b8078339e35a853f94b8"
     },
+    "app/src/test/java/io/nekohasekai/sagernet/bg/ServiceStateMachineTest.kt": {
+      "role": "index",
+      "sha256": "6bc786903d70181e79c6e70136ecb88564d41072a8f3fba11738d21339d64a99",
+      "size": 2605,
+      "normalized_sha256": "6bc786903d70181e79c6e70136ecb88564d41072a8f3fba11738d21339d64a99"
+    },
+    "app/src/test/java/io/nekohasekai/sagernet/bg/proto/ConnectionTestFlowTest.kt": {
+      "role": "index",
+      "sha256": "acdeecc1cc1c4f0e0d32856faa2c0e8f018bc9f2f492ee9727fc27a816e69555",
+      "size": 6812,
+      "normalized_sha256": "acdeecc1cc1c4f0e0d32856faa2c0e8f018bc9f2f492ee9727fc27a816e69555"
+    },
     "app/src/test/java/io/nekohasekai/sagernet/bg/proto/ConnectionTestOrchestratorTest.kt": {
       "role": "index",
       "sha256": "47434f1fcbb0c9f97346926c7b8ebac8ca3d6cce50cae315ba78b40bb99d13d3",
@@ -3555,9 +3585,9 @@
     },
     "docs/upgrade-plan.md": {
       "role": "index",
-      "sha256": "abe3a5b4466a3d93713de7dceaa2fc07ae36dbb15e9ea1887f8d2cce3bbf94de",
-      "size": 68969,
-      "normalized_sha256": "ae677ddbeae01225581bc5eddf28daae80ca550fafe6c48b54756cca09368392"
+      "sha256": "44ce7cea5381a3a6b2a13b9d7f129dedb4add7ed3515f696d652e853028019ed",
+      "size": 70623,
+      "normalized_sha256": "b71be1101fa6ece0aad76f369123b83fff0743fbfefbea3e4d59adf4f0656c52"
     },
     "gradle.properties": {
       "role": "index",
@@ -4026,11 +4056,29 @@
       "size": 7727,
       "normalized_sha256": "12f10273007510fd88b162a1b4fb57947a5ba3b36551eab4ddcdc80f233d7bbe"
     },
+    "scripts/smoke-vmess-tls.sh": {
+      "role": "index",
+      "sha256": "d0fb576fe6d6b3877449eac4576dcdee46ddd0509cc63750f580090ac1854a46",
+      "size": 6716,
+      "normalized_sha256": "d0fb576fe6d6b3877449eac4576dcdee46ddd0509cc63750f580090ac1854a46"
+    },
+    "scripts/smoke/hy2/README.md": {
+      "role": "index",
+      "sha256": "3cb5d73f0941326fd4cacb364ca45aef6b1b7f6acf75b2e9452bac379991fbca",
+      "size": 973,
+      "normalized_sha256": "3cb5d73f0941326fd4cacb364ca45aef6b1b7f6acf75b2e9452bac379991fbca"
+    },
+    "scripts/smoke/hy2/server.template.json": {
+      "role": "index",
+      "sha256": "c50ffb0c665980a251e19d932b8c491a0e2b33161a068e2756696057e67283cc",
+      "size": 519,
+      "normalized_sha256": "c50ffb0c665980a251e19d932b8c491a0e2b33161a068e2756696057e67283cc"
+    },
     "scripts/smoke/vmess-tls/README.md": {
       "role": "index",
-      "sha256": "9fcd30e63db0c1f18783d8a0b99065ffca16d018c344326d2da8a9635ffed975",
-      "size": 1485,
-      "normalized_sha256": "1c8d03bf812f75b330df13e8f3d2c4b8f969e46d1c115a435904cb50afe8aeeb"
+      "sha256": "1e2fd9fc78a10cdde822f62f19aa8b9f0dcdfc11e99592d510225876ade52743",
+      "size": 1734,
+      "normalized_sha256": "433c03398a3a8a45c45aeb6560180831f629ee2f473a23d7537b6dfaf65b8dde"
     },
     "scripts/smoke/vmess-tls/client.template.json": {
       "role": "index",

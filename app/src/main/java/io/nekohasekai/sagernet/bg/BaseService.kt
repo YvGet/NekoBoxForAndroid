@@ -83,7 +83,7 @@ class BaseService {
         var connectingJob: Job? = null
 
         fun changeState(s: State, msg: String? = null) {
-            if (state == s && msg == null) return
+            if (!ServiceStateMachine.shouldNotify(state, s, msg)) return
             state = s
             DataStore.serviceState = s
             binder.stateChanged(s, msg)
@@ -183,22 +183,20 @@ class BaseService {
             if (DataStore.selectedProxy == 0L) {
                 stopRunner(false, (this as Context).getString(R.string.profile_empty))
             }
-            if (canReloadSelector()) {
-                val ent = SagerDatabase.proxyDao.getById(DataStore.selectedProxy)
-                val tag = data.proxy!!.config.profileTagMap[ent?.id] ?: ""
-                if (tag.isNotBlank() && ent != null) {
-                    // select from GUI
-                    data.proxy!!.box.selectOutbound(tag)
-                    // or select from webui
-                    // => selector_OnProxySelected
+            when (ServiceStateMachine.reloadAction(data.state, selectorOnly = canReloadSelector())) {
+                ServiceStateMachine.ReloadAction.SelectProfile -> {
+                    val ent = SagerDatabase.proxyDao.getById(DataStore.selectedProxy)
+                    val tag = data.proxy!!.config.profileTagMap[ent?.id] ?: ""
+                    if (tag.isNotBlank() && ent != null) {
+                        // select from GUI
+                        data.proxy!!.box.selectOutbound(tag)
+                        // or select from webui
+                        // => selector_OnProxySelected
+                    }
                 }
-                return
-            }
-            val s = data.state
-            when {
-                s == State.Stopped -> startRunner()
-                s.canStop -> stopRunner(true)
-                else -> Logs.w("Illegal state $s when invoking use")
+                ServiceStateMachine.ReloadAction.Start -> startRunner()
+                ServiceStateMachine.ReloadAction.Stop -> stopRunner(true)
+                ServiceStateMachine.ReloadAction.Reject -> Logs.w("Illegal state ${data.state} when invoking use")
             }
         }
 
@@ -244,7 +242,7 @@ class BaseService {
                     moe.matsuri.nb4a.ProtectDiagnostics.clearIfSame(DataStore.vpnService, self)
             }
 
-            if (data.state == State.Stopping) return
+            if (!ServiceStateMachine.shouldStop(data.state)) return
             data.notification?.destroy()
             data.notification = null
             this as Service
@@ -369,7 +367,7 @@ class BaseService {
             DataStore.baseService = this
 
             val data = data
-            if (data.state != State.Stopped) return Service.START_NOT_STICKY
+            if (!ServiceStateMachine.canAcceptStart(data.state)) return Service.START_NOT_STICKY
             val profile = SagerDatabase.proxyDao.getById(DataStore.selectedProxy)
             this as Context
             if (profile == null) { // gracefully shutdown: https://stackoverflow.com/q/47337857/2245107
