@@ -197,7 +197,7 @@ feature_request-zh_cn.md[SG1T]: F:中文功能建议 Issue 模板 | R:- | A:- | 
 dependabot.yml[FV3T]: F:配置 Dependabot 每周为 GitHub Actions 与 Gradle 依赖分组提更新 PR | R:- | A:- | S:按 * 分组把同类依赖更新合并为单个 PR，每组上限 5 个
 
 ===/<repository>/.github/workflows/===
-ci.yml[OQ5S]: F:PR 与 main 推送的 CI：构建 libcore AAR、跑单元测试与 lint、执行 Go 测试 | R:code:.github/workflows/release.yml,code:run,code:buildScript/lib/core/get_source.sh | A:GitHub Actions workflow | S:quality 任务用 sing-box CLI 校验生成的配置，需先用 get_source.sh 取回固定版本源码并把 sing-box 指向本地补丁版
+ci.yml[OQ5S]: F:PR 与 main 推送的 CI：构建 libcore AAR、跑单元测试与 lint、执行 Go 测试 | R:code:.github/workflows/release.yml,code:run,code:buildScript/lib/core/get_source.sh | A:GitHub Actions workflow | S:quality 任务用 sing-box CLI 校验生成的配置，需先用 get_source.sh 取回固定版本源码并把 sing-box 指向本地补丁版；构建日志落 gradle.log，失败时以 ::error:: 注解输出关键错误行
 preview.yml[OV5S]: F:ui/** 与 preview/** 分支推送时构建 arm64 预览 APK 并覆盖滚动 preview 预发布 | R:code:.github/workflows/release.yml,code:.github/workflows/ci.yml | A:GitHub Actions workflow | S:复用与 release 相同的 libcore 缓存键；预览版用 release 密钥签名但不用于正式发布
 release.yml[OV8M]: F:版本号属性变更或手动触发时构建四个 ABI 正式 APK、校验签名与 16KB 对齐并发布 GitHub Release | R:code:RELEASING.md,code:nb4a.properties,code:run | A:GitHub Actions workflow | S:发布前用 apksigner 校验证书 SHA-256 指纹与 nb4a.properties 版本，VERSION_CODE 乘 5；同名 Release 已存在时 push 触发跳过、手动触发则删除重建
 smoke.yml[OQ5S]: F:夜间与手动触发的运行时冒烟：VMess+TLS+WS 真实请求与 Hysteria2 故障注入两个 job | R:code:scripts/smoke-vmess-tls.sh,code:scripts/smoke/hy2/server.template.json,code:scripts/smoke/vmess-tls/cert.pem | A:vmess-tls,hy2-fault-injection | S:Xray 固定 v26.11.9 并校验 sha256；hy2 job 用 sing-box CLI 起本地服务端并设 HY2_E2E_ADDR；cron 每日 03:23 UTC

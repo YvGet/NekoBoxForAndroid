@@ -98,7 +98,18 @@ jobs:
         env:
           BUILD_PLUGIN: none
           SING_BOX_CLI: ${{ runner.temp }}/sing-box
-        run: ./gradlew --no-daemon :app:testOssDebugUnitTest :app:lintOssDebug
+        run: ./gradlew --no-daemon :app:testOssDebugUnitTest :app:lintOssDebug 2>&1 | tee "$RUNNER_TEMP/gradle.log"; exit ${PIPESTATUS[0]}
+      - name: Annotate build errors
+        if: failure()
+        run: |
+          if [ ! -f "$RUNNER_TEMP/gradle.log" ]; then exit 0; fi
+          grep -nE "^e: |^w: .*error|error:|FAILED|AssertionError|expected:|Execution failed|What went wrong|> Task .* FAILED" "$RUNNER_TEMP/gradle.log" \
+            | head -40 \
+            | while IFS= read -r line; do
+                printf '::error::%s\n' "$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g')"
+              done || true
+          echo "--- last 40 lines of gradle.log ---"
+          tail -40 "$RUNNER_TEMP/gradle.log" || true
       - name: Upload quality reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
