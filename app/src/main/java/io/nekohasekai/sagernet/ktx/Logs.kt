@@ -1,6 +1,8 @@
 package io.nekohasekai.sagernet.ktx
 
+import io.nekohasekai.sagernet.BuildConfig
 import libcore.Libcore
+import moe.matsuri.nb4a.utils.LogRedactor
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -11,13 +13,24 @@ object Logs {
         return stackTrace[4].className.substringAfterLast(".")
     }
 
+    /**
+     * Release builds persist every line through the redactor, so neko.log
+     * itself never holds node credentials even when a user shares the file
+     * directly instead of going through the export path (SendLog already
+     * redacts the assembled report). Debug builds keep the raw line so
+     * local diagnosis is not distorted.
+     */
+    internal fun persistedMessage(message: String, debug: Boolean): String =
+        if (debug) message else LogRedactor.redact(message)
+
     // The native logger is absent in JVM unit tests; logging must never
     // break the caller, so fall back to stderr there.
     private fun print(message: String) {
+        val line = persistedMessage(message, BuildConfig.DEBUG)
         try {
-            Libcore.nekoLogPrintln(message)
+            Libcore.nekoLogPrintln(line)
         } catch (_: Throwable) {
-            System.err.println(message)
+            System.err.println(line)
         }
     }
 
