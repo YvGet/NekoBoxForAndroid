@@ -7,6 +7,12 @@ on:
   schedule:
     - cron: '23 3 * * *'
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/smoke.yml'
+      - 'scripts/smoke-vmess-tls.sh'
+      - 'scripts/smoke/**'
+      - 'libcore/internal/hy2probe/**'
 permissions:
   contents: read
 concurrency:
@@ -62,6 +68,16 @@ jobs:
           name: vmess-smoke-logs
           path: /tmp/nb4a-vmess-smoke-*
           if-no-files-found: ignore
+      - name: Annotate smoke failure
+        if: failure()
+        run: |
+          for f in /tmp/nb4a-vmess-smoke-*/*.log; do
+            [ -f "$f" ] || continue
+            echo "--- $f"
+            tail -n 15 "$f" | tr -d '\r' | while IFS= read -r line; do
+              printf '::error::%s\n' "$(printf '%s' "$line" | sed 's/%/%25/g')"
+            done
+          done || true
   hy2-fault-injection:
     name: Hysteria2 Fault Injection
     runs-on: ubuntu-latest
@@ -106,10 +122,20 @@ jobs:
             cat "$RUNNER_TEMP/hy2-server.log"
             exit 1
           fi
-          go test ./internal/hy2probe -v -count=1
-          STATUS=$?
+          go test ./internal/hy2probe -v -count=1 2>&1 | tee "$RUNNER_TEMP/hy2-test.log"
+          STATUS=${PIPESTATUS[0]}
           if [ "$STATUS" -ne 0 ]; then
             echo "--- hy2 server log ---"
             cat "$RUNNER_TEMP/hy2-server.log"
           fi
           exit "$STATUS"
+      - name: Annotate hy2 failure
+        if: failure()
+        run: |
+          for f in "$RUNNER_TEMP/hy2-test.log" "$RUNNER_TEMP/hy2-server.log"; do
+            [ -f "$f" ] || continue
+            echo "--- $f"
+            grep -E "FAIL|panic|--- |Error|error|refused|timeout" "$f" | head -15 | tr -d '\r' | while IFS= read -r line; do
+              printf '::error::%s\n' "$(printf '%s' "$line" | sed 's/%/%25/g')"
+            done
+          done || true

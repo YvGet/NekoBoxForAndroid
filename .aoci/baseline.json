@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-25T04:58:07Z",
-  "updated_at": "2026-12-25T07:08:14Z",
+  "updated_at": "2026-12-25T07:15:13Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -59,9 +59,9 @@
     },
     ".github/workflows/smoke.yml": {
       "role": "index",
-      "sha256": "98654bb10fa4904e8247968d4df046aac51c92248dbb9381ca52921e544b3164",
-      "size": 4734,
-      "normalized_sha256": "98654bb10fa4904e8247968d4df046aac51c92248dbb9381ca52921e544b3164"
+      "sha256": "2e2593929aebfa7a29eaa639c4a5e05d1832ac6927c90981db45d9f12f4854eb",
+      "size": 5787,
+      "normalized_sha256": "2e2593929aebfa7a29eaa639c4a5e05d1832ac6927c90981db45d9f12f4854eb"
     },
     ".gitignore": {
       "role": "index",
@@ -119,9 +119,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "26d0fdb3381418e29b65ce90af10062e4ab636d1d8ab66d17eab708112075ab6",
-      "size": 212409,
-      "normalized_sha256": "26d0fdb3381418e29b65ce90af10062e4ab636d1d8ab66d17eab708112075ab6"
+      "sha256": "159160ef5ab0d9b2dc3ce52d88ce86182b398e1569fe322a3f19968afa55c873",
+      "size": 212449,
+      "normalized_sha256": "159160ef5ab0d9b2dc3ce52d88ce86182b398e1569fe322a3f19968afa55c873"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -3585,9 +3585,9 @@
     },
     "docs/upgrade-plan.md": {
       "role": "index",
-      "sha256": "5e8c9637eb8f129cbcdfdbf0e7b30d855f252224ee2ff68408eabd00f831940d",
-      "size": 70330,
-      "normalized_sha256": "5e8c9637eb8f129cbcdfdbf0e7b30d855f252224ee2ff68408eabd00f831940d"
+      "sha256": "2c974a1d92113a0c9614a8a5553b6fe91089445d5abda3ba672e4a7126efe65c",
+      "size": 70948,
+      "normalized_sha256": "2c974a1d92113a0c9614a8a5553b6fe91089445d5abda3ba672e4a7126efe65c"
     },
     "gradle.properties": {
       "role": "index",
