@@ -50,6 +50,7 @@ func InitCore(process, cachePath, internalAssets, externalAssets string,
 	// never delete the ref.
 	refpin.Pin(if1, if2, if3)
 	useProcfs = intfBox.UseProcFS()
+	intfLocalResolver = if3
 	gLocalDNSTransport = newPlatformTransport(if3, "", option.LocalDNSServerOptions{})
 
 	// Working dir

@@ -32,6 +32,15 @@ type LocalDNSTransport interface {
 
 var gLocalDNSTransport *platformLocalDNSTransport = nil
 
+// intfLocalResolver is the single LocalDNSTransport gomobile proxy
+// handed to InitCore. NewSingBoxInstance reuses it instead of taking
+// the Java singleton again per instance: each re-pass created a fresh
+// proxy allocation whose seq.FinalizeRef dec relied on GC timing to
+// balance the pass inc (and watchSeqProxy cleared that finalizer, so
+// the count only grew). Passing once and retaining process-lifetime
+// matches the official libbox structure.
+var intfLocalResolver LocalDNSTransport
+
 type platformLocalDNSTransport struct {
 	dns.TransportAdapter
 	iif LocalDNSTransport

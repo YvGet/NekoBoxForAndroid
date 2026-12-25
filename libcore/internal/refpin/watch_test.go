@@ -54,21 +54,19 @@ func TestLedgerBarrierLimits(t *testing.T) {
 	}
 }
 
-// LocalResolverImpl accounting: pin + initCore baseline 2, each
-// newSingBoxInstance pass incs and its proxy finalizer decs, so the
-// baseline returns to 2 and never reaches zero.
-func TestLedgerResolverRepassBalanced(t *testing.T) {
+// LocalResolverImpl accounting after de-duplication: pin + initCore
+// baseline 2, and NewSingBoxInstance no longer re-passes the Java
+// singleton, so instance creation adds no inc/dec pair at all and
+// the baseline stays 2 regardless of instance count.
+func TestLedgerResolverNoRepass(t *testing.T) {
 	l := &Ledger{}
 	l.Inc() // pin
 	l.Inc() // initCore pass
 	for range 100 {
-		l.Inc() // newSingBoxInstance pass
-		if l.Dec() {
-			t.Fatal("resolver re-pass pair deleted the entry")
+		// NewSingBoxInstance reuses the InitCore proxy: no pass.
+		if l.Count != 2 || l.Deleted {
+			t.Fatalf("count=%d deleted=%v, want 2/false", l.Count, l.Deleted)
 		}
-	}
-	if l.Count != 2 || l.Deleted {
-		t.Fatalf("count=%d deleted=%v, want 2/false", l.Count, l.Deleted)
 	}
 }
 

@@ -120,9 +120,19 @@ type BoxInstance struct {
 	trafficManager *trafficcontrol.Manager
 }
 
-func NewSingBoxInstance(config string, localTransport LocalDNSTransport) (b *BoxInstance, err error) {
+// NewSingBoxInstance takes no localTransport: the InitCore proxy
+// (intfLocalResolver) is reused for every instance, formal and test,
+// so no per-instance gomobile proxy is created for the same Java
+// singleton. InitCore must have run first (SagerNet.onCreate in both
+// processes); a nil resolver is an explicit error, never a silent
+// fallback to a different DNS path.
+func NewSingBoxInstance(config string) (b *BoxInstance, err error) {
 	defer device.DeferPanicToError("NewSingBoxInstance", func(err_ error) { err = err_ })
-	watchInstanceResolver(localTransport)
+	localTransport := intfLocalResolver
+	if localTransport == nil {
+		return nil, errors.New("NewSingBoxInstance before InitCore: local DNS transport not set")
+	}
+	watchInstanceCreation()
 
 	// create box context
 	ctx, cancel := context.WithCancel(context.Background())
