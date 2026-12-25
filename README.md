@@ -1,5 +1,20 @@
 # NekoBox for Android (AI-maintained fork)
 
+> **⚠️ 已知问题版本警告 / Known-bad versions**
+>
+> **v1.7.15 与 v1.7.13 存在已知连接问题，请勿使用，请改用
+> [v1.7.16](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases/tag/v1.7.16)
+> 或更新版本。** 这两个旧版本的下载保留仅供对照与回退排查。
+> 另：v1.7.15 及更早版本导出的日志可能包含敏感信息（包括本地代理密码），
+> 如曾导出并分享过日志，建议在设置中重置本地代理密码。详见
+> [docs/CHANGELOG.md](docs/CHANGELOG.md)。
+>
+> **v1.7.15 and v1.7.13 have known connection problems. Do not use them;
+> use v1.7.16 or later.** Their downloads are kept only for comparison and
+> rollback diagnosis. Logs exported from v1.7.15 or earlier may contain
+> sensitive information (including the local proxy password); if you ever
+> exported and shared a log, reset the local proxy password in settings.
+
 > **维护分支 / Maintenance fork**
 >
 > 本仓库是 [yliubjhcgyk/NekoBoxForAndroid](https://github.com/yliubjhcgyk/NekoBoxForAndroid)，基于已归档的
