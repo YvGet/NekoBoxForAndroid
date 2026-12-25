@@ -344,5 +344,5 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - **治理**: 新增 `SECURITY.md`（私密报告渠道、响应目标、已知残余风险）、`CONTRIBUTING.md`、`CODEOWNERS`、`docs/adr/0001-adopt-aoci-cognition-volume.md`；AOCI 认知索引（629 条 / 644 文件）随仓库入库。
 - **主页迁移（2026-12-25，ADR 0002）**: `YvGet/NekoBoxForAndroid` 成为正式主页；`Constants.kt` 的 `REPOSITORY` / `LATEST_RELEASE_API`、README、`docs/README.md`、`SECURITY.md`、`RELEASING.md` 全部指向新主页，旧 fork 保留为历史来源。签名证书不变（指纹 `63f0…7a2a`），存量用户可原地升级；**所有者需在 `YvGet` 仓库配置 `KEYSTORE_BASE64` 与 `LOCAL_PROPERTIES` 两个 Secrets，配置前 Release Build 的 publish job 会按设计拒绝发布**。
 - **插件 SOCKS 桥（复核结论）**: 四个外部插件配置（Trojan-Go `local_addr`、Naive `listen`、Mieru `socks5Port`、Hysteria1 `socks5.listen`）均只绑定 `127.0.0.1`，端口由 `mkPort()` 绑定端口 0 临时分配；上游插件不支持 SOCKS 认证，无法在应用侧加认证。已作为「已知并接受的残余风险」写入 `SECURITY.md`，若插件未来支持认证或 Unix socket 桥再切换。
-- **验证**: 本机无 JDK / Android SDK / Go，未运行 Gradle 与 Go 测试；改动为静态审查 + 5 个新增 JVM 单测，由 CI 验证。**未验证**: 真机云备份/换机迁移行为、release 构建日志落盘行为、CI 结果。
+- **验证**: 本机无 JDK / Android SDK / Go，未运行本地 Gradle；CI [51736833340](https://github.com/YvGet/NekoBoxForAndroid/actions/runs/51736833340)（push `177bd04`，空提交触发）success：libcore 原生构建、libcore Go 测试、单测与 lint 三项全部通过（含新增 5 个 JVM 单测）。**未验证**: 真机云备份/换机迁移行为、release 构建日志落盘行为。
 - **回滚**: v1.7.15 同签名可直接降级覆盖。
