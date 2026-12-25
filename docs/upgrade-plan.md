@@ -39,7 +39,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 | v1.7.x | 1.14.x 补丁跟进 | 上游发布值得跟进的 1.14.x 稳定补丁 | 重放 Neko patch、按需适配 | 同核心升级门槛 |
 | v1.8.0 | sing-box 1.15 升级 | 1.15.0 正式版 + 观察期 + 补丁可重放 | 同 v1.7.0 的升级流程 | 全套核心升级门槛通过 |
 
-**下一步：先完成[连接测试超时根因复核](connection-test-root-cause-analysis.md)中的观测、对照实验与验收门槛；在此之前暂停连接测试相关补丁，v1.7.10 工具链与发布维护暂缓。其余条目满足触发条件后才启动。**
+**下一步（2026-12-25 更新）：v1.7.17 已发布。** 下一阶段按接管评估的阶段 3 偿还维护性欠账：先建 Kryo 序列化与 Room 迁移的兼容性快照测试（任何字段/顺序改动必须让快照显式更新），再拆 `SingBoxOptions` 等巨型类，随后依赖分批升级与 1.15 门槛评估；真机回归清单 F 节（含 F9/F10 签名迁移）待执行。其余条目满足触发条件后才启动。
 
 ### v1.7.4：回归加固（已于 2026-12-20 发布）
 
@@ -344,7 +344,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - **未验证**: 反复开关/双向切网/订阅更新/多次冷启未全套；Seq 条目丢失来源未定案（抛出层保留属吸收未知）；16KB 页真机未验；存量设置不自动覆盖，需手动开核心内绕过局域网并启用 cn 规则。
 - **回滚**: v1.7.15 同签名可降级覆盖（但含崩溃循环与静默全局代理，不建议）。
 
-### v1.7.17：合并上游 v1.7.16 后续改动 + 安全与隐私加固（进行中，未发布）
+### v1.7.17：合并上游 v1.7.16 后续改动 + 安全与隐私加固 + 签名轮换（2026-12-25 发布）
 
 - **范围**: 合并上游 `yliubjhcgyk/NekoBoxForAndroid` 的 `7fa7470..1295dde`（PR #31–#35：v1.7.16 发布、已知问题版本警告、上游 AOCI 索引、PR #35 本地 DNS transport 去重），叠加本分支自 2026-12-25 起的安全与工程加固；版本 `1.7.17 / 68`（versionCode 340），**未发布**——发布由仓库所有者决定。
 - **上游同步**: PR #35（`ca5bfb5`）：`NewSingBoxInstance(config)` 不再为每个实例重传 Java `LocalResolverImpl`，改为复用 `InitCore` 的 `intfLocalResolver`（为 nil 时显式报错）；`watchInstanceResolver` 改为 `watchInstanceCreation`；`refpin` 账本测试改为 `TestLedgerResolverNoRepass`。同时带入上游 README 的 v1.7.15 / v1.7.13 已知问题警告与 `docs/CHANGELOG.md`。上游的 AOCI 卷（首批 36 条）未并入：本分支认知索引覆盖全仓，合并后重跑 `aoci_maintain` 对齐。
@@ -360,4 +360,6 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - **夜间 Runtime Smoke（阶段 2）**: 新增 `.github/workflows/smoke.yml`（每日 03:23 UTC、手动触发，以及冒烟脚本/夹具改动时触发）。`vmess-tls` job 下载固定版本 Xray v26.11.9 并校验 sha256，运行 bash 冒烟；`hy2-fault-injection` job 用 sing-box CLI 起本地 Hysteria2 服务端（`scripts/smoke/hy2/server.template.json`），带 `HY2_E2E_ADDR` 跑 `hy2probe` 的真实握手与丢包场景；失败时把日志关键行以 `::error::` 注解输出。
 - **验证（阶段 2）**: CI [51744888623](https://github.com/YvGet/NekoBoxForAndroid/actions/runs/51744888623)（`4816ccf`）三项全 success：libcore 原生构建、Go 测试、单测与 lint（含新增 15 个 JVM 单测）。期间发现并修复测试里 `listOf(Result.failure(...))` 的类型推断错误；为让失败原因不必翻原始日志，quality 任务改为把 gradle 输出落 `gradle.log` 并在失败时以 `::error::` 注解输出关键错误行（run `51743158737` 的注解直接定位到 `ConnectionTestFlowTest.kt:90/143`）。`smoke.yml` 首次运行 [51745810778](https://github.com/YvGet/NekoBoxForAndroid/actions/runs/51745810778)（`038ada4`）两个 job 均 success：真实 Xray+sing-box 的 VMess+TLS+WS 请求通过，Hysteria2 本地服务端下 `TestLiveServerCancelPendingKeepsEstablishedConnection` 与 `TestTransientLossMatchesDeviceSymptom` 均通过。**未验证**：真机回归（云备份/换机、release 日志落盘）。
 - **验证（合并上游后）**: 合并提交 `dfe4380` 的 CI [51752155194](https://github.com/YvGet/NekoBoxForAndroid/actions/runs/51752155194) 三项全 success：libcore 原生构建（上游改动后无缓存重编译）、libcore Go 测试、单测与 lint；Runtime Smoke [51752174340](https://github.com/YvGet/NekoBoxForAndroid/actions/runs/51752174340) 两个 job 均 success（真实 Xray 的 VMess+TLS 与 Hysteria2 故障注入）；Release Build [51752155382](https://github.com/YvGet/NekoBoxForAndroid/actions/runs/51752155382) 在 `Restore release keystore` 步骤按设计失败（`YvGet` 尚未配置 `KEYSTORE_BASE64` / `LOCAL_PROPERTIES`，publish 未执行）。**未验证**: 真机回归 F 节（云备份/换机迁移、release 日志落盘）。
+- **签名轮换与 Secrets 验证**: 所有者决定换新钥（ADR 0004），本机用 openssl 3.5 生成 4096 位 RSA PKCS#12（alias `release`），新指纹 `c6afc725…128b9057`。Secrets 配置后用临时 push 触发的工作流（run 51755623687，已删除）验证：JDK 17 `keytool` 可打开密钥库、别名存在、指纹一致；随后干跑 Release Build [51756966930](https://github.com/YvGet/NekoBoxForAndroid/actions/runs/51756966930)（`tag=v1.7.17`、`publish=y`、`play=y`）success：四 ABI APK 由新密钥签名，`apksigner` 指纹等于新指纹、16 KB 对齐与 `SHA256SUMS` 校验通过，未创建 Release。
+- **发布（2026-12-25）**: 所有者确认发布；Release Build [51758510410](https://github.com/YvGet/NekoBoxForAndroid/actions/runs/51758510410) success（Native Build / Build OSS APK / Publish Release），Release id `497131222`，tag `v1.7.17` → `1956c97`，附件 4 个 ABI APK + `SHA256SUMS.txt`（arm64 `bc07a61c…`）；发布说明已替换为正式版（含签名迁移步骤、改动、验证、未验证与回滚）。**未验证**: 真机回归 F 节（云备份/换机迁移、release 日志落盘、连接测试重试、F9/F10 签名迁移），16 KB 页设备安装；Play 包本次跳过。
 - **回滚**: v1.7.17 使用新签名，不能与 v1.7.16 及更早版本互相覆盖或降级；回退需卸载后安装旧版。v1.7.15 含已知连接问题，不建议停留。

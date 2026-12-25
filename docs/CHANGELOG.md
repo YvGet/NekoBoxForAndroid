@@ -1,6 +1,6 @@
 # Changelog / 版本记录与已知问题
 
-## v1.7.17（未发布）
+## v1.7.17（2026-12-25）
 
 - 合并上游 `yliubjhcgyk/NekoBoxForAndroid` 的 `7fa7470..1295dde`：上游 v1.7.16 发布记录、已知问题版本警告、上游 AOCI 首批索引（不并入），以及 PR #35 的本地 DNS transport 去重修复（`NewSingBoxInstance` 复用 `InitCore` 的本地解析代理，不再按实例重传 Java 单例）。
 - 本分支加固：Android 12+ 云备份与遗留备份排除凭据库（`sager_net.db` / `configuration.db`），换机迁移保留；release 构建 `neko.log` 落盘逐行脱敏；连接测试 UI 策略与服务启停状态机抽成纯 Kotlin 并补 15 项 JVM 单测；跨平台冒烟脚本与夜间 Runtime Smoke（VMess TLS、Hysteria2 故障注入）。
