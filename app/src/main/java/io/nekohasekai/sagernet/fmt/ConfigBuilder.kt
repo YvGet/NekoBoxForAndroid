@@ -4,6 +4,7 @@ import android.widget.Toast
 import io.nekohasekai.sagernet.*
 import io.nekohasekai.sagernet.bg.VpnService
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.ProxyEntity.Companion.TYPE_CONFIG
 import io.nekohasekai.sagernet.database.SagerDatabase
@@ -123,6 +124,10 @@ fun buildConfig(
         return list
     }
 
+    // First config build on a fresh install must materialize the default
+    // split-routing rules; they used to appear only after opening the
+    // route page, leaving everyone else in silent global-proxy mode.
+    if (!forTest) ProfileManager.ensureDefaultRules()
     val extraRules = if (forTest) listOf() else SagerDatabase.rulesDao.enabledRules()
     val extraProxies =
         if (forTest) mapOf() else SagerDatabase.proxyDao.getEntities(extraRules.mapNotNull { rule ->
