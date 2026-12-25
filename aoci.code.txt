@@ -14,9 +14,9 @@ SubscriptionUpdater.kt[AB9S]: F:订阅拉取解析与事务对账 | R:code:app/s
 VpnService.kt[AN9M]: F:Android VPN服务,TUN建立与underlying网络 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:VpnService.Builder,protect | S:establish前同步种子underlying且须NOT_VPN;自有包排除VPN,protect失败须抛错不可静默吞
 
 ===/<repository>/app/src/main/java/io/nekohasekai/sagernet/bg/proto/===
-BoxInstance.kt[AN8M]: F:Box实例生命周期封装 | R:code:libcore/box.go | A:Libcore | S:core唤醒条件依赖默认接口非空,接口丢失会永久paused,不可改回无条件假设
-ProxyInstance.kt[AN9T]: F:sing-box实例构建与配置装载 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt,code:libcore/box.go | A:ConfigBuilder,Libcore.newSingBoxInstance | S:完整配置含节点凭证,日志只能DEBUG且导出须脱敏;localTransport单例重传为已知卫生项
-TestInstance.kt[AN7T]: F:测速临时实例 | R:code:libcore/box.go | A:newSingBoxInstance | S:临时实例重传localTransport单例,频繁测速放大proxy新建与GC配平风险
+BoxInstance.kt[AN8M]: F:Box实例生命周期封装 | R:code:libcore/box.go | A:Libcore | S:core唤醒条件依赖默认接口非空,接口丢失会永久paused;loadConfig只传config,localTransport不可重传
+ProxyInstance.kt[AN9T]: F:sing-box实例构建与配置装载 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt,code:libcore/box.go | A:ConfigBuilder,Libcore.newSingBoxInstance | S:完整配置含节点凭证,日志只能DEBUG且导出须脱敏;newSingBoxInstance只传config,localTransport复用InitCore proxy不可重传单例
+TestInstance.kt[AN7T]: F:测速临时实例 | R:code:libcore/box.go | A:newSingBoxInstance | S:临时实例与正式实例同走只传config路径,频繁测速不得新建localTransport proxy
 UrlTest.kt[AN7T]: F:节点延迟测试 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/TestInstance.kt | A:urltest | S:测试实例与正式实例共用接口传参路径,改传参须两处同验
 
 ===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/===
@@ -33,13 +33,14 @@ CrashHandler.kt[RO8S]: F:崩溃报告头与Settings转储 | R:code:app/src/main/
 DefaultNetworkListener.kt[RN9S]: F:ConnectivityManager默认网络监听 | R:code:libcore/interface_monitor.go,code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:registerBestMatchingNetworkCallback | S:请求须带NET_CAPABILITY_NOT_VPN,否则best-matching匹配自有VPN触发误清underlying
 
 ===/<repository>/libcore/===
-box.go[AN9M]: F:sing-box实例创建与启停Go入口 | R:code:libcore/platform_box.go,code:libcore/nb4a.go | A:sing-box box.New | S:补丁随core版本pin,升级须重放patch并验冲突
+box.go[AN9M]: F:sing-box实例创建与启停Go入口 | R:code:libcore/platform_box.go,code:libcore/nb4a.go | A:sing-box box.New | S:NewSingBoxInstance只收config并复用InitCore的intfLocalResolver,nil须显式报错不可静默换DNS路径;补丁随core版本pin
 build.sh[OV8T]: F:libcore gomobile构建脚本 | R:code:libcore/init.sh | A:gomobile bind | S:gomobile版本pin提交,升级须重验Seq生成路径与16KB对齐
+dns_box.go[IN9S]: F:本地DNS transport与LocalDNSTransport接口定义 | R:code:libcore/nb4a.go,code:libcore/box.go | A:LocalDNSTransport,platformLocalDNSTransport | S:intfLocalResolver为InitCore单次传入的唯一proxy,每实例复用;不得再按实例新建proxy
 init.sh[OV9T]: F:libcore源码克隆与patch应用脚本 | R:code:libcore/box.go | A:git clone,git apply | S:Seq永久pin patch在此clone后应用,CI缓存键须含跟踪patch内容哈希否则不失效重建
 interface_monitor.go[RN9M]: F:Go侧默认接口监视与推送缓存 | R:code:app/src/main/java/io/nekohasekai/sagernet/utils/DefaultNetworkListener.kt | A:control.Interface,networkManager | S:networkManager未就绪推送须缓存最新并在就绪/Start重放;Android禁netlink枚举,须用推送name+index直构
-nb4a.go[EB9S]: F:libcore导出入口initCore与接口持有 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt,code:libcore/seq_watch.go | A:InitCore,NewSingBoxInstance | S:三proxy须清finalizer并进程生命周期持有;每接口独立Java实例,共享refnum会被GC误删
+nb4a.go[EB9S]: F:libcore导出入口initCore与接口持有 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt,code:libcore/seq_watch.go | A:InitCore,NewSingBoxInstance | S:三proxy须清finalizer并进程生命周期持有;if3另存intfLocalResolver供每实例复用;每接口独立Java实例,共享refnum会被GC误删
 platform_box.go[IN9L]: F:libbox平台接口Go侧与protect转发 | R:code:app/src/main/java/moe/matsuri/nb4a/NativeInterface.kt | A:UsePlatformNetworkInterfaces,sendFdToProtect | S:UsePlatformNetworkInterfaces须true且接口表来自Kotlin;protect错误须向dialer传播不可吞
-seq_watch.go[RR8S]: F:Seq引用计数观测与回调计数 | R:code:libcore/nb4a.go | A:AddCleanup,SeqPin logcat | S:dec计数高不等于泄漏:每回调inc/dec配平,refcnt不掉即无净泄漏,判读须配对账目
+seq_watch.go[RR8S]: F:Seq引用计数观测与回调计数 | R:code:libcore/nb4a.go | A:AddCleanup,SeqPin logcat | S:dec计数高不等于泄漏:每回调inc/dec配平,refcnt不掉即无净泄漏;实例创建只计数,localResolver不再每实例重传无proxy可watch
 
 ===/<repository>/app/src/main/java/moe/matsuri/nb4a/utils/===
 LogRedactor.kt[SO9T]: F:日志导出凭证脱敏器 | R:code:app/src/main/java/moe/matsuri/nb4a/utils/SendLog.kt | A:正则脱敏 | S:须覆盖驼峰复合键与key:value形式并以真实导出样本单测;只洗部分段落等于没洗
@@ -53,7 +54,7 @@ RuleEntity.kt[PC8S]: F:路由规则实体 | R:code:app/src/main/java/io/nekohase
 SagerDatabase.kt[PD8T]: F:Room数据库定义 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyEntity.kt | A:Room,fallbackToDestructiveMigration | S:destructive migration失败会静默清库,改之须给导出路径与降级说明
 
 ===/<repository>/app/src/main/java/moe/matsuri/nb4a/net/===
-LocalResolverImpl.kt[IN8S]: F:本地DNS解析器单例 | R:code:libcore/nb4a.go | A:LocalDNSTransport | S:单例每次newSingBoxInstance重传新建proxy靠GC配平,与官方只传一次不同构,为已知卫生项
+LocalResolverImpl.kt[IN8S]: F:本地DNS解析器单例 | R:code:libcore/nb4a.go | A:LocalDNSTransport | S:单例只在initCore传一次并pin,NewSingBoxInstance复用Go侧已存proxy,禁止每实例重传新建proxy靠GC配平
 
 ===/<repository>/app/src/main/java/io/nekohasekai/sagernet/ui/===
 MainActivity.kt[EU7L]: F:主界面入口与导航 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt | A:Material3主题 | S:主题context wrap后不可直接强转Activity,曾致启动崩溃,改主题须冷启验
