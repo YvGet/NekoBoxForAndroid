@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-25T04:58:07Z",
-  "updated_at": "2026-12-25T09:01:06Z",
+  "updated_at": "2026-12-25T09:02:31Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -119,9 +119,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "7c8fcb6375ad4866825d5d67752db02c3917d249073f21dabd228ae6677ec69e",
-      "size": 215222,
-      "normalized_sha256": "7c8fcb6375ad4866825d5d67752db02c3917d249073f21dabd228ae6677ec69e"
+      "sha256": "a0bef76023c788341912947a9885f7adbf9ebeacc6ba7b2ba563bc43f046e1f0",
+      "size": 215832,
+      "normalized_sha256": "a0bef76023c788341912947a9885f7adbf9ebeacc6ba7b2ba563bc43f046e1f0"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -3013,6 +3013,12 @@
       "sha256": "98ab6b20c931d89fe5f91bca8e215b4543bd295ea434a81f26ed4daacf296496",
       "size": 2681,
       "normalized_sha256": "c4bce2a69f1c967d0abc597280e2ac474f85a8188c1b5d6fc438db80ea53a05b"
+    },
+    "app/src/test/java/io/nekohasekai/sagernet/fmt/SerializationCompatTest.kt": {
+      "role": "index",
+      "sha256": "5e393796f77bc0ef666a33040224f2fe4f7407fa5617adebda3eb21e0649218f",
+      "size": 7423,
+      "normalized_sha256": "5e393796f77bc0ef666a33040224f2fe4f7407fa5617adebda3eb21e0649218f"
     },
     "app/src/test/java/io/nekohasekai/sagernet/fmt/SingBoxConfigFixtureTest.kt": {
       "role": "index",
