@@ -1,18 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="FullBackupContent">
+    <!-- Cloud backup must never carry proxy credentials: sager_net.db holds
+         node UUIDs / passwords / private keys and subscription URLs, and
+         configuration.db holds the local proxy password and settings.
+         See SECURITY.md "Known accepted risks". -->
     <cloud-backup>
-        <include
+        <exclude
             domain="database"
             path="sager_net.db" />
-        <include
+        <exclude
+            domain="database"
+            path="configuration.db" />
+        <exclude
             domain="device_database"
             path="configuration.db" />
     </cloud-backup>
+    <!-- Device-to-device transfer keeps the user's nodes and settings. -->
     <device-transfer>
         <include
             domain="database"
             path="sager_net.db" />
+        <include
+            domain="database"
+            path="configuration.db" />
         <include
             domain="device_database"
             path="configuration.db" />
