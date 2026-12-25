@@ -24,3 +24,7 @@ libcore/gomobile/
 # Kotlin daemon / incremental build state
 .kotlin/
 buildSrc/.kotlin/
+
+# AOCI agent host integration (machine-bound; do not commit)
+.mcp.json
+.mcp.json.backup.*

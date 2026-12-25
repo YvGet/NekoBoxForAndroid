@@ -1,0 +1,860 @@
+#AOCI-CODE-VOLUME: 1
+
+===/<repository>/===
+.gitattributes[FC3T]: F:强制全仓库文本以 LF 行尾检出以保持 AOCI 基线字节稳定 | R:- | A:- | S:autocrlf 改写会让整棵树被判 stale，二进制自动检测不受影响
+.gitignore[FC5T]: F:声明构建产物、签名材料、本机配置与 AOCI 宿主配置等忽略路径 | R:- | A:- | S:.mcp.json 为本机绑定的 AOCI 宿主配置，由 init 追加忽略，不可提交
+AGENTS.md[SG8S]: F:定义本仓库 AOCI 认知层的接入、读取、维护与收尾规则 | R:code:docs/README.md | A:- | S:aoci:begin/end 区块由 aoci 托管；规则以 aoci_rules、实时 Guide 与工具 Schema 为准，禁止手工改写
+AUTHORS[SG2T]: F:记录上游 SagerNet 原作者与贡献者名单 | R:- | A:- | S:-
+LICENSE[SV4T]: F:声明本程序按 GNU GPL v3 或更高版本分发 | R:- | A:GPL-3.0-or-later | S:分发二进制须同时提供对应源代码并保留版权声明
+README.md[SG7S]: F:项目说明：AI 维护分支声明、下载与签名迁移、支持协议与订阅格式、许可与合规 | R:code:docs/README.md,code:RELEASING.md,code:app/src/main/java/io/nekohasekai/sagernet/Constants.kt | A:- | S:发布签名指纹与上游迁移说明必须与 RELEASING.md 一致；Google Play 版本自 2024-05 起被第三方控制，为非开源版本
+RELEASING.md[SV5T]: F:说明发布签名材料、Release Build 流程与密钥轮换要求 | R:code:.github/workflows/release.yml | A:- | S:当前签名证书 SHA-256 指纹固定，apksigner 校验不符即拒绝发布
+build.gradle.kts[FV4T]: F:根构建脚本：应用仓库配置、注册 clean 任务并以 apply false 声明 KSP 插件 | R:code:settings.gradle.kts,code:repositories.gradle.kts,code:buildSrc/build.gradle.kts | A:- | S:KSP 插件版本 2.1.21-2.0.2，apply false 由子模块启用
+gradle.properties[FV3T]: F:Gradle 全局属性，设置 JVM 堆与并行构建、AndroidX 与 Jetifier、Kotlin 代码风格及资源 ID 策略 | R:code:build.gradle.kts,code:buildSrc/src/main/kotlin/Helpers.kt | A:- | S:jvmargs 固定 -Xmx4g；nonTransitiveRClass 为 false
+gradlew[FV3M]: F:POSIX 环境的 Gradle Wrapper 启动脚本，解析 APP_HOME、查找 Java 并以 GradleWrapperMain 执行 | R:code:gradle/wrapper/gradle-wrapper.properties,code:gradlew.bat | A:GradleWrapperMain | S:依赖 gradle-wrapper.jar；JAVA_OPTS 覆盖默认 JVM 参数
+gradlew.bat[FV2T]: F:Windows 批处理版 Gradle Wrapper，定位 JAVA_HOME 并调用 GradleWrapperMain | R:code:gradlew,code:gradle/wrapper/gradle-wrapper.properties | A:GradleWrapperMain | S:找不到 java 时打印错误并以退出码 1 结束
+lint.xml[FV3T]: F:关闭 Android Lint 的若干检查项，使 lint 只保留关键错误 | R:- | A:lint.xml | S:关闭 MissingTranslation、GradleDependency 等项以免阻断构建
+nb4a.properties[FV4T]: F:版本属性文件，定义包名、版本名、预发布版本名与版本号 | R:code:app/build.gradle.kts | A:PACKAGE_NAME,VERSION_NAME,PRE_VERSION_NAME,VERSION_CODE | S:当前 1.7.15（66），包名 moe.nb4a，发布脚本据此命名
+repositories.gradle.kts[FV3T]: F:声明 Gradle 仓库：Google、Maven Central、插件门户与 JitPack | R:code:settings.gradle.kts | A:repositories | S:-
+run[OV4T]: F:按路径逐级查找并执行 buildScript 下的 shell 脚本，剩余参数原样传递 | R:code:buildScript/init/env.sh | A:run | S:命中可执行脚本后重置参数，只保留其后的参数
+settings.gradle.kts[FV2T]: F:Gradle 设置文件，声明只包含 app 模块并设置根项目名 NB4A | R:code:app/build.gradle.kts | A:include,rootProject.name | S:-
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/bg/===
+AbstractInstance.kt[ER3T]: F:定义可启动、可关闭的后台代理实例抽象接口 | R:- | A:AbstractInstance,launch,close | S:-
+BaseService.kt[ER9L]: F:后台服务核心：管理服务状态机、AIDL 回调广播、启停流程、网络接口推送与测速 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/ProxyInstance.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/SagerConnection.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/ServiceNotification.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:BaseService,State,Binder,startRunner,stopRunner | S:stopRunner 按身份清理 DataStore.baseService 与 vpnService，避免旧实例清掉新实例引用；网络变化或设备唤醒可按设置调用 Libcore.resetAllConnections；CONNECTION_ID_RESTART_BG 回调会让进程 exit(0)
+Executable.kt[ER6T]: F:扫描 /proc 并按可执行文件名 SIGKILL 残留的插件与核心子进程 | R:- | A:Executable,killAll | S:只杀白名单 libtrojan、libnaive、libtuic、libhysteria 等进程，alsoKillBg 时同时杀 :bg
+GuardedProcessPool.kt[ER6S]: F:托管子进程并在异常退出后自动重启的守护进程池 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:GuardedProcessPool,start,close | S:启动 1 秒内退出视为致命错误并回调 onFatal；API<24 用反射取 pid 发 SIGTERM 清理
+ProxyService.kt[ER6T]: F:本地代理模式的前台服务实现 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/ServiceNotification.kt | A:ProxyService | S:使用 service-proxy 通知渠道并持有 sagernet:proxy 唤醒锁
+SagerConnection.kt[ER7S]: F:绑定后台服务并注册 AIDL 回调，把状态、流量与选节点事件转发给界面或快捷方式 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/aidl/io/nekohasekai/sagernet/aidl/ISagerNetService.aidl | A:SagerConnection,Callback,connect,disconnect,updateConnectionId | S:回调统一切主线程分发；CONNECTION_ID_RESTART_BG 注册会令服务进程 exit(0) 重启
+ServiceNotification.kt[EO6M]: F:管理前台服务通知的构建、速率与标题更新、操作按钮与销毁 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt | A:ServiceNotification,postNotificationSpeedUpdate,postNotificationTitle,genTitle,destroy | S:用 Mutex 串行化 builder 更新；Android 13+ 未授予 POST_NOTIFICATIONS 时跳过 notify；屏幕开关广播控制是否刷新速率
+SubscriptionUpdater.kt[AB7S]: F:用 RemoteWorkManager 周期调度订阅自动更新，按 autoUpdateDelay 过滤并推送更新与失败通知 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/GroupUpdater.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyGroup.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:reconfigureUpdater,UpdateTask,doWork | S:周期下限钳制为15分钟、首次延迟最多60秒；未连接时跳过 updateWhenConnectedOnly 的订阅；失败通知ID为10000+id%10000并在下次成功后取消
+TileService.kt[EU4T]: F:提供快捷设置磁贴，监听服务状态切换图标并在点击时启停代理服务 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/SagerConnection.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:TileService,onClick,stateChanged,updateTile | S:服务未连接时点击先置 tapPending 待连接后补执行；锁屏下用 unlockAndRun
+VpnService.kt[RN9M]: F:建立 Android VpnService 的 TUN 接口与路由，配置按应用分流、底层网络与代理提示并返回给核心 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt,code:app/src/main/java/moe/matsuri/nb4a/ProtectDiagnostics.kt | A:startVpn,updateUnderlyingNetwork,onRevoke,onStartCommand,PRIVATE_VLAN4_CLIENT | S:establish 前须同步填充 SagerNet.underlyingNetwork 否则部分 OEM 上 protect 后无出口；ProxyInfo 仅在 localProxyAuth 关闭时设置；onDestroy 用 clearIfSame 避免旧实例清除新实例引用；IPv6 禁用时不加 v6 地址与路由
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/bg/proto/===
+BoxInstance.kt[RB8M]: F:核心实例基类，负责编译配置、按需拉起外部插件进程、启动与关闭 sing-box Box | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyEntity.kt,code:app/src/main/java/io/nekohasekai/sagernet/plugin/PluginManager.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/AbstractInstance.kt | A:BoxInstance,init,launch,close,buildConfig,isInitialized | S:外部插件(TrojanGo/Mieru/Naive/Hysteria1)配置写入 cacheDir 临时文件并在 close 时删除；Hysteria faketcp 以 su -c 包裹启动；close 依次关外部实例、删缓存文件、关进程池与 box
+ConnectionTestOrchestrator.kt[DW6T]: F:编排一次有界连接测试：先丢弃挂起握手、仅尝试一次且失败不重试、失败后清理残留挂起 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/TestInstance.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/UrlTest.kt | A:ConnectionTestOrchestrator,run | S:失败时不重试也不重置整个 box；异常原样抛出，清理不算重试
+ProxyInstance.kt[RB8T]: F:主代理实例，记录选择器组与主入口、将 box 设为主实例并驱动流量统计循环 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/BoxInstance.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/TrafficLooper.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/ServiceNotification.kt | A:ProxyInstance,buildConfig,buildConfigTmp,launch,close,notTmp | S:launch 先 box.setAsMain() 再启动并在默认调度器创建 TrafficLooper；close 用 runBlocking 停止 looper；buildConfigTmp 会置 notTmp=false 抑制调试日志
+TestInstance.kt[RN7T]: F:临时测试实例，为单次 URL 测试构建不含选择器的配置并在超时内返回延迟 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/BoxInstance.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt | A:TestInstance,doTest,buildConfig,loadConfig | S:doTest 用 suspendCoroutine 包装并在默认调度器执行；存在插件进程时延迟500ms等待启动；buildConfig 传 forTest=true
+TrafficLooper.kt[RO7S]: F:周期性查询核心各出站流量并汇总速率，向主界面与通知广播并持久化统计 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/TrafficUpdater.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProfileManager.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:TrafficLooper,start,stop,selectMain,selectorNowId | S:仅当 speedInterval 非0才循环；选择器组下旧主节点切换时用假标签保留计数并在切换时落库；speed 广播仅发给主界面回调 ID
+TrafficUpdater.kt[RO7T]: F:按 tag 查询核心上下行字节增量并计算速率，同一 tag 一轮只查询一次 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/TrafficLooper.kt | A:TrafficUpdater,updateAll,TrafficLooperData | S:ignore 项跳过；间隔不大于0时速率归零；同 tag 多条目共享一次查询结果
+UrlTest.kt[DN6T]: F:定义连接测试入口与5000ms超时常量，对指定配置执行单次 URL 测试 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/TestInstance.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:UrlTest,doTest,TIMEOUT_MS | S:超时按失败返回不重试；测试地址取 DataStore.connectionTestURL
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/database/===
+DataStore.kt[PC9M]: F:全局设置中心，用 Room 偏好数据存储暴露所有配置项、本地端口与当前分组/配置的读写 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/preference/RoomPreferenceDataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/preference/PublicDatabase.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyGroup.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt | A:DataStore,configurationStore,currentGroup,currentGroupId,ensureLocalProxyPassword,mixedPort | S:serviceState 跨主/后台进程共享需 volatile；本地端口默认值加 userIndex 偏移并惰性写入；initGlobal 把 trafficSniffing>1 归为1（sing-box 1.13 移除嗅探覆盖）；vpnService/baseService 仅后台进程使用
+GroupManager.kt[DB7S]: F:分组增删改与清空，维护监听器广播并在订阅分组变化时重配自动更新任务 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyGroup.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/SubscriptionUpdater.kt | A:GroupManager,createGroup,updateGroup,deleteGroup,clearGroup,rearrange | S:监听器在同步块内取快照后遍历；创建或删除订阅分组后必须调用 SubscriptionUpdater.reconfigureUpdater；clearGroup 会重置 selectedProxy
+ParcelizeBridge.java[CG3T]: F:提供从 Parcel 创建 RuleEntity 的静态桥接方法，绕开 Kotlin Parcelize 已知问题 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/RuleEntity.kt | A:ParcelizeBridge,createRule | S:绕开 KT-19853 的 Parcelize 桥接，删除前确认问题已修复
+ProfileManager.kt[DD8M]: F:配置与规则的增删改查服务，维护监听器广播并负责首次启动时写入默认分流规则 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyEntity.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/RuleEntity.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/GroupManager.kt | A:ProfileManager,createProfile,updateProfile,deleteProfile,ensureDefaultRules,defaultRuleSpecs | S:ensureDefaultRules 必须在构建配置前调用且只写空表，rulesFirstCreate 防止用户删规则后重建；默认规则中广告与 QUIC 屏蔽默认关闭、国家绕过规则默认启用
+ProxyEntity.kt[PD9L]: F:proxy_entities 表的 Room 实体与 DAO，用类型列区分协议 Bean 并实现 Kryo 序列化、链接导出与设置页跳转 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/KryoConverters.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/TypeMap.kt | A:ProxyEntity,Dao,requireBean,putBean,putByteArray,displayType | S:type 常量持久化在数据库，必须与 KryoConverters 及 putByteArray 分支一致；serializeToBuffer 先写版本0再写固定字段顺序；needExternal 决定是否走外部插件
+ProxyGroup.kt[PD8S]: F:proxy_groups 表的 Room 实体与 DAO，保存分组类型、订阅配置、选择器标记及前后置代理 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/SubscriptionBean.java,code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/GroupManager.kt | A:ProxyGroup,Dao,displayName,serializeToBuffer | S:export=true 时只写可分享字段且格式与普通序列化不同；仅 SUBSCRIPTION 类型才读写 SubscriptionBean；CREATOR 走 Kryo 反序列化
+RuleEntity.kt[PD8S]: F:rules 表的 Room 实体与 DAO，保存分流规则条件、目标出站与包名集合，可 Parcelable 传递 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/ProfileManager.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/StringCollectionConverter.kt | A:RuleEntity,Dao,mkSummary,displayOutbound,outbound | S:outbound 用0代理、-1绕过、-2阻断、正数为配置ID；packages 经 StringCollectionConverter 以逗号拼接存储；config 字段带空串默认值影响迁移
+SagerDatabase.kt[PD9T]: F:定义 Room 数据库 SagerDatabase（v6）及三张实体表、DAO 访问器与单例构建配置 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyEntity.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyGroup.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/RuleEntity.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/KryoConverters.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/gson/GsonConverters.java | A:SagerDatabase,instance,groupDao,proxyDao,rulesDao | S:数据库版本6含3到6自动迁移且启用破坏性回退，改实体需同步 app/schemas 的 JSON；日志模式 TRUNCATE 且允许多实例失效与主线程查询；查询执行器用 GlobalScope 启动
+StringCollectionConverter.kt[PD5T]: F:Room 类型转换器，把字符串集合与逗号分隔字符串互转 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/RuleEntity.kt | A:StringCollectionConverter,fromSet,toSet | S:分隔符固定为逗号，集合元素本身不能含逗号；空白串反序列化为空集
+SubscriptionBean.java[DC7S]: F:订阅配置 Bean，保存链接、自动更新参数与用户信息并实现 Kryo 读写和默认值 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/Serializable.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyGroup.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/SubscriptionUpdater.kt | A:SubscriptionBean,serializeForShare,deserializeFromShare,initializeDefaultValues | S:serializeForShare 只写版本0的可分享字段且与 deserializeFromShare 字段顺序严格对应；autoUpdateDelay 默认1440、lastUpdated 默认0
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/database/preference/===
+EditTextPreferenceModifiers.kt[CU3T]: F:提供 EditText 偏好绑定的输入修饰器，约束端口与数字输入并设置等宽或横向滚动 | R:- | A:Monospace,Hosts,Port,Number,onBindEditText | S:Port 限5位且仅数字
+KeyValuePair.kt[PD7S]: F:KeyValuePair 键值表实体与 DAO，按类型标签把布尔、数值、字符串与集合编码为字节数组 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/preference/RoomPreferenceDataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/preference/PublicDatabase.kt | A:KeyValuePair,Dao,stringSet,put,boolean | S:valueType 编码必须保持兼容，TYPE_INT 旧数据按 int 读取后转 long；stringSet 为逐项长度前缀拼接；putInt 实际以 long 存储
+OnPreferenceDataStoreChangeListener.kt[CG2T]: F:定义偏好数据存储变更监听接口 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/preference/RoomPreferenceDataStore.kt | A:OnPreferenceDataStoreChangeListener,onPreferenceDataStoreChanged | S:-
+PublicDatabase.kt[PC6T]: F:定义公共偏好数据库 PublicDatabase（v1）与 KeyValuePair 的 DAO 访问 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/preference/KeyValuePair.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/preference/RoomPreferenceDataStore.kt | A:PublicDatabase,instance,kvPairDao | S:与 SagerDatabase 共用目录但独立文件，启用多实例失效以跨进程同步
+RoomPreferenceDataStore.kt[PC6T]: F:基于 KeyValuePair 表的 PreferenceDataStore 实现，读写各类偏好并触发变更监听 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/preference/KeyValuePair.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:RoomPreferenceDataStore,getString,putString,remove,registerChangeListener | S:putInt 转 long 存储；putX(null) 等同于 remove；监听器在同步块取快照后回调
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/===
+AbstractBean.java[DN8S]: F:所有协议 Bean 的抽象基类，保存服务器地址端口与自定义 JSON，定义默认值、Kryo 扩展字段与基于序列化字节的相等判断 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/Serializable.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/KryoConverters.java,code:app/src/main/java/io/nekohasekai/sagernet/ktx/Nets.kt | A:AbstractBean,displayName,displayAddress,initializeDefaultValues,clone | S:equals/hashCode 通过 serializeWithoutName 忽略 name 比较序列化字节；initializeDefaultValues 会解包方括号 IPv6 并补默认 127.0.0.1:1080；serializeToBuffer 在子类字段后追加版本1与 name/custom 字段
+ConfigBuilder.kt[AB9L]: F:把选中配置、分组选择器、链式代理、路由规则与 DNS 设置编译为 sing-box 配置，并生成外部索引与流量映射 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyEntity.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProfileManager.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilderParts.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyGroup.kt | A:buildConfig,ConfigBuildResult,TAG_PROXY,TAG_DIRECT,TAG_BYPASS,TAG_MIXED | S:forTest 时跳过默认规则、FakeDNS、TUN与mixed 入站并使用 dns-direct；选择器分组会为组内每个配置建链并把 selector 置顶为 TAG_PROXY；阻断规则改写为 action=reject，DNS 劫持与入站嗅探/解析规则插在路由表最前；需外部插件的节点生成 localhost socks 出站加 direct 映射入站；最后合并 customConfigJson 与 globalCustomConfig
+ConfigBuilderParts.kt[KB6T]: F:存放 buildConfig 的纯函数部件：DNS 服务器选项、入站嗅探/解析规则、mixed 入站用户与 TUN 地址 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/DnsServerAddress.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/VpnService.kt | A:buildDnsServerOptions,buildInboundActionRules,buildMixedInboundUsers,buildTunAddresses | S:嗅探规则排在解析规则之前；认证关闭时返回 null 用户列表；TUN 地址 v4 为 /28、v6 为 /126 并按 ipv6Mode 取舍
+DnsServerAddress.kt[KN6T]: F:把旧式 DNS 地址字符串解析为 sing-box DNS 服务器的类型、主机、端口与路径字段 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilderParts.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt | A:parseDnsServerAddress,SingBoxDnsServer | S:支持 udp/tcp/tls/quic/https/h3，默认端口443/853/53且默认值不写出，https 的 /dns-query 默认路径不写出；空串或不支持协议直接抛异常
+KryoConverters.java[PD8S]: F:Room 类型转换器，用 Kryo 序列化各协议 Bean 并按类型提供反序列化工厂方法 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/Serializable.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyEntity.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt | A:KryoConverters,serialize,deserialize,socksDeserialize,subscriptionDeserialize | S:空字节数组视为 null Bean；反序列化捕获 KryoException 后仍调用 initializeDefaultValues；新增协议需同步 ProxyEntity.putByteArray 与本类工厂
+PluginEntry.kt[FE5T]: F:枚举外部插件条目，定义插件ID、显示名、包名与下载来源 | R:code:app/src/main/java/io/nekohasekai/sagernet/plugin/PluginManager.kt | A:PluginEntry,find,pluginId,DownloadSource | S:pluginId 必须与外部插件进程约定一致；Mieru/Naive/Hysteria 不走商店仅提供 GitHub 下载链接
+Serializable.kt[CG7T]: F:所有 Bean 的 Parcelable 抽象基类，用 Kryo 字节数组实现 Parcel 读写与 CREATOR 反序列化 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/KryoConverters.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java | A:Serializable,initializeDefaultValues,serializeToBuffer,deserializeFromBuffer,CREATOR | S:Parcel 只写一段 Kryo 字节数组，子类必须保证序列化格式向后兼容
+TypeMap.kt[CC6T]: F:维护协议名称与 ProxyEntity 类型整数的双向映射表 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyEntity.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/UniversalFmt.kt | A:TypeMap,reversed | S:键名用于 sn:// 通用链接格式，改名会破坏已有分享链接；reversed 由正向表初始化生成
+UniversalFmt.kt[DN6T]: F:解析与生成 sn:// 通用链接及订阅分组链接，载荷为 zlib 压缩再 base64 的 Kryo 数据 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/TypeMap.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/KryoConverters.java,code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyEntity.kt | A:parseUniversal,toUniversalLink | S:链接格式为 sn://<类型>?<载荷>，兼容旧式冒号分隔格式；分组导出临时置 export=true 后必须复位
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/gson/===
+GsonConverters.java[PD4T]: F:Room 类型转换器，用 Gson 把集合字段转为 JSON 字符串 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt | A:GsonConverters,toJson,toList,toSet | S:空集合写成空串，空白串读为空集合
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/http/===
+HttpBean.java[DN6T]: F:HTTP/HTTPS 代理 Bean，在 StandardV2RayBean 基础上增加用户名与密码字段 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/StandardV2RayBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/http/HttpFmt.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java | A:HttpBean,username,password,initializeDefaultValues,clone | S:serialize 先写版本0再调父类序列化，新增字段需同步 deserialize；默认用户名密码为空串
+HttpFmt.kt[DN6T]: F:解析 http(s) 代理链接为 HttpBean，并生成标准 URI | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/http/HttpBean.java,code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyEntity.kt | A:parseHttp,toUri | S:仅接受路径为 / 的链接；https scheme 映射为 TLS；sni 用查询参数传递，备注放 fragment
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/hysteria/===
+HysteriaBean.java[DN7S]: F:Hysteria1/2 协议 Bean，保存多端口、认证、伪装、带宽与接收窗口等字段并做分版本序列化 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/hysteria/HysteriaFmt.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt | A:HysteriaBean,PROTOCOL_UDP,PROTOCOL_FAKETCP,canMapping,displayAddress | S:serialize 写版本7，deserialize 按版本分支且跳过版本4的 disableMtuDiscovery；版本小于6时把旧 serverAddress 中的端口拆到 serverPorts；faketcp 不允许端口映射
+HysteriaFmt.kt[DN8M]: F:解析 hysteria1/hy2 链接与旧 JSON，生成 URI、外部 hysteria1 配置与 sing-box Hysteria1/2 出站 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/hysteria/HysteriaBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/BoxInstance.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:parseHysteria1,parseHysteria2,toUri,buildHysteria1Config,buildSingBoxOutboundHysteriaBean | S:hy2 出站强制 alpn=h3 且 obfs 为 salamander；外部配置在 sni 为空且走映射时将 sni 设为原地址；hysteria1 出站把 connectionReceiveWindow 写入 recv_window_conn 属既有行为，修改需先核对测试
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/internal/===
+ChainBean.java[DN6T]: F:链式代理 Bean，按顺序保存要串联的配置 ID 列表 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/internal/InternalBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt | A:ChainBean,proxies,displayName,initializeDefaultValues | S:serialize 版本1仅写数量与各 ID；deserialize 版本小于1时需先读旧 string 与 int；displayName 回退为 Chain 加 hashCode 绝对值
+InternalBean.java[DB5T]: F:内部类型 Bean 的抽象基类，屏蔽地址显示与各类连通性测试能力 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/internal/ChainBean.java | A:InternalBean,displayAddress,canICMPing,canTCPing,canMapping | S:地址显示为空且 ICMP、TCPing 与端口映射一律返回 false
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/mieru/===
+MieruBean.java[DN6T]: F:Mieru 协议 Bean，保存传输协议、用户名、密码与 UDP MTU | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/mieru/MieruFmt.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java | A:MieruBean,protocol,username,password,mtu | S:仅 protocol 为 UDP 时序列化 mtu，切换协议会改变字节布局；默认 TCP、mtu 1400
+MieruFmt.kt[DN6T]: F:生成 Mieru 外部插件的 JSON 配置，含服务器地址端口、账号与本地 socks5 端口 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/mieru/MieruBean.java,code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/BoxInstance.kt | A:buildMieruConfig | S:使用 finalAddress/finalPort 而非原始地址；socks5Port 为传入端口，日志级别固定 INFO
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/naive/===
+NaiveBean.java[DN6T]: F:NaiveProxy 协议 Bean，保存 proto、账号、额外头、SNI、证书与 insecureConcurrency | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/naive/NaiveFmt.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java | A:NaiveBean,proto,sUoT,initializeDefaultValues,clone | S:序列化版本3且字段顺序与上游 SagerNet 不同；默认端口443、proto 为 https、sUoT 为 false
+NaiveFmt.kt[DN6T]: F:解析 naive+https/quic 链接并生成 naive 外部插件 JSON 配置 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/naive/NaiveBean.java,code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/BoxInstance.kt | A:parseNaive,toUri,buildNaiveConfig | S:buildNaiveConfig 会改写 finalAddress/serverAddress 包裹 IPv6，并在有 SNI 时把 finalAddress 设为 SNI；extraHeaders 换行转 CRLF
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/shadowsocks/===
+ShadowsocksBean.java[DN6T]: F:Shadowsocks 协议 Bean，保存加密方式、密码、插件与 UDP over TCP 开关 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/shadowsocks/ShadowsocksFmt.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java | A:ShadowsocksBean,method,password,plugin,sUoT | S:序列化版本2且总是读写 sUoT；默认加密方式为 aes-256-gcm
+ShadowsocksFmt.kt[DN7S]: F:解析 ss:// 链接（ss-android、v2rayN 与 JMS 变体）、JSON 配置并生成 URI 与 sing-box 出站 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/shadowsocks/ShadowsocksBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyEntity.kt | A:parseShadowsocks,toUri,fixPluginName,buildSingBoxOutboundShadowsocksBean | S:simple-obfs 插件名会被改写为 obfs-local；plugin 以分号拆为 plugin 与 plugin_opts，plugin 为 none 时清空两者
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/socks/===
+SOCKSBean.java[DN6S]: F:SOCKS4/4A/5 协议 Bean，保存协议版本、账号密码与 UDP over TCP 开关 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/socks/SOCKSFmt.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java | A:SOCKSBean,protocolVersion,protocolName,protocolVersionName,network | S:protocol 取0/1/2对应 SOCKS4/4A/5；小于 SOCKS5 时 network 仅返回 tcp；版本2序列化才含 sUoT
+SOCKSFmt.kt[DN6T]: F:解析 socks 链接、生成标准 URI 与 v2rayN 链接及 sing-box socks 出站 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/socks/SOCKSBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt | A:parseSOCKS,toUri,toV2rayN,buildSingBoxOutboundSocksBean | S:密码为空且用户名非空时尝试 base64 解码用户名中的 user:pass；version 字段用 4、4a、5
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/ssh/===
+SSHBean.java[DN6T]: F:SSH 协议 Bean，按认证方式保存密码或私钥与公钥信息 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ssh/SSHFmt.kt | A:SSHBean,AUTH_TYPE_NONE,AUTH_TYPE_PASSWORD,AUTH_TYPE_PRIVATE_KEY,authType | S:序列化按 authType 分支写出不同字段，读取必须同分支；默认端口22、用户 root、密码认证
+SSHFmt.kt[DN5T]: F:把 SSHBean 转为 sing-box 的 SSH 出站配置，映射服务器、端口、用户、主机公钥与私钥或密码认证 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ssh/SSHBean.java,code:app/src/main/java/moe/matsuri/nb4a/SingBoxOptions.java | A:buildSingBoxOutboundSSHBean | S:仅当 authType 等于 AUTH_TYPE_PRIVATE_KEY 时写入私钥与口令，其余情况一律写入 password；主机公钥按换行或逗号拆分
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/trojan/===
+TrojanBean.java[DN6T]: F:Trojan 协议配置 Bean，在 StandardV2RayBean 基础上增加 password 字段并实现默认值初始化与 Kryo 序列化 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/StandardV2RayBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/KryoConverters.java | A:TrojanBean,initializeDefaultValues,serialize,deserialize | S:security 为空时默认 tls；序列化版本号为 2，旧版本数据按从 AbstractBean 起逐字段的旧布局读取，调整字段顺序会破坏兼容
+TrojanFmt.kt[DN5T]: F:解析 trojan:// 分享链接为 TrojanBean，复用 parseDuckSoft 处理凭据与 TLS 参数，并额外识别 allowInsecure 与 peer 参数 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/V2RayFmt.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/trojan/TrojanBean.java | A:parseTrojan | S:链接替换为 https:// 后交给 OkHttp 解析，非法链接抛异常；allowInsecure 仅在值为 1 或 true 时置真，peer 非空才覆盖 sni
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/trojan_go/===
+TrojanGoBean.java[DN6S]: F:Trojan-Go 协议配置 Bean，保存密码、SNI、传输类型、WS 主机与路径、加密、插件及跳过校验标记并实现 Kryo 序列化 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/KryoConverters.java | A:TrojanGoBean,initializeDefaultValues,serialize,deserialize | S:仅当 type 为 ws 时才序列化 host 与 path；反序列化版本 1 才读取 allowInsecure；type 与 encryption 空白时默认 original 与 none
+TrojanGoFmt.kt[DN6S]: F:解析与导出 trojan-go 链接、构建 trojan-go 客户端 JSON 配置并把该 JSON 反向解析为 TrojanGoBean | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/trojan_go/TrojanGoBean.java,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/ktx/Nets.kt | A:parseTrojanGo,toUri,buildTrojanGoConfig | S:配置生成时若 sni 为空且地址为 LOCALHOST 且 serverAddress 非 IP 则回退 sni=serverAddress；encryption 以 ss; 开头才启用 shadowsocks；toUri 中判断是否输出 encryption 时误用 type 字段而非 encryption，修改时需留意
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/tuic/===
+TuicBean.java[DN6S]: F:TUIC 协议配置 Bean，保存 token、CA、UDP 中继模式、拥塞控制、ALPN、SNI、MTU 及 v5 的 uuid 与 customJSON 并实现 Kryo 序列化 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/KryoConverters.java | A:TuicBean,initializeDefaultValues,canTCPing | S:序列化版本为 2；旧版（小于 2）反序列化时 protocolVersion 置为 4；canTCPing 恒为 false
+TuicFmt.kt[DN6S]: F:解析 tuic:// 链接、导出 TUIC 分享链接并构建 sing-box 的 TUIC 出站配置 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/tuic/TuicBean.java,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/moe/matsuri/nb4a/SingBoxOptions.java | A:parseTuic,toUri,buildSingBoxOutboundTuicBean | S:TUIC 无官方 URI 规范，userinfo 兼容 uuid:pass@、uuid@ 与 base64(uuid:pass)@ 三种形态；protocolVersion 为 4 时构建出站直接抛异常；insecure 取节点标记与全局 globalAllowInsecure 的或
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/===
+StandardV2RayBean.java[DN8M]: F:VMess/VLESS/Trojan 共用的 V2Ray 系配置基类，定义 UUID、传输、TLS、REALITY、ECH、Mux 与分包编码字段及带版本演进的 Kryo 序列化 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/VMessBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/trojan/TrojanBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/KryoConverters.java | A:StandardV2RayBean,initializeDefaultValues,serialize,deserialize,isVLESS | S:序列化版本为 4；type 中 h2 归一化为 http，security 空白时 TrojanBean 默认 tls 其余默认 none；version 小于 4 的 grpc 需跳过两个旧字段，version 为 0 时需探测 ECH 字段是否存在再读 packetEncoding；isVLESS 通过 VMessBean.alterId 等于 -1 判定
+V2RayFmt.kt[DN8L]: F:实现 VMess/VLESS/Trojan/HTTP 的链接解析与导出、sing-box 出站（传输、TLS、REALITY、ECH、uTLS）构建以及 VMess 安全算法适配 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/StandardV2RayBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/VMessBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/trojan/TrojanBean.java,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:parseV2Ray,parseDuckSoft,toV2rayN,toUriVMessVLESSTrojan,buildSingBoxOutboundStandardV2RayBean,buildSingBoxOutboundTLS | S:TLS 开启时 VMess 的 auto 加密会被替换为 aes-128-gcm（因 Xray-core 移除了 none/zero）；parseV2Ray 依次尝试 v2rayN、Kitsunebi 与标准链接格式；insecure 取节点 allowInsecure 与全局 globalAllowInsecure 的或；ws 路径含 ?ed= 时解析早期数据并默认头名 Sec-WebSocket-Protocol；REALITY 缺少 uTLS 指纹时补 chrome；security 为 reality 的链接统一归一化为 tls 并读取 pbk/sid
+VMessBean.java[DN6T]: F:VMess/VLESS 共用 Bean，通过 alterId 等于 -1 复用表示 VLESS，并处理两种协议各自的默认 encryption 取值 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/StandardV2RayBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/KryoConverters.java | A:VMessBean,initializeDefaultValues | S:alterId 为 -1 表示 VLESS，此时 encryption 默认空串，否则默认 auto；initializeDefaultValues 会填充空白 encryption
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/fmt/wireguard/===
+WireGuardBean.java[DN6T]: F:WireGuard 配置 Bean，保存本地地址、私钥、对端公钥、预共享密钥、MTU 与 reserved 并实现 Kryo 序列化 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/KryoConverters.java | A:WireGuardBean,initializeDefaultValues,canTCPing | S:序列化版本为 2；mtu 默认 1420；canTCPing 恒为 false
+WireGuardFmt.kt[DN6T]: F:生成 sing-box 的 WireGuard Endpoint 配置，并把逗号或换行分隔的 reserved 三个字节转换为 base64 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/wireguard/WireGuardBean.java,code:app/src/main/java/moe/matsuri/nb4a/SingBoxOptions.java | A:genReserved,buildSingBoxEndpointWireguardBean | S:reserved 仅在可解析为 3 个整数时编码为 base64，否则原样透传；mtu/address/private_key/peers 通过 _hack_config_map 注入 Endpoint，allowed_ips 固定包含 0.0.0.0/0 与 ::/0
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/group/===
+GroupInterfaceAdapter.kt[AU5S]: F:把订阅与分组更新的确认、成功差异、失败及告警回调以对话框和 Snackbar 呈现给用户 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/GroupUpdater.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/GroupManager.kt,code:app/src/main/java/io/nekohasekai/sagernet/group/UpdateFailure.kt | A:GroupInterfaceAdapter,confirm,onUpdateSuccess,onUpdateFailure,alert | S:onUpdateSuccess 在无变化且无重复、跳过与告警时仅按 byUser 弹提示不弹差异框；用户触发的失败会显示带重试按钮的对话框并调用 GroupUpdater.startUpdate(group, true)
+GroupUpdater.kt[AW7S]: F:订阅更新的抽象基类与调度入口，负责同一分组并发互斥、更新前确认、失败分类记录、进度跟踪以及强制 DNS 解析改写节点地址 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/main/java/io/nekohasekai/sagernet/group/UpdateFailure.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:GroupUpdater,startUpdate,executeUpdate,finishUpdate,forceResolve | S:updating 集合用于互斥同一分组的并发更新，重复调用直接 cancel；原始异常只写日志，用户仅看到分类后的本地化消息并记入 lastFailures；forceResolve 跳过 NaiveBean 与已是 IP 的地址，改写前把空 SNI 填为原域名
+ParseResult.kt[DB5T]: F:定义导入与解析结果的数据结构，包括可跳过原因、整体解析失败原因、非致命告警以及 ParseResult 汇总 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java | A:ParseResult,SkippedProxy,SkipReason,ParseFailure,ParseWarning | S:total 等于 proxies.size 加 skipped.size；判断是否导入成功应看 proxies 是否为空而非 total
+RawUpdater.kt[DB8L]: F:实现订阅与节点内容的多格式解析（Clash YAML、sing-box JSON、SIP008、WireGuard、Base64 链接列表等）并把解析结果与分组节点在单个事务中同步增删改 | R:code:app/src/main/java/io/nekohasekai/sagernet/ktx/Formats.kt,code:app/src/main/java/io/nekohasekai/sagernet/group/ParseResult.kt,code:app/src/main/java/io/nekohasekai/sagernet/group/GroupUpdater.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:RawUpdater,doUpdate,parseRaw,parseRawDetailed,parseJSONDetailed,parseWireGuard | S:节点增删改与 lastUpdated 在同一 runInTransaction 内完成，解析结果为空必须抛 SubscriptionParseException 而不能清空现有分组；更新时保留已有节点的 customOutboundJson 与 customConfigJson；按显示名匹配旧节点并给重名追加序号；删除当前选中节点后自动改选首个剩余节点；HTML 响应与旧版 DNS 格式会被显式识别并报错；HTTP 响应头仅在面板实际返回时覆盖订阅流量信息与自动更新间隔
+SubscriptionUserinfo.kt[DD5T]: F:解析 Subscription-Userinfo 与 profile-update-interval 响应头，提供已用流量、剩余量、百分比、过期判断与更新间隔换算 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/SubscriptionBean.java | A:SubscriptionUserinfo,parse,parseUpdateIntervalMinutes | S:解析容错空格、浮点与负数并把负值钳为 0，缺失字段保持 null；expire 小于等于 0 视为无到期；更新间隔换算钳制在 15 分钟到 7 天
+UpdateFailure.kt[DR6S]: F:把订阅更新与导入抛出的异常分类为面向用户的失败类别，并映射为本地化的失败、跳过与告警文案 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/ParseResult.kt,code:app/src/main/java/io/nekohasekai/sagernet/ktx/Formats.kt | A:UpdateFailure,UpdateFailureKind,classifyUpdateFailure,localizedMessage | S:分类时先沿 cause 链查找已分类异常，再按消息中的 HTTP 状态正则与关键字匹配；原始异常文本只能进日志，不得直接展示给用户
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/ktx/===
+Asyncs.kt[CG5T]: F:提供基于 Kotlin 协程的默认、IO、主线程调度与 Fragment 生命周期作用域辅助函数 | R:- | A:runOnDefaultDispatcher,onDefaultDispatcher,runOnIoDispatcher,onIoDispatcher,runOnMainDispatcher,onMainDispatcher | S:runOn 系列使用 GlobalScope 启动，不随 Fragment 销毁自动取消；主线程调度统一使用 Dispatchers.Main.immediate
+Browsers.kt[CU3T]: F:用 CustomTabsIntent 按系统配色与主题色打开外部链接，若设备无可用浏览器则静默跳过 | R:code:app/src/main/java/io/nekohasekai/sagernet/ktx/Utils.kt | A:launchCustomTab | S:仅当 resolveActivity 非空时才启动，否则不给出提示
+Dialogs.kt[CU3T]: F:提供基于 MaterialAlertDialog 的错误提示构建与安全显示扩展 | R:code:app/src/main/java/io/nekohasekai/sagernet/ktx/Utils.kt | A:alert,tryToShow | S:tryToShow 吞掉异常并跳过正在结束的 Activity
+Dimens.kt[CU2T]: F:按系统屏幕密度把 dp 值换算为像素（浮点值与向上取整的整数值） | R:- | A:dp2pxf,dp2px | S:density 在类加载时从系统 Resources 读取一次
+Formats.kt[DB7M]: F:提供 JSON/Base64 辅助、链接解析入口、节点可用性校验、流量公告识别与订阅链接检测 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/ParseResult.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/V2RayFmt.kt | A:parseProxiesDetailed,unusableReason,splitUsableProxies,isTrafficNotice,SubscriptionFoundException,decodeBase64UrlSafe | S:ConfigBean 透传节点跳过可用性校验；TUIC v4、xhttp/splithttp 与 VLESS mlkem 在此标记为跳过；遇到 clash://install-config 或 sn://subscription 抛 SubscriptionFoundException；链接解析同时按空格切分与按行解析并取条目更多者；http 链接解析失败会转成 clash:// 订阅链接异常抛出
+Kryos.kt[CG4T]: F:提供 Kryo ByteBuffer 的字符串集合读写，以及 Parcelable 与 Parcel 字节数组互转扩展 | R:- | A:byteBuffer,readStringList,readStringSet,writeStringList,marshall,unmarshall | S:unmarshall 后必须把数据位置重置为 0 才能读取
+Layouts.kt[CU3T]: F:提供 FixedLinearLayoutManager，在滚动时按底部栏开关联动隐藏或显示主界面悬浮按钮并吞掉布局越界异常 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/MainActivity.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:FixedLinearLayoutManager | S:关闭底部栏时退回普通滚动，宿主不是 MainActivity 时禁用监听
+Logs.kt[CO5T]: F:统一日志输出对象，按级别带调用类名标签写入原生日志，并在原生库缺失时回退到 stderr | R:- | A:Logs,use | S:标签取当前线程栈第 4 层的类名；JVM 单测无原生日志器时必须回退 stderr 且不得抛出异常
+Nets.kt[CN6T]: F:提供 HTTP 客户端走本地混合代理、分享链接构建、IP 地址判断与 IPv6 括号处理、随机空闲端口及默认 User-Agent 常量 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:tryLocalProxy,linkBuilder,toLink,isIpAddress,wrapIPV6Host,USER_AGENT | S:USER_AGENT 含 BuildConfig 版本号并声明 Prefer ClashMeta Format，服务端可能据此返回 Clash 格式；toLink 借助临时端口 14514 保留默认端口；tryLocalProxy 在开启本地代理认证时附带用户名与密码
+Ports.kt[CG3T]: F:解析端口字符串，非法或越界时回退默认值 | R:- | A:parsePort | S:小于 min（默认 1025）或大于 65535 时返回 default
+Preferences.kt[CG5T]: F:为 PreferenceDataStore 提供委托属性扩展，覆盖字符串、布尔、整数、集合以及以字符串存储的数值类型 | R:- | A:PreferenceProxy,string,boolean,int,stringToInt,stringToLong | S:stringToIntIfExists 写入时把不大于 0 的值存为空串；stringToInt 系列以字符串形式持久化并容错解析
+Utils.kt[CG7M]: F:通用扩展集合：字符串空值与 URL 编码、隐藏 API 反射取 fd、可取消的 HTTP 连接、Snackbar 与整应用重启、Activity 查找、主题取色及原子类型委托 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/SagerConnection.kt,code:app/src/main/java/io/nekohasekai/sagernet/ui/MainActivity.kt | A:readableMessage,urlSafe,findActivity,triggerFullRestart,parseNumericAddress,needRestart | S:Socket.getFileDescriptor$ 与 FileDescriptor.getInt$ 的反射必须懒加载，否则纯 JVM 单测会在类初始化时失败；needRestart 需提前捕获 applicationContext，避免 Fragment 分离后 Snackbar 动作崩溃；triggerFullRestart 先停服务并等待 500ms 再经 ProcessPhoenix 重生
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/plugin/===
+PluginManager.kt[IE6T]: F:定位并初始化外部或内置插件的可执行文件路径，封装插件缺失异常与组件 meta-data 读取 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:PluginManager,init,PluginNotFoundException,InitResult | S:pluginId 为空直接返回 null；外部插件初始化失败时回退到内置 libhysteria.so 或 libhysteria2.so，仍失败才抛出异常；PluginNotFoundException 实现 BaseService.ExpectedException
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/ui/===
+AboutFragment.kt[AU4M]: F:关于页面，展示应用版本、sing-box 与已安装插件版本、许可证、文档链接、检查更新及电池优化提示 | R:code:app/src/main/java/io/nekohasekai/sagernet/Constants.kt,code:app/src/main/java/io/nekohasekai/sagernet/utils/PackageCache.kt | A:AboutFragment,AboutContent,checkUpdate | S:检查更新经本地代理请求 LATEST_RELEASE_API，把 tag_name 去掉前缀 v 后与 VERSION_NAME 比较判断是否有更新
+AppListActivity.kt[AU4M]: F:选择分应用路由（routePackages）的应用列表界面，支持搜索、显示系统应用、反选、清空与剪贴板导入导出 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/utils/PackageCache.kt | A:AppListActivity | S:选择结果以包名按换行拼接写入 DataStore.routePackages；导出到剪贴板的首行为 false 标记，导入时丢弃首行
+AppManagerActivity.kt[AU5L]: F:管理全局分应用代理的应用列表界面，切换启用或绕过模式、自动选择代理应用、反选清空及剪贴板导入导出 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/utils/PackageCache.kt,code:app/src/main/java/io/nekohasekai/sagernet/ui/AppListActivity.kt | A:AppManagerActivity | S:进入页面即把 proxyApps 置为 true；剪贴板导出首行为 bypass 布尔值，导入时据此切换单选模式；自动选择从 assets 的 proxy_packagename.txt 读取并始终包含 uid 1000；选择结果写入 DataStore.individual
+AssetsActivity.kt[AC5M]: F:管理路由资产文件（geoip.db、geosite.db 及自定义 db），支持导入、滑动删除以及从规则源仓库下载更新版本 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/ui/RouteFragment.kt | A:AssetsActivity,updateAsset | S:列表前两项 geoip.db 与 geosite.db 不可滑动删除；版本号写在同名 .version.txt，与 release 的 tag_name 相同则跳过下载；下载先写 .tmp，.xz 经 Libcore.unxz 解压后删除临时文件；仅接受 .db 扩展名导入
+BackupFragment.kt[AD5M]: F:备份与恢复页面，把配置、规则与设置经 Parcelable 序列化为 base64 条目导出为 JSON 或分享，并从 JSON 导入后重启应用 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/ktx/Utils.kt | A:BackupFragment,doBackup,startImport,finishImport | S:备份格式 version 固定为 1；导入仅接受 version 等于 1 的 .json 文件，导入前停止服务，恢复完成后调用 triggerFullRestart 重启；设置项来自 PublicDatabase.kvPairDao
+BlankActivity.kt[EU2T]: F:无界面的空 Activity，收到 sendLog 额外参数时转交 SendLog 发送崩溃日志后立即结束 | R:- | A:BlankActivity | S:onCreate 总是 finish()，不显示任何界面
+ConfigurationFragment.kt[AU8L]: F:配置主页，按分组分页展示节点列表，负责文件、压缩包、剪贴板、二维码与链接导入，各协议新建入口，订阅更新，延迟与连通性测试以及节点管理与排序 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/main/java/io/nekohasekai/sagernet/group/GroupUpdater.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProfileManager.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyEntity.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:ConfigurationFragment,SelectCallback,import,pingTest,urlTest,onMenuItemClick | S:pingTest 与 urlTest 通过 DataStore.runningTest 保证同一时刻只跑一个，并发数取 connectionTestConcurrent，取消或结束时把结果写回数据库并 postReload；导入失败统一经 classifyUpdateFailure 转为本地化提示；遇到订阅链接异常转交 MainActivity.importSubscription；分组排序 BY_DELAY 时未成功节点按 114514 排在末尾；选择模式下隐藏菜单栏并提供 SelectCallback 返回节点 ID
+GroupFragment.kt[AU7L]: F:分组列表界面，展示订阅流量、到期时间、节点数与最近失败状态，支持拖动排序、滑动删除、导出节点链接、更新全部订阅及分组操作菜单 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/GroupUpdater.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/GroupManager.kt,code:app/src/main/java/io/nekohasekai/sagernet/group/SubscriptionUserinfo.kt | A:GroupFragment,GroupAdapter,GroupHolder | S:ungrouped 分组与正在更新的分组禁止拖动和滑动删除；删除经 GroupManager.deleteGroup 且支持撤销；仅订阅类型分组显示更新按钮并解析 SubscriptionUserinfo 与 GroupUpdater.lastFailures 展示状态
+GroupSettingsActivity.kt[AC6L]: F:分组新建与编辑页面，以偏好界面配置分组名、类型、前置与落地代理及订阅参数，并处理未保存提示与删除确认 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/GroupManager.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyGroup.kt | A:GroupSettingsActivity,newSubscriptionIntent,EXTRA_GROUP_ID,EXTRA_GROUP_TYPE | S:订阅链接变更或分组类型改变时清空 subscriptionUserinfo；自动更新间隔必须不小于 15；通过 profileCacheStore 变更监听标记 dirty，未保存返回时弹确认框
+LogcatFragment.kt[AO4S]: F:日志页面，读取并着色展示最近 50KB 日志，支持刷新、清空原生与系统日志以及发送日志 | R:code:app/src/main/java/moe/matsuri/nb4a/utils/SendLog.kt,code:app/src/main/java/io/nekohasekai/sagernet/ktx/Utils.kt | A:LogcatFragment | S:日志读取上限为 50*1024 字节，清空时同时调用 Libcore.nekoLogClear 与 logcat -c
+MainActivity.kt[AU8L]: F:主界面 Activity，管理侧边抽屉与各 Fragment 切换、服务连接与状态同步、订阅与节点深链导入、插件缺失提示以及返回键和通知权限处理 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/SagerConnection.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/group/GroupUpdater.kt,code:app/src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt | A:MainActivity,displayFragmentWithId,importSubscription,importProfile,missingPlugin,onNewIntent | S:返回键在 ConfigurationFragment 时 moveTaskToBack，否则回到配置页；onStart 与 onStop 切换 SagerConnection 的前台与后台连接 ID；服务状态变化只在 UI 线程更新界面，数据库写入放到后台；onNewIntent 中 sn://subscription 与 clash:// 走订阅导入，其余走节点导入；SERVICE_MODE 变化会重连服务
+NamedFragment.kt[EU2T]: F:抽象 Fragment 基类，提供带惰性缓存名称的 name() 方法供页面标识使用 | R:- | A:NamedFragment,name | S:name 由子类 name0() 惰性求值且只计算一次
+NetworkFragment.kt[AU2T]: F:工具中的网络页面，提供 STUN 测试入口并跳转到 StunActivity | R:- | A:NetworkFragment | S:-
+ProfileListState.kt[DB4T]: F:计算配置列表的空状态（隐藏、空分组或空订阅）以及是否应隐藏空的未分组分组 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt | A:profileListEmptyState,shouldHideEmptyUngroupedGroup | S:未加载完成、存在筛选词或条目非空时一律返回 HIDDEN
+ProfileSelectActivity.kt[EU3T]: F:节点选择 Activity，复用 ConfigurationFragment 的选择模式并把选中节点 ID 通过 setResult 返回给调用方 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt | A:ProfileSelectActivity,EXTRA_PROFILE_ID,EXTRA_SELECTED | S:结果放在 EXTRA_PROFILE_ID 的 long extra 中
+QuickDisableShortcut.kt[EU3T]: F:桌面快捷方式入口，连接后台服务后若服务处于可停止状态则停止代理并结束 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:QuickDisableShortcut | S:仅在 state.canStop 时调用 SagerNet.stopService()
+QuickEnableShortcut.kt[EU3T]: F:桌面快捷方式入口，连接后台服务后若处于 Stopped 状态则启动代理并结束 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:QuickEnableShortcut | S:仅在 state 等于 Stopped 时调用 SagerNet.startService()
+RouteFragment.kt[AU6M]: F:路由规则列表界面，展示与启停规则、拖动排序、滑动删除并可撤销、重置规则、管理资产以及新建与编辑规则入口 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/ProfileManager.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/RuleEntity.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt | A:RouteFragment,RuleAdapter,RuleHolder,DocumentHolder | S:列表第 0 项为文档占位项，不可拖动或删除，规则索引需减 1；重置调用 rulesDao.reset 并把 rulesFirstCreate 置 false；启停开关直接写库后触发 needReload
+RouteSettingsActivity.kt[AC6M]: F:路由规则新建与编辑页面，配置域名、IP、端口、来源、协议、出站（含指定节点）与包名，并处理未保存提示与删除确认 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProfileManager.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/RuleEntity.kt | A:RouteSettingsActivity,EXTRA_ROUTE_ID,EXTRA_PACKAGE_NAME | S:outbound 的 0、-1、-2 分别对应界面选项 0、1、2，其余值为节点 ID；无改动时保存会提示空路由而不落库；新建时 enabled 恒为 true，带 EXTRA_PACKAGE_NAME 时保存前 setResult 成功
+ScannerActivity.kt[EU6M]: F:扫码或从相册图片识别二维码，解析为订阅或节点链接并支持多选导入 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProfileManager.kt | A:ScannerActivity,onScanResultCallback,importCodeFile | S:多选导入时用 finished 标志控制是否继续扫；识别在后台线程进行
+SettingsAdvancedFragment.kt[EU5S]: F:高级设置页，绑定 TUN、DNS、嗅探、端口、日志与 Clash API 等核心参数 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/moe/matsuri/nb4a/ui/EditConfigPreference.kt | A:SettingsAdvancedFragment,onCreatePreferences | S:每次改动写入 DataStore 并标记 dirty；日志缓冲区以条数设置
+SettingsFragment.kt[EU3T]: F:设置页容器，切换首页与高级设置子页并同步返回键和标题 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/SettingsAdvancedFragment.kt,code:app/src/main/java/io/nekohasekai/sagernet/ui/SettingsHomeFragment.kt | A:SettingsFragment,openAdvancedSettings,syncToolbar | S:以子 Fragment 回退栈是否为空判断当前页
+SettingsHomeFragment.kt[EU5S]: F:设置首页，管理主题色、夜间模式、服务模式、测速间隔与流量统计 | R:code:app/src/main/java/io/nekohasekai/sagernet/utils/Theme.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:SettingsHomeFragment,seedAdvancedDefaults | S:首次进入补写高级页默认值，保持与旧单页设置行为一致
+StunActivity.kt[EU4T]: F:STUN 测试页，调用核心探测 NAT 类型并显示结果或错误弹窗 | R:code:libcore/stun.go | A:StunActivity,doTest | S:探测在默认调度器执行，失败时弹窗后结束页面
+SwitchActivity.kt[EU4T]: F:透明的配置切换页，选定配置后更新选中项并重载服务 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt | A:SwitchActivity,returnProfile | S:新旧配置都 postUpdate，随后调用 SagerNet.reloadService
+ThemedActivity.kt[EU4T]: F:Activity 基类，统一应用主题、系统栏图标明暗与窗口边距 | R:code:app/src/main/java/io/nekohasekai/sagernet/utils/Theme.kt | A:ThemedActivity,setTheme,onConfigurationChanged,snackbar | S:夜间模式按 UI_MODE_NIGHT_MASK 判断，系统栏图标明暗在代码中设置
+ToolbarFragment.kt[EU3T]: F:带工具栏的 Fragment 基类，提供返回键与按键事件回调 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/SettingsFragment.kt | A:ToolbarFragment,onViewCreated,onKeyDown,onBackPressed | S:-
+ToolsFragment.kt[EU3T]: F:工具页，用 ViewPager 与标签页承载各工具 Fragment | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ToolbarFragment.kt | A:ToolsFragment,ToolsAdapter | S:标签长按清除提示；子页实现 NamedFragment 提供标题
+VpnRequestActivity.kt[EU4T]: F:申请 VPN 权限并启动服务的透明 Activity，锁屏时等待解锁后再请求 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt | A:VpnRequestActivity,StartService | S:锁屏时注册 ACTION_USER_PRESENT 广播；未授权提示后结束
+WebviewFragment.kt[EU3T]: F:内嵌 WebView 页面，展示内置网页并提供刷新与自定义 UA | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ToolbarFragment.kt | A:WebviewFragment,onMenuItemClick | S:Fragment 必须保留无参构造函数，否则恢复状态时崩溃
+
+===/<repository>/.github/ISSUE_TEMPLATE/===
+bug-report-en.md[SG2T]: F:英文 Bug 反馈 Issue 模板，引导填写复现步骤与日志 | R:- | A:- | S:-
+bug-report-zh_cn.md[SG2T]: F:中文 Bug 反馈 Issue 模板，引导填写复现步骤与日志 | R:- | A:- | S:-
+feature_request-en.md[SG1T]: F:英文功能建议 Issue 模板 | R:- | A:- | S:-
+feature_request-zh_cn.md[SG1T]: F:中文功能建议 Issue 模板 | R:- | A:- | S:-
+
+===/<repository>/.github/===
+dependabot.yml[FV3T]: F:配置 Dependabot 每周为 GitHub Actions 与 Gradle 依赖分组提更新 PR | R:- | A:- | S:按 * 分组把同类依赖更新合并为单个 PR，每组上限 5 个
+
+===/<repository>/.github/workflows/===
+ci.yml[OQ5S]: F:PR 与 main 推送的 CI：构建 libcore AAR、跑单元测试与 lint、执行 Go 测试 | R:code:.github/workflows/release.yml,code:run,code:buildScript/lib/core/get_source.sh | A:GitHub Actions workflow | S:quality 任务用 sing-box CLI 校验生成的配置，需先用 get_source.sh 取回固定版本源码并把 sing-box 指向本地补丁版
+preview.yml[OV5S]: F:ui/** 与 preview/** 分支推送时构建 arm64 预览 APK 并覆盖滚动 preview 预发布 | R:code:.github/workflows/release.yml,code:.github/workflows/ci.yml | A:GitHub Actions workflow | S:复用与 release 相同的 libcore 缓存键；预览版用 release 密钥签名但不用于正式发布
+release.yml[OV8M]: F:版本号属性变更或手动触发时构建四个 ABI 正式 APK、校验签名与 16KB 对齐并发布 GitHub Release | R:code:RELEASING.md,code:nb4a.properties,code:run | A:GitHub Actions workflow | S:发布前用 apksigner 校验证书 SHA-256 指纹与 nb4a.properties 版本，VERSION_CODE 乘 5；同名 Release 已存在时 push 触发跳过、手动触发则删除重建
+
+===/<repository>/app/===
+.gitignore[FC1T]: F:忽略 app 模块的 build 输出目录 | R:- | A:- | S:-
+build.gradle.kts[FV7T]: F:配置 app 模块的 Android/Kotlin/KSP/Room 构建、视图绑定与依赖 | R:code:app/proguard-rules.pro,code:app/schemas/io.nekohasekai.sagernet.database.SagerDatabase/6.json | A:setupApp | S:KSP 把 Room schema 导出到 app/schemas，升级数据库必须保留历史 schema；使用 Roomigrant 与 gomobile 的 libcore AAR
+proguard-rules.pro[FV5T]: F:保留 sagernet 与 nb4a 包名、关闭混淆并移除 Kotlin 空检查调用 | R:- | A:- | S:必须保留 -dontobfuscate 与 -keep，否则反射和 gomobile 绑定会被裁剪
+
+===/<repository>/app/executableSo/===
+.gitignore[FC1T]: F:忽略 executableSo 目录下的原生 so 文件 | R:- | A:- | S:-
+
+===/<repository>/app/schemas/io.nekohasekai.sagernet.database.SagerDatabase/===
+1.json[PD4M]: F:Room 导出的 SagerDatabase v1 schema，含 proxy_groups、proxy_entities、rules 三张表 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt | A:- | S:初版结构；历史 schema 不可删改，Room 迁移校验依赖 identityHash
+2.json[PD4M]: F:Room 导出的 SagerDatabase v2 schema，proxy_groups 增加选择器与前置/落地代理列 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt | A:- | S:相对 v1 新增 isSelector、frontProxy、landingProxy 与 shadowTLSBean 列
+3.json[PD4M]: F:Room 导出的 SagerDatabase v3 schema，proxy_entities 新增 mieruBean 列 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt | A:- | S:相对 v2 仅新增 mieruBean 列
+4.json[PD4M]: F:Room 导出的 SagerDatabase v4 schema，表结构与 v3 相同 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt | A:- | S:与 v3 identityHash 相同，属迁移链占位版本，不可删除
+5.json[PD4M]: F:Room 导出的 SagerDatabase v5 schema，proxy_entities 新增 anyTLSBean 列 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt | A:- | S:相对 v4 仅新增 anyTLSBean 列
+6.json[PD5M]: F:Room 导出的 SagerDatabase v6 schema，rules 表新增 config 列 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt | A:- | S:当前最新版本；相对 v5 仅 rules 增加 config 列，升级时需提供对应迁移
+
+===/<repository>/app/schemas/io.nekohasekai.sagernet.database.preference.PublicDatabase/===
+1.json[PD3T]: F:Room 导出的 PublicDatabase v1 schema，仅含 KeyValuePair 表 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/preference/PublicDatabase.kt | A:- | S:与 TempDatabase 的 schema 相同，但属于不同数据库文件
+
+===/<repository>/app/schemas/moe.matsuri.nb4a.TempDatabase/===
+1.json[PD3T]: F:Room 导出的 TempDatabase v1 schema，仅含 KeyValuePair 表 | R:code:app/src/main/java/moe/matsuri/nb4a/TempDatabase.kt | A:- | S:供跨进程临时键值存储使用
+
+===/<repository>/app/src/main/===
+AndroidManifest.xml[EV8M]: F:声明应用组件、权限、进程与 intent-filter 入口（含 sn/clash 订阅与各协议 scheme） | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/VpnService.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/ProxyService.kt | A:io.nekohasekai.sagernet.SERVICE,android.net.VpnService | S:服务与快捷方式运行在 :bg 进程；VpnService 受 BIND_VPN_SERVICE 保护；SERVICE 权限为 signature 级；BootReceiver 默认 disabled 由应用动态启用
+
+===/<repository>/app/src/main/aidl/io/nekohasekai/sagernet/aidl/===
+ISagerNetService.aidl[EI5T]: F:定义绑定后台服务用的 AIDL 接口：状态查询、回调注册与延迟测试 | R:code:app/src/main/aidl/io/nekohasekai/sagernet/aidl/ISagerNetServiceCallback.aidl,code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:ISagerNetService,getState,getProfileName,registerCallback,unregisterCallback,urlTest | S:registerCallback 的 id 为 CONNECTION_ID_RESTART_BG 时服务端直接 exit(0) 重启进程
+ISagerNetServiceCallback.aidl[EI5T]: F:定义服务向客户端单向推送状态、流量、测速与插件缺失事件的回调接口 | R:code:app/src/main/aidl/io/nekohasekai/sagernet/aidl/ISagerNetService.aidl,code:app/src/main/java/io/nekohasekai/sagernet/bg/SagerConnection.kt | A:stateChanged,missingPlugin,cbSpeedUpdate,cbTrafficUpdate,cbSelectorUpdate | S:接口为 oneway，客户端回调实现需切回主线程再更新界面
+SpeedDisplayData.aidl[EI2T]: F:声明 SpeedDisplayData 为可跨进程传递的 Parcelable | R:code:app/src/main/java/io/nekohasekai/sagernet/aidl/SpeedDisplayData.kt | A:SpeedDisplayData | S:-
+TrafficData.aidl[EI2T]: F:声明 TrafficData 为可跨进程传递的 Parcelable | R:code:app/src/main/java/io/nekohasekai/sagernet/aidl/TrafficData.kt | A:TrafficData | S:-
+
+===/<repository>/app/src/main/assets/===
+LICENSE[SV2T]: F:随应用打包的 GPLv3 许可文本 | R:- | A:- | S:-
+proxy_packagename.txt[FV4M]: F:内置常见可代理应用包名清单，作为应用管理页自动勾选建议列表 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/AppManagerActivity.kt | A:- | S:每行一个包名；getAutoProxyApps 在传入内容非空时忽略此资源
+yacd.version.txt[FV3T]: F:记录内置 yacd 面板资源的版本号 3 | R:code:libcore/assets.go | A:- | S:按数值比较，仅当 APK 内版本更大时重新解压 yacd.zip
+
+===/<repository>/app/src/main/java/com/github/shadowsocks/plugin/===
+Utils.kt[LG2T]: F:为插件模块提供共用的 @Parcelize 空 Parcelable 占位类 Empty | R:- | A:Empty | S:-
+
+===/<repository>/app/src/main/java/com/github/shadowsocks/plugin/fragment/===
+AlertDialogFragment.kt[AU4T]: F:插件对话框基类，用 FragmentResult 在 Fragment 间传递参数与结果 | R:- | A:AlertDialogFragment,setResultListener,prepare,ret,arg,key | S:取消或关闭对话框时以 RESULT_CANCELED 触发结果回调
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/===
+BootReceiver.kt[ER6T]: F:开机、锁定引导完成或应用更新广播时重配订阅任务并按设置自启服务 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/SubscriptionUpdater.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:BootReceiver,onReceive,enabled | S:LOCKED_BOOT_COMPLETED 不启动服务；未开启 persistAcrossReboot 时自动禁用组件
+Constants.kt[FC8M]: F:集中定义 SharedPreferences 键名、服务动作常量与分组/路由/协议相关枚举值 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:Key,Action,GroupType,GroupOrder,TunImplementation,IPv6Mode | S:Key 常量直接作为持久化键名，改名会导致已有用户设置丢失；Action.CLOSE 与 RELOAD 由服务广播接收
+QuickToggleShortcut.kt[EU4T]: F:桌面快捷方式入口，连接服务后按当前状态切换节点或启停代理 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/SagerConnection.kt,code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt | A:QuickToggleShortcut | S:运行在 :bg 进程；CREATE_SHORTCUT 动作时只返回快捷方式定义并结束
+SagerNet.kt[EG9M]: F:应用入口，初始化 Go 核心与 gomobile 接口固定、主题、通知渠道及全局服务控制 | R:code:app/src/main/java/io/nekohasekai/sagernet/Constants.kt,code:app/src/main/java/moe/matsuri/nb4a/NativeInterface.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/SagerConnection.kt,code:app/src/main/java/io/nekohasekai/sagernet/utils/Theme.kt | A:SagerNet,startService,reloadService,stopService,updateNotificationChannels | S:主进程与 :bg 进程都须调用 Libcore.initCore；nb4aInterface 与 boxPlatformInterface 必须是不同实例并全程 Seq.pinRef，否则 GC 终结会触发 go/Seq Unknown reference 崩溃；服务通过 CLOSE 与 RELOAD 广播控制
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/aidl/===
+SpeedDisplayData.kt[EI3T]: F:实时速率与本次会话累计流量的 Parcelable 数据对象 | R:code:app/src/main/aidl/io/nekohasekai/sagernet/aidl/SpeedDisplayData.aidl | A:SpeedDisplayData | S:txTotal 与 rxTotal 不含 bypass 出站流量
+TrafficData.kt[EI3T]: F:单个节点上下行流量的 Parcelable 数据对象 | R:code:app/src/main/aidl/io/nekohasekai/sagernet/aidl/TrafficData.aidl | A:TrafficData | S:id 对应 ProxyEntity 主键
+
+===/<repository>/app/src/main/res/drawable/===
+baseline_arrow_back_24.xml[FU1T]: F:24dp Material 矢量图标：返回箭头，支持 RTL 自动镜像 | R:- | A:- | S:autoMirrored 为 true；fillColor 固定白色由 tint 着色
+baseline_construction_24.xml[FU1T]: F:24dp Material 矢量图标：施工工具（锤子与扳手），含两条路径 | R:- | A:- | S:fillColor 固定白色，显示颜色由 ?attr/colorControlNormal 着色
+baseline_delete_sweep_24.xml[FU1T]: F:24dp Material 矢量图标：批量删除（扫帚清扫） | R:- | A:- | S:fillColor 固定白色，显示颜色由 ?attr/colorControlNormal 着色
+baseline_developer_board_24.xml[FU1T]: F:24dp Material 矢量图标：开发板（芯片与插槽） | R:- | A:- | S:fillColor 固定白色，显示颜色由 ?attr/colorControlNormal 着色
+baseline_flight_takeoff_24.xml[FU1T]: F:24dp Material 矢量图标：飞机起飞 | R:- | A:- | S:fillColor 固定白色，显示颜色由 ?attr/colorControlNormal 着色
+baseline_keyboard_tab_24.xml[FU1T]: F:24dp Material 矢量图标：Tab 键切换，支持 RTL 自动镜像 | R:- | A:- | S:tint 硬编码为 #000000，不随主题属性变化
+baseline_public_24.xml[FU1T]: F:24dp Material 矢量图标：地球，表示公共网络或全局 | R:- | A:- | S:fillColor 固定白色，显示颜色由 ?attr/colorControlNormal 着色
+baseline_redo_24.xml[FU1T]: F:24dp Material 矢量图标：重做（弧形箭头），支持 RTL 自动镜像 | R:- | A:- | S:tint 硬编码为 #000000，不随主题属性变化
+baseline_save_24.xml[FU1T]: F:24dp Material 矢量图标：保存（软盘） | R:- | A:- | S:fillColor 固定白色，显示颜色由 ?attr/colorControlNormal 着色
+baseline_send_24.xml[FU1T]: F:24dp Material 矢量图标：发送（纸飞机），支持 RTL 自动镜像 | R:- | A:- | S:autoMirrored 为 true；fillColor 固定白色由 tint 着色
+baseline_translate_24.xml[FU2T]: F:24dp 矢量图标，绘制翻译符号（汉字文与字母A），用于语言切换入口 | R:- | A:R.drawable.baseline_translate_24 | S:tint 绑定 colorControlNormal，随主题着色
+baseline_undo_24.xml[FU2T]: F:24dp 矢量图标，绘制向左弯折的撤销箭头，用于撤销操作按钮 | R:- | A:R.drawable.baseline_undo_24 | S:tint 硬编码 #000000，不随主题色变化
+baseline_widgets_24.xml[FU2T]: F:24dp 矢量图标，绘制三个方块与一个菱形组成的小组件网格 | R:- | A:R.drawable.baseline_widgets_24 | S:-
+baseline_wrap_text_24.xml[FU2T]: F:24dp 矢量图标，绘制文本行与回车箭头表示自动换行 | R:- | A:R.drawable.baseline_wrap_text_24 | S:autoMirrored 支持 RTL 镜像，移除会破坏镜像
+ic_action_copyright.xml[FU2T]: F:24dp 矢量图标，绘制圆圈内字母C表示版权信息 | R:- | A:R.drawable.ic_action_copyright | S:含 tools:ignore=VectorPath，长路径属预期
+ic_action_delete.xml[FU2T]: F:24dp 矢量图标，绘制带桶盖的垃圾桶，用于删除操作 | R:- | A:R.drawable.ic_action_delete | S:-
+ic_action_description.xml[FU2T]: F:24dp 矢量图标，绘制带折角与横线的文档页，表示描述或详情 | R:- | A:R.drawable.ic_action_description | S:未设 tint，颜色由 fillColor 写死为黑色
+ic_action_dns.xml[FU2T]: F:24dp 矢量图标，绘制上下两层带圆点的服务器，表示 DNS 设置 | R:- | A:R.drawable.ic_action_dns | S:-
+ic_action_done.xml[FU2T]: F:24dp 矢量图标，绘制单个对勾，用于确认或完成操作 | R:- | A:R.drawable.ic_action_done | S:-
+ic_action_lock.xml[FU2T]: F:24dp 矢量图标，绘制闭合实心锁头，表示已锁定状态 | R:- | A:R.drawable.ic_action_lock | S:-
+ic_action_lock_open.xml[FU2T]: F:24dp 矢量图标，绘制打开的锁头，表示未锁定或解锁 | R:- | A:R.drawable.ic_action_lock_open | S:autoMirrored 支持 RTL 镜像，移除会破坏镜像
+ic_action_note_add.xml[FU2T]: F:24dp 矢量图标，绘制带加号的文档，用于新建笔记 | R:- | A:R.drawable.ic_action_note_add | S:autoMirrored 支持 RTL 镜像，移除会破坏镜像
+ic_action_settings.xml[FU2T]: F:24dp 矢量图标，绘制齿轮轮廓，用于设置入口 | R:- | A:R.drawable.ic_action_settings | S:含 tools:ignore=VectorPath，长路径属预期
+ic_app_shortcut_background.xml[FU2T]: F:应用快捷方式背景资源，定义 44dp 灰色椭圆填充形状 | R:- | A:R.drawable.ic_app_shortcut_background | S:oval shape 非矢量图，勿按 vector 引用或改写
+ic_av_playlist_add.xml[FU2T]: F:24dp 矢量图标，绘制列表行与右下角加号，用于添加到播放列表 | R:- | A:R.drawable.ic_av_playlist_add | S:autoMirrored 支持 RTL 镜像，移除会破坏镜像
+ic_baseline_add_road_24.xml[FU2T]: F:24dp 矢量图标，由多段路径条与加号组成，表示新增路由或线路 | R:- | A:R.drawable.ic_baseline_add_road_24 | S:-
+ic_baseline_airplanemode_active_24.xml[FU2T]: F:24dp 矢量图标，绘制俯视飞机剪影，表示飞行模式 | R:- | A:R.drawable.ic_baseline_airplanemode_active_24 | S:-
+ic_baseline_android_24.xml[FU2T]: F:24dp 矢量图标，绘制带双触角的 Android 机器人头部 | R:- | A:R.drawable.ic_baseline_android_24 | S:-
+ic_baseline_bug_report_24.xml[FU2T]: F:24dp 矢量图标，绘制带触角与足部的虫子，表示缺陷报告 | R:- | A:R.drawable.ic_baseline_bug_report_24 | S:-
+ic_baseline_camera_24.xml[FU2T]: F:24dp 矢量图标，绘制带镜头的相机机身，用于相机或扫码入口 | R:- | A:R.drawable.ic_baseline_camera_24 | S:-
+ic_baseline_cast_connected_24.xml[FU2T]: F:24dp 矢量图标，绘制屏幕与左下角无线波纹，表示投屏已连接 | R:- | A:R.drawable.ic_baseline_cast_connected_24 | S:-
+ic_baseline_center_focus_weak_24.xml[FU2T]: F:24dp 矢量图标，绘制四角取景框与中心圆点，表示对焦或扫描 | R:- | A:R.drawable.ic_baseline_center_focus_weak_24 | S:-
+ic_baseline_color_lens_24.xml[FU2T]: F:24dp 矢量图标，绘制带多个孔洞的圆形调色板，表示主题配色 | R:- | A:R.drawable.ic_baseline_color_lens_24 | S:-
+ic_baseline_compare_arrows_24.xml[FU2T]: F:24dp 矢量图标，绘制左右两个反向箭头，表示对比或交换 | R:- | A:R.drawable.ic_baseline_compare_arrows_24 | S:autoMirrored 支持 RTL 镜像，移除会破坏镜像
+ic_baseline_domain_24.xml[FU2T]: F:24dp 矢量图标，绘制带窗格的办公楼，表示域名或服务器地址 | R:- | A:R.drawable.ic_baseline_domain_24 | S:-
+ic_baseline_download_24.xml[FU2T]: F:24dp 矢量图标，绘制向下箭头与底部横条，表示下载 | R:- | A:R.drawable.ic_baseline_download_24 | S:-
+ic_baseline_emoji_emotions_24.xml[FU2T]: F:24dp 矢量图标，绘制圆脸笑脸表情，表示情绪或反馈 | R:- | A:R.drawable.ic_baseline_emoji_emotions_24 | S:-
+ic_baseline_fast_forward_24.xml[FU2T]: F:24dp 矢量图标，绘制两个向右实心三角，表示快进或跳过 | R:- | A:R.drawable.ic_baseline_fast_forward_24 | S:-
+ic_baseline_fiber_manual_record_24.xml[FU2T]: F:24dp 矢量图标，绘制实心圆点，表示录制或运行中状态 | R:- | A:R.drawable.ic_baseline_fiber_manual_record_24 | S:-
+ic_baseline_fingerprint_24.xml[FU2T]: F:24dp 矢量图标，绘制多条弧线构成指纹纹路 | R:- | A:R.drawable.ic_baseline_fingerprint_24 | S:含 tools:ignore=VectorPath，长路径属预期
+ic_baseline_flip_camera_android_24.xml[FU2T]: F:24dp 矢量图标，由中心圆与上下环形箭头组成，表示翻转摄像头 | R:- | A:R.drawable.ic_baseline_flip_camera_android_24 | S:-
+ic_baseline_format_align_left_24.xml[FU2T]: F:24dp 矢量图标，绘制多条长短不一的左对齐文本行 | R:- | A:R.drawable.ic_baseline_format_align_left_24 | S:autoMirrored 支持 RTL 镜像，移除会破坏镜像
+ic_baseline_grid_3x3_24.xml[FU2T]: F:24dp 矢量图标，绘制带十字分隔的方形网格，表示九宫格布局 | R:- | A:R.drawable.ic_baseline_grid_3x3_24 | S:-
+ic_baseline_home_24.xml[FU2T]: F:24dp 矢量图标，绘制带门洞的房屋轮廓，表示主页入口 | R:- | A:R.drawable.ic_baseline_home_24 | S:-
+ic_baseline_http_24.xml[FU2T]: F:24dp 矢量图标，绘制 HTTP 四个字母轮廓，标识明文 HTTP 协议 | R:- | A:R.drawable.ic_baseline_http_24 | S:-
+ic_baseline_https_24.xml[FU2T]: F:24dp 矢量图标，绘制闭合锁头，用作 HTTPS 或加密连接标识 | R:- | A:R.drawable.ic_baseline_https_24 | S:-
+ic_baseline_import_contacts_24.xml[FU2T]: F:24dp 矢量图标，绘制摊开的通讯录或书本，表示导入联系人 | R:- | A:R.drawable.ic_baseline_import_contacts_24 | S:-
+ic_baseline_info_24.xml[FU2T]: F:24dp 矢量图标，绘制圆圈内小写字母 i，表示信息提示 | R:- | A:R.drawable.ic_baseline_info_24 | S:-
+ic_baseline_layers_24.xml[FU2T]: F:24dp 矢量图标，绘制上下叠放的两层菱形，表示图层或分组 | R:- | A:R.drawable.ic_baseline_layers_24 | S:-
+ic_baseline_legend_toggle_24.xml[FU2T]: F:24dp 矢量图标，绘制文本行与上方折线，表示图例开关或统计 | R:- | A:R.drawable.ic_baseline_legend_toggle_24 | S:-
+ic_baseline_link_24.xml[FU2T]: F:24dp 矢量图标，绘制两节相扣的链条，表示链接或订阅地址 | R:- | A:R.drawable.ic_baseline_link_24 | S:-
+ic_baseline_local_bar_24.xml[FU2T]: F:24dp 矢量图标，绘制带细脚的饮品杯，用于本地节点或服务标识 | R:- | A:R.drawable.ic_baseline_local_bar_24 | S:-
+ic_baseline_location_on_24.xml[FU2T]: F:24dp 矢量图标，绘制带圆孔的水滴形地图定位针，表示位置 | R:- | A:R.drawable.ic_baseline_location_on_24 | S:-
+ic_baseline_lock_24.xml[FU2T]: F:24dp 矢量图标，绘制带钥匙孔的闭合挂锁，表示安全或锁定 | R:- | A:R.drawable.ic_baseline_lock_24 | S:-
+ic_baseline_low_priority_24.xml[FU2T]: F:24dp 矢量图标，绘制文本行与向下箭头，表示低优先级或排序 | R:- | A:R.drawable.ic_baseline_low_priority_24 | S:autoMirrored 支持 RTL 镜像，移除会破坏镜像
+ic_baseline_manage_search_24.xml[FU2T]: F:24dp 矢量图标，绘制列表行与放大镜，表示管理搜索或筛选 | R:- | A:R.drawable.ic_baseline_manage_search_24 | S:autoMirrored 支持 RTL 镜像，移除会破坏镜像
+ic_baseline_more_vert_24.xml[FU2T]: F:24dp 矢量图标，绘制竖向排列的三个圆点，表示更多菜单 | R:- | A:R.drawable.ic_baseline_more_vert_24 | S:-
+ic_baseline_multiline_chart_24.xml[FU2T]: F:24dp 矢量图标，绘制坐标轴与多条折线，表示流量或多线统计 | R:- | A:R.drawable.ic_baseline_multiline_chart_24 | S:autoMirrored 支持 RTL 镜像，移除会破坏镜像
+ic_baseline_multiple_stop_24.xml[FU2T]: F:24dp 矢量图标，绘制左右折返的箭头路径与圆点，表示多站点或路由跳转 | R:- | A:R.drawable.ic_baseline_multiple_stop_24 | S:-
+ic_baseline_nat_24.xml[FU2T]: F:24dp 矢量图标，绘制左右两端圆点与双向箭头，表示 NAT 地址转换 | R:- | A:R.drawable.ic_baseline_nat_24 | S:-
+ic_baseline_nfc_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制 N 字样的 NFC 标识，用于 NFC 相关设置项 | R:- | A:R.drawable.ic_baseline_nfc_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_no_encryption_gmailerrorred_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制带斜杠的开锁，表示未加密或明文连接 | R:- | A:R.drawable.ic_baseline_no_encryption_gmailerrorred_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_person_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制人像剪影，用于账号与认证信息设置项 | R:- | A:R.drawable.ic_baseline_person_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_push_pin_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制图钉，用于固定或置顶操作 | R:- | A:R.drawable.ic_baseline_push_pin_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_refresh_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制环形刷新箭头，用于日志刷新菜单 | R:- | A:R.drawable.ic_baseline_refresh_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_rule_folder_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制带规则标记的文件夹，用于规则与配置入口 | R:- | A:R.drawable.ic_baseline_rule_folder_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_running_with_errors_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制带感叹号的运行箭头，表示异常运行状态 | R:- | A:R.drawable.ic_baseline_running_with_errors_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_sanitizer_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制消毒喷壶，用于清理或诊断入口 | R:- | A:R.drawable.ic_baseline_sanitizer_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_security_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制盾牌，用于安全与加密相关设置项 | R:- | A:R.drawable.ic_baseline_security_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_shuffle_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制交叉箭头，表示随机或打乱 | R:- | A:R.drawable.ic_baseline_shuffle_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_shutter_speed_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制快门叶片，用于测速间隔设置项 | R:- | A:R.drawable.ic_baseline_shutter_speed_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_speed_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制速度表，用于测速与速率设置项 | R:- | A:R.drawable.ic_baseline_speed_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_stream_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制五段点阵与交叉线，用于多路复用设置项 | R:- | A:R.drawable.ic_baseline_stream_24 | S:由 5 条 path 组成，节点为圆点
+ic_baseline_texture_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制斜线纹理，用于混淆或伪装设置项 | R:- | A:R.drawable.ic_baseline_texture_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_timelapse_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制带指针的圆环，用于定时或自动更新设置项 | R:- | A:R.drawable.ic_baseline_timelapse_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_transform_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制带箭头的变换框，用于转换或分流入口 | R:- | A:R.drawable.ic_baseline_transform_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_transgender_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制性别符号组合，用作界面标识图标 | R:- | A:R.drawable.ic_baseline_transgender_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_update_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制带箭头的时钟，用于更新操作与更新入口 | R:- | A:R.drawable.ic_baseline_update_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_view_list_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制三行列表，用于列表视图与分组入口 | R:- | A:R.drawable.ic_baseline_view_list_24 | S:autoMirrored 支持 RTL 镜像，移除会破坏镜像
+ic_baseline_vpn_key_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制钥匙，用于密码与密钥设置项 | R:- | A:R.drawable.ic_baseline_vpn_key_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_warning_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制三角形感叹号，用于警告提示 | R:- | A:R.drawable.ic_baseline_warning_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_baseline_wb_sunny_24.xml[FU2T]: F:24dp 矢量图标，绘制绘制太阳，用于亮色主题选项 | R:- | A:R.drawable.ic_baseline_wb_sunny_24 | S:tint 绑定 colorControlNormal 随主题着色
+ic_communication_phonelink_ring.xml[FU2T]: F:24dp 矢量图标，绘制绘制手机与振铃线，用于连接通知或响铃设置 | R:- | A:R.drawable.ic_communication_phonelink_ring | S:autoMirrored 支持 RTL 镜像
+ic_device_data_usage.xml[FU2T]: F:24dp 矢量图标，绘制绘制柱状数据用量图，用于流量统计设置 | R:- | A:R.drawable.ic_device_data_usage | S:autoMirrored 支持 RTL 镜像
+ic_device_developer_mode.xml[FU2T]: F:24dp 矢量图标，绘制绘制尖括号代码符号，用于开发者模式设置 | R:- | A:R.drawable.ic_device_developer_mode | S:tint 绑定 colorControlNormal 随主题着色
+ic_file_cloud_queue.xml[FU2T]: F:24dp 矢量图标，绘制绘制云朵轮廓，用于订阅或云端配置项 | R:- | A:R.drawable.ic_file_cloud_queue | S:tint 绑定 colorControlNormal 随主题着色
+ic_file_file_upload.xml[FU2T]: F:24dp 矢量图标，绘制绘制向上箭头与托盘，用于上传或导入操作 | R:- | A:R.drawable.ic_file_file_upload | S:tint 绑定 colorControlNormal 随主题着色
+ic_hardware_router.xml[FU2T]: F:24dp 矢量图标，绘制绘制带天线路由器，用于服务器与节点设置项 | R:- | A:R.drawable.ic_hardware_router | S:autoMirrored 支持 RTL 镜像
+ic_image_camera_alt.xml[FU2T]: F:24dp 矢量图标，绘制绘制相机，用于相机扫码入口 | R:- | A:R.drawable.ic_image_camera_alt | S:两条 path，未设 tint，填充硬编码黑色
+ic_image_edit.xml[FU2T]: F:24dp 矢量图标，绘制绘制铅笔，用于编辑配置或规则 | R:- | A:R.drawable.ic_image_edit | S:tint 绑定 colorControlNormal 随主题着色
+ic_image_looks_6.xml[FU2T]: F:24dp 矢量图标，绘制绘制带数字 6 的方块，用于外观或主题选项 | R:- | A:R.drawable.ic_image_looks_6 | S:tint 绑定 colorControlNormal 随主题着色
+ic_image_photo.xml[FU2T]: F:24dp 矢量图标，绘制绘制相片，用于从相册选图识别二维码 | R:- | A:R.drawable.ic_image_photo | S:tint 绑定 colorControlNormal 随主题着色
+ic_maps_360.xml[FU2T]: F:24dp 矢量图标，绘制绘制 360 度旋转箭头，用于全景或视角设置 | R:- | A:R.drawable.ic_maps_360 | S:autoMirrored 支持 RTL 镜像
+ic_maps_directions.xml[FU2T]: F:24dp 矢量图标，绘制绘制分叉方向箭头，用于路由与方向设置项 | R:- | A:R.drawable.ic_maps_directions | S:autoMirrored 支持 RTL 镜像
+ic_maps_directions_boat.xml[FU2T]: F:24dp 矢量图标，绘制绘制轮船，用于出站或传输方式设置项 | R:- | A:R.drawable.ic_maps_directions_boat | S:tint 绑定 colorControlNormal 随主题着色
+ic_navigation_apps.xml[FU2T]: F:24dp 矢量图标，绘制绘制九宫格应用图标，用于分应用代理入口 | R:- | A:R.drawable.ic_navigation_apps | S:tint 绑定 colorControlNormal 随主题着色
+ic_navigation_close.xml[FU2T]: F:24dp 矢量图标，绘制绘制叉号，用于关闭与清除操作 | R:- | A:R.drawable.ic_navigation_close | S:填充硬编码白色，未设 tint
+ic_navigation_menu.xml[FU2T]: F:24dp 矢量图标，绘制绘制三横线菜单，用于打开侧边抽屉 | R:- | A:R.drawable.ic_navigation_menu | S:tint 绑定 colorControlNormal 随主题着色
+ic_notification_enhanced_encryption.xml[FU2T]: F:24dp 矢量图标，绘制绘制带加号的锁，用于加密增强设置项 | R:- | A:R.drawable.ic_notification_enhanced_encryption | S:tint 绑定 colorControlNormal 随主题着色
+ic_qu_camera_launcher.xml[FU2T]: F:相机快捷方式层叠图标，由快捷方式背景与相机前景组成 | R:- | A:R.drawable.ic_qu_camera_launcher | S:layer-list 用 2dp 背景与 12dp 前景内边距
+ic_qu_shadowsocks_foreground.xml[FU2T]: F:Shadowsocks 快捷方式前景矢量图，绘制抽象影子图形 | R:- | A:R.drawable.ic_qu_shadowsocks_foreground | S:路径名 path，填充黑色由外层图标着色
+ic_qu_shadowsocks_launcher.xml[FU2T]: F:Shadowsocks 快捷方式层叠图标，由快捷方式背景与前景矢量组成 | R:- | A:R.drawable.ic_qu_shadowsocks_launcher | S:layer-list 用 2dp 背景与 12dp 前景内边距
+ic_service_active.xml[FU2T]: F:128dp 矢量图标，绘制128dp 彩色通知图标，绘制品牌粉色块，用于前台服务通知 | R:- | A:R.drawable.ic_service_active | S:填充硬编码 #fb7299，不随主题着色
+ic_service_busy.xml[FU2T]: F:24dp 忙碌状态矢量图，绘制带路径名的状态图形 | R:- | A:R.drawable.ic_service_busy | S:路径名 path，白色填充供着色
+ic_service_connected.xml[FU2T]: F:已连接状态的动画矢量，把忙碌图标路径动画到连接态 | R:- | A:R.drawable.ic_service_connected | S:动画驱动 path 的 pathData，目标引用 ic_service_busy
+ic_service_connecting.xml[FU2T]: F:连接中状态的动画矢量，给空闲图标加删除线动画 | R:- | A:R.drawable.ic_service_connecting | S:动画驱动删除线与遮罩的 pathData
+ic_service_idle.xml[FU2T]: F:24dp 空闲状态矢量图，含删除线与镂空遮罩两条路径 | R:- | A:R.drawable.ic_service_idle | S:路径名 strike_thru_path、strike_thru_mask 供动画引用
+ic_service_stopped.xml[FU2T]: F:已停止状态的动画矢量，把空闲图标的删除线收起 | R:- | A:R.drawable.ic_service_stopped | S:动画驱动删除线与遮罩的 pathData
+ic_service_stopping.xml[FU2T]: F:停止中状态的动画矢量，把忙碌图标路径动画到停止态 | R:- | A:R.drawable.ic_service_stopping | S:动画驱动 path 的 pathData，目标引用 ic_service_busy
+ic_social_emoji_symbols.xml[FU2T]: F:24dp 矢量图标，绘制绘制多个符号表情，用于图标或分组标识选项 | R:- | A:R.drawable.ic_social_emoji_symbols | S:由 7 条 path 组成
+ic_social_share.xml[FU2T]: F:24dp 矢量图标，绘制三节点相连的分享符号，用于分享入口 | R:- | A:R.drawable.ic_social_share | S:autoMirrored 为 true，tint 为 colorControlNormal
+terminal_scroll_shape.xml[FU1T]: F:形状资源，定义 4dp 宽、colorPrimary 实心的滚动条或分隔条 | R:- | A:R.drawable.terminal_scroll_shape | S:当前代码未引用，属遗留资源
+
+===/<repository>/app/src/main/java/moe/matsuri/nb4a/===
+NativeInterface.kt[IN8M]: F:实现 libbox 与 nb4a 平台接口：protect 套接字、创建 TUN、按 UID 归属应用与枚举平台网卡 | R:code:app/src/main/java/moe/matsuri/nb4a/PlatformInterfaceFilter.kt,code:app/src/main/java/moe/matsuri/nb4a/ProtectDiagnostics.kt,code:app/src/main/java/io/nekohasekai/sagernet/utils/PackageCache.kt | A:NativeInterface,autoDetectInterfaceControl,openTun,findConnectionOwner,getInterfaces,selector_OnProxySelected | S:protect 失败必须抛异常让核心感知；getInterfaces 要过滤 VPN 网络并返回 JSON，否则 Android 16 的 netlink 枚举被 SELinux 拒绝
+PlatformInterfaceFilter.kt[IN3T]: F:判断网络是否属于 VPN，用于过滤核心枚举到的平台网卡 | R:- | A:PlatformInterfaceFilter,isVpnNetwork | S:有 VPN 传输或缺少 NOT_VPN 能力任一成立即判为 VPN
+ProtectDiagnostics.kt[RO4T]: F:统计 protect 调用成功、失败与无服务次数并记录日志 | R:- | A:ProtectDiagnostics,record,evaluate,clearIfSame | S:clearIfSame 按引用比较，只清理仍指向自己的全局引用
+Protocols.kt[CG4T]: F:协议通用工具：配置去重、协议配色与测速错误消息友好化 | R:- | A:Protocols,Deduplication,getProtocolColor,genFriendlyMsg | S:去重哈希为地址加端口加协议类型，ConfigBean 直接比较配置文本
+SingBoxOptions.java[FC8L]: F:sing-box 配置模型：各入站出站、路由、DNS 与 TLS 选项类及 Gson 序列化适配器 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt | A:SingBoxOptions,SingBoxOption,CustomSingBoxOption,SingBoxOptionAdapter | S:仅支持序列化不支持反序列化；_hack_config_map 与 _hack_custom_config 会合并进输出；Gson 2.14 后需用 getDelegateAdapter 取具体类型适配器
+SingBoxOptionsUtil.kt[DC7S]: F:把界面配置的域名/IP 规则列表与域名策略转换为 sing-box DNS 规则、路由规则字段并生成本地 RuleSet | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt,code:app/src/main/java/moe/matsuri/nb4a/SingBoxOptions.java,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:domainStrategy,makeSingBoxRule,checkEmpty,generateRuleSet | S:domainStrategy 把配置值中的 auto 替换为空串（server 场景替换为 prefer_ipv4）；IP 规则中 geoip:private 映射为 ip_is_private 而非 rule_set；空列表字段置 null，但 Rule 的 IP 分支不把空 rule_set 置 null 而 DNS 分支会置 null；裸域名值按 domain_suffix 小写处理
+TempDatabase.kt[PD4T]: F:提供以 KeyValuePair 为实体的内存 Room 数据库，供配置缓存读写使用 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/preference/KeyValuePair.kt | A:TempDatabase,profileCacheDao | S:内存库，进程结束即丢失；构建时允许主线程查询且查询在 GlobalScope 线程执行
+
+===/<repository>/app/src/main/java/moe/matsuri/nb4a/net/===
+LocalResolverImpl.kt[IN7S]: F:实现 libcore.LocalDNSTransport，用 Android DnsResolver 为 sing-box 本地 DNS 提供 raw 报文查询与按 A/AAAA 的域名解析 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/BoxInstance.kt | A:LocalResolverImpl,raw,networkHandle,exchange,lookup | S:API<29 时 raw() 返回 false 并退回阻塞 InetAddress 解析；非 ErrnoException 错误统一上报 errno 114514；所有查询绑定 SagerNet.underlyingNetwork 并带 FLAG_NO_RETRY；网络后缀 4/6 决定 TYPE_A/TYPE_AAAA
+
+===/<repository>/app/src/main/java/moe/matsuri/nb4a/plugin/===
+Plugins.kt[IE6S]: F:按插件 id 查找原生插件 Provider，区分 SagerNet 与 Matsuri 两种 authority 前缀并处理内置插件回退与冲突提示 | R:code:app/src/main/java/io/nekohasekai/sagernet/plugin/PluginManager.kt,code:app/src/main/java/io/nekohasekai/sagernet/utils/PackageCache.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt | A:Plugins,isExe,getPlugin,getPluginExternal,displayExeProvider,preferExePrefix | S:getPlugin 找不到外部插件时返回 authority 为 moe.matsuri.exe. 的伪 ProviderInfo 表示内置 so；先查 queryIntentContentProviders 再查 PackageCache；多候选时优先 moe.matsuri.exe. 前缀，仍冲突则弹 Toast 并取第一个
+
+===/<repository>/app/src/main/java/moe/matsuri/nb4a/proxy/===
+PreferenceBinding.kt[DC5T]: F:用反射把协议 Bean 的 public 字段与 profileCacheStore 缓存项双向同步，支持 Text、TextToInt、Int、Bool 四种类型 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/moe/matsuri/nb4a/proxy/PreferenceBindingManager.kt | A:PreferenceBinding,Type,fromCache,writeToCache,preference | S:字段名即缓存 key，找不到字段时静默跳过不报错；disable=true 时读写都不执行；preference 为 lazy 查找，未设置 pf 时访问会抛异常
+PreferenceBindingManager.kt[DC4T]: F:收集一组 PreferenceBinding 并对同一 Bean 批量执行写缓存或读缓存，同时把 PreferenceFragmentCompat 分发给各绑定 | R:code:app/src/main/java/moe/matsuri/nb4a/proxy/PreferenceBinding.kt | A:PreferenceBindingManager,add,fromCacheAll,writeToCacheAll,setPreferenceFragment | S:add 返回传入的 binding 以便链式声明；批量方法先给所有项赋同一个 bean 再逐项执行
+
+===/<repository>/app/src/main/java/moe/matsuri/nb4a/proxy/anytls/===
+AnyTLSBean.java[DN5T]: F:AnyTLS 协议节点 Bean，保存密码、SNI、ALPN、证书、uTLS 指纹、ECH 配置并支持 Kryo 序列化与克隆 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/KryoConverters.java,code:app/src/main/java/moe/matsuri/nb4a/proxy/anytls/AnyTLSFmt.kt | A:AnyTLSBean,CREATOR,initializeDefaultValues,clone | S:serialize 先写版本号 0 再写父类字段，新增字段只能追加在末尾以兼容旧数据；null 字符串初始化为空串，allowInsecure 默认 false
+AnyTLSFmt.kt[DN6T]: F:生成 anytls 协议的 sing-box 出站配置，并在 AnyTLSBean 与 anytls:// 分享链接之间双向转换 | R:code:app/src/main/java/moe/matsuri/nb4a/proxy/anytls/AnyTLSBean.java,code:app/src/main/java/moe/matsuri/nb4a/SingBoxOptions.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt | A:buildSingBoxOutboundAnyTLSBean,toUri,parseAnytls | S:TLS 始终 enabled，sni/alpn/证书/uTLS/ECH 为空时不写入对应字段；解析时把 anytls:// 替换为 https:// 再按 HttpUrl 解析，insecure 仅 1 或 true 生效，用户名即密码
+AnyTLSSettingsActivity.kt[AU4T]: F:AnyTLS 节点编辑界面，用 PreferenceBinding 绑定偏好布局与 AnyTLSBean 的地址、密码及 TLS 字段 | R:code:app/src/main/java/moe/matsuri/nb4a/proxy/PreferenceBinding.kt,code:app/src/main/res/xml/anytls_preferences.xml | A:AnyTLSSettingsActivity | S:init 把 Bean 写入缓存、serialize 从缓存读回；未绑定 echConfig，端口用 Port 修饰器，密码用 PasswordSummaryProvider
+
+===/<repository>/app/src/main/java/moe/matsuri/nb4a/proxy/config/===
+ConfigBean.java[DN5T]: F:自定义配置节点 Bean，保存整份 sing-box 配置或单个出站 JSON，并提供显示名与类型推断 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/internal/InternalBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/KryoConverters.java,code:app/src/main/java/moe/matsuri/nb4a/utils/JavaUtil.java | A:ConfigBean,displayName,displayType,clone | S:type 0 表示完整 config、1 表示 outbound；type=1 且 JSON 含 type 字段时 displayType 返回该类型加 (sing-box)；Kryo 先写版本号 0
+ConfigSettingActivity.kt[AU4T]: F:自定义配置编辑界面，在 ConfigBean 与 DataStore 缓存间搬运 outbound 标志、名称和 JSON 正文 | R:code:app/src/main/java/moe/matsuri/nb4a/proxy/config/ConfigBean.java,code:app/src/main/java/moe/matsuri/nb4a/ui/EditConfigPreference.kt | A:ConfigSettingActivity | S:isOutboundOnly 存在 profileCacheStore，配置正文写 DataStore.serverConfig；除 PROFILE_DIRTY 外任意偏好变更都置 DataStore.dirty=true
+
+===/<repository>/app/src/main/java/moe/matsuri/nb4a/proxy/neko/===
+NekoBean.java[DN4T]: F:插件协议节点 Bean，保存插件包 id、协议 id 与共享 JSON 存储，并关闭映射与连通性探测 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java | A:NekoBean,tryParseJSON,canMapping,displayType | S:sharedStorage 序列化为 JSON 字符串，解析失败回退为空 JSONObject；plgId 默认 moe.matsuri.plugin.donotexist；displayType 固定返回 invalid，canMapping/canICMPing/canTCPing 均为 false
+
+===/<repository>/app/src/main/java/moe/matsuri/nb4a/proxy/shadowtls/===
+ShadowTLSBean.java[DN5T]: F:ShadowTLS 节点 Bean，继承 StandardV2RayBean 并新增协议版本与密码字段 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/StandardV2RayBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/KryoConverters.java,code:app/src/main/java/moe/matsuri/nb4a/proxy/shadowtls/ShadowTLSFmt.kt | A:ShadowTLSBean,version,password,clone | S:initializeDefaultValues 强制 security 为 tls，version 默认 3；新增字段写在父类序列化之后
+ShadowTLSFmt.kt[DN5T]: F:生成 shadowtls 协议的 sing-box 出站配置，TLS 部分复用标准 V2Ray TLS 构建 | R:code:app/src/main/java/moe/matsuri/nb4a/proxy/shadowtls/ShadowTLSBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/V2RayFmt.kt | A:buildSingBoxOutboundShadowTLSBean | S:type 固定 shadowtls，tls 字段整体由 buildSingBoxOutboundTLS 生成，不在此处另行拼装
+ShadowTLSSettingsActivity.kt[AU4T]: F:ShadowTLS 节点编辑界面，绑定 shadowtls_preferences 与 ShadowTLSBean 的地址、密码、版本及 TLS 字段 | R:code:app/src/main/java/moe/matsuri/nb4a/proxy/PreferenceBinding.kt,code:app/src/main/res/xml/shadowtls_preferences.xml | A:ShadowTLSSettingsActivity | S:createPreferences 中先 setPreferenceFragment 才能用 binding.preference 取控件；init 写缓存、serialize 读回
+
+===/<repository>/app/src/main/java/moe/matsuri/nb4a/ui/===
+ColorPickerPreference.kt[AU4S]: F:主题色选择偏好，在对话框网格中展示 material_colors 色点，点击后持久化主题编号并回调变更 | R:code:app/src/main/java/io/nekohasekai/sagernet/utils/Theme.kt,code:app/src/main/res/xml/settings_home_preferences.xml | A:ColorPickerPreference,getNekoImageViewAtColor,getNekoAtColor,onClick | S:持久化的是颜色数组下标加一后的主题 id，与 Theme.kt 的编号约定强绑定；仅首次绑定向 widget_frame 添加色点
+ConnectionTestNotification.kt[AU4T]: F:在 connection-test 通知渠道显示连接测试的进度条，测试结束时取消该通知 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt,code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt | A:ConnectionTestNotification,updateNotification | S:固定通知 id 1001 与渠道 connection-test；finished 为 true 时只取消通知不再发送；异常仅记日志不外抛
+Dialogs.kt[AU3T]: F:提供主线程弹出异常对话框与可选中文本消息对话框的通用方法 | R:code:app/src/main/java/io/nekohasekai/sagernet/ktx/Logs.kt | A:Dialogs,logExceptionAndShow,message | S:弹窗一律切主线程；异常框不可取消，确定后执行回调
+EditConfigPreference.kt[AU4T]: F:点击跳转 ConfigEditActivity 的配置编辑偏好，摘要显示行数或未设置，可切换为 configurationStore 的键 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/ConfigEditActivity.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:EditConfigPreference,useConfigStore,getSummary,notifyChanged | S:调用 useConfigStore 后读写 DataStore.configurationStore 而非 serverConfig，并通过 Intent extra 传递 useConfigStore=1 与 key
+ExtendedKeyboard.kt[AU4S]: F:扩展键盘 RecyclerView，用 ListAdapter 渲染按键条目并在点击时回调对应字符串 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/ConfigEditActivity.kt | A:ExtendedKeyboard,setKeyListener,submitList,OnKeyListener | S:必须先调用 setKeyListener 初始化 keyAdapter 再 submitList，否则抛未初始化异常
+LongClickListPreference.kt[AU3T]: F:支持长按回调的 ListPreference，长按条目时触发外部监听器 | R:code:app/src/main/res/xml/advanced_preferences.xml | A:LongClickListPreference,setOnLongClickListener | S:未设置监听器时长按返回 true 消费事件
+LongClickMenuPreference.kt[AU3T]: F:支持长按回调的简易菜单偏好，继承 SimpleMenuPreference 并在长按时触发外部监听器 | R:code:app/src/main/java/moe/matsuri/nb4a/ui/SimpleMenuPreference.kt | A:LongClickMenuPreference,setOnLongClickListener | S:未设置监听器时长按返回 true 消费事件
+LongClickSwitchPreference.kt[AU3T]: F:支持长按回调的 SwitchPreference，长按条目时触发外部监听器 | R:code:app/src/main/java/moe/matsuri/nb4a/ui/LongClickListPreference.kt | A:LongClickSwitchPreference,setOnLongClickListener | S:未设置监听器时长按返回 true 消费事件
+MTUPreference.kt[AU4T]: F:MTU 选择偏好，摘要直接显示数值，长按弹出数字输入框自定义 1000 到 10000 之间的 MTU | R:code:app/src/main/res/xml/advanced_preferences.xml,code:app/src/main/res/layout/layout_mtu_help.xml | A:MTUPreference | S:长按输入的 MTU 超出 1000..10000 直接忽略不写入；摘要始终返回当前 value 字符串
+SimpleMenuPreference.kt[AU4T]: F:仿 Material 简易菜单的 DropDownPreference，下拉项单选高亮并在设值时刷新当前选中位置 | R:code:app/src/main/res/layout/simple_menu_dropdown_item.xml | A:SimpleMenuPreference,setValue,createAdapter | S:选中项背景用 colorMaterial100，其余用 preference_simple_menu_background；setValue 需手动更新 currentPosition 并通知 adapter
+UrlTestPreference.kt[AU4T]: F:URL 测试地址偏好，在编辑对话框中附带并发数输入，保存时写回 DataStore.connectionTestConcurrent | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/res/layout/layout_urltest_preference_dialog.xml | A:UrlTestPreference,concurrent | S:并发数非法或小于等于 0 时回退为 5；并发输入框仅在对话框绑定时从 DataStore 读取
+
+===/<repository>/app/src/main/java/moe/matsuri/nb4a/utils/===
+JavaUtil.java[CG5M]: F:Java 侧通用工具：反转义 JS 字符串、修复 WebView 数据目录锁、获取进程名、十六进制转换与共享 Gson 实例 | R:code:app/src/main/java/io/nekohasekai/sagernet/ktx/Logs.kt,code:app/src/main/java/moe/matsuri/nb4a/utils/Util.kt,code:app/src/main/java/moe/matsuri/nb4a/proxy/config/ConfigBean.java | A:JavaUtil,unescapeString,handleWebviewDir,getProcessName,bytesToHex,gson | S:gson 为 prettyPrinting、lenient、LONG_OR_DOUBLE 且禁用 HTML 转义，全项目 JSON 解析共用；handleWebviewDir 仅 API>=28 生效，非主进程先设 dataDirectorySuffix 避免多进程 WebView 锁冲突
+KotlinUtil.kt[CG4T]: F:Kotlin 扩展工具：清理 WebView 缓存目录、按名称取 drawable、字节数格式化与按行或逗号切分字符串 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt,code:app/src/main/java/moe/matsuri/nb4a/proxy/anytls/AnyTLSFmt.kt | A:cleanWebview,recreate,getDrawableByName,toBytesString,listByLineOrComma | S:toBytesString 用 Locale.ROOT 按 1024 进制输出 GiB/MiB/KiB；cleanWebview 在后台进程时拼接 app_webview_<process> 后缀
+LogRedactor.kt[CS6T]: F:在日志离开设备前按正则脱敏密码、UUID、token、URL 用户信息与查询参数等凭据 | R:code:app/src/main/java/moe/matsuri/nb4a/utils/SendLog.kt | A:LogRedactor,redact | S:敏感键名不要求词边界以覆盖 localProxyPassword 等复合名；裸 UUID 无论字段名一律替换为 ***；仅作兜底，调用方仍不得在 release 日志打印密钥
+NGUtil.kt[CG4M]: F:从 v2rayNG 移植的工具集：剪贴板、Base64 编解码、IP 地址判断、URL 编解码、UUID 生成与资产读取 | R:code:app/src/main/java/moe/matsuri/nb4a/utils/Util.kt,code:app/src/main/java/moe/matsuri/nb4a/utils/JavaUtil.java | A:NGUtil,decode,encode,isIpAddress,isPureIpAddress,getUuid | S:decode 失败返回空串，末尾带等号时去填充重试；isIpAddress 兼容 CIDR、::ffff: 映射与 [ipv6]:port；getUuid 去掉连字符
+SendLog.kt[AO5T]: F:汇总崩溃报告头、logcat 与 neko.log，整体脱敏后写入缓存文件并通过 FileProvider 分享 | R:code:app/src/main/java/moe/matsuri/nb4a/utils/LogRedactor.kt,code:app/src/main/java/io/nekohasekai/sagernet/utils/CrashHandler.kt | A:SendLog,sendLog,getNekoLog | S:必须拼完整份报告后一次性 redact，禁止分节脱敏；FileProvider authority 为 BuildConfig.APPLICATION_ID 加 .cache；getNekoLog 的 max 小于 1 表示读取全部
+Util.kt[CG6M]: F:共享工具：Base64 编解码、zlib 压缩解压、JSON 深合并、截取子串、时间格式化与文件名解码等 | R:code:app/src/main/java/moe/matsuri/nb4a/utils/JavaUtil.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/UniversalFmt.kt | A:Util,b64Decode,b64EncodeUrlSafe,b64EncodeOneLine,zlibCompress,mergeMap | S:b64Decode 先把 -_ 换成 +/ 再严格校验字符，非法输入抛 IllegalStateException 而非返回空串；纯 Kotlin 编解码以保证 JVM 可单测；mergeMap 中 +key 为列表前置、key+ 为列表追加
+WebViewUtil.kt[CG3T]: F:WebView 辅助：统一记录加载错误日志，并按资源路径后缀返回对应 MIME 的拦截响应 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/WebviewFragment.kt | A:WebViewUtil,onReceivedError,interceptRequest | S:仅 .js 与 .html 有专门 MIME，其余 text/plain；资源为空返回空响应体
+
+===/<repository>/app/src/main/res/color/===
+chip_background.xml[FU1T]: F:Chip 背景色状态列表：选中或勾选时用 colorSecondaryContainer，其余用 colorSurfaceContainerLow | R:- | A:- | S:状态顺序决定优先级，选中与勾选规则须在默认项之前
+chip_ripple_color.xml[FU1T]: F:Chip 水波纹色状态列表，按 pressed、focused、hovered 选择颜色与 mtrl 透明度 | R:- | A:- | S:透明度取 mtrl_low_ripple_* 尺寸，按下态用 primaryOrText
+chip_text_color.xml[FU1T]: F:Chip 文字颜色状态列表：选中或勾选用 colorOnSecondaryContainer，禁用降为 0.38 透明 | R:- | A:- | S:最后一项为禁用兜底并带 alpha=0.38
+navigation_icon.xml[FU1T]: F:底部导航图标着色选择器：选中用 colorOnSecondaryContainer，未选用 colorOnSurfaceVariant | R:- | A:- | S:仅依据 state_checked 区分两种颜色
+navigation_item.xml[FU1T]: F:底部导航项背景选择器：选中用 colorSecondaryContainer，未选透明 | R:- | A:- | S:未选中项背景固定为 @android:color/transparent
+
+===/<repository>/app/src/main/res/drawable-v26/===
+ic_qu_camera_launcher.xml[FU1T]: F:API 26+ 自适应启动图标：灰底加内缩 30.303% 的相机图标前景 | R:- | A:- | S:inset 30.303% 由 44dp 图标缩放到 52dp 计算得出，勿随意改
+ic_qu_shadowsocks_launcher.xml[FU1T]: F:API 26+ 自适应启动图标：灰底加内缩 30.303% 的 Shadowsocks 前景 | R:- | A:- | S:inset 30.303% 由 44dp 图标缩放到 52dp 计算得出，勿随意改
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/ui/profile/===
+ChainSettingsActivity.kt[EU6M]: F:链式代理编辑页，维护有序的代理列表并校验循环引用 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/internal/ChainBean.java,code:app/src/main/java/io/nekohasekai/sagernet/database/ProfileManager.kt,code:app/src/main/java/io/nekohasekai/sagernet/ui/ProfileSelectActivity.kt | A:ChainSettingsActivity,testProfileAllowed,ProxiesAdapter | S:递归检查候选链是否包含自身以防循环；拖拽排序与滑动删除都置 dirty
+ConfigEditActivity.kt[EU5S]: F:自定义配置编辑页，提供带扩展键盘的代码编辑、格式化与保存 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ThemedActivity.kt,code:app/src/main/java/moe/matsuri/nb4a/ui/ExtendedKeyboard.kt | A:ConfigEditActivity,formatText,saveAndExit,UnsavedChangesDialogFragment | S:返回时若有未保存改动先弹确认框；键盘高度按 IME insets 调整
+HttpSettingsActivity.kt[EU3T]: F:HTTP 代理配置编辑页，复用标准 V2Ray 设置界面 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/StandardV2RaySettingsActivity.kt | A:HttpSettingsActivity,createEntity | S:-
+HysteriaSettingsActivity.kt[EU5S]: F:Hysteria 配置编辑页，绑定认证方式、协议版本、混淆与带宽参数 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/hysteria/HysteriaBean.java,code:app/src/main/java/io/nekohasekai/sagernet/fmt/hysteria/HysteriaFmt.kt | A:HysteriaSettingsActivity,updateVersion,updateProtocol | S:切换协议版本时按版本显隐对应设置项
+MieruSettingsActivity.kt[EU4T]: F:Mieru 配置编辑页，绑定传输协议、MTU 与端口范围 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/mieru/MieruBean.java | A:MieruSettingsActivity | S:新建配置时套用 MieruBean 默认值
+NaiveSettingsActivity.kt[EU4T]: F:Naive 配置编辑页，绑定地址、认证与 QUIC 相关选项 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/naive/NaiveBean.java | A:NaiveSettingsActivity | S:-
+ProfileSettingsActivity.kt[EU6M]: F:所有配置编辑页的抽象基类，负责装载 Bean、保存、菜单与自定义配置编辑 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/ProfileManager.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/AbstractBean.java | A:ProfileSettingsActivity,saveAndExit,UnsavedChangesDialogFragment,DeleteConfirmationDialogFragment | S:新建时 editingId 为 0；只有基本分组且存在其他基本分组时才显示删除菜单
+SSHSettingsActivity.kt[EU4T]: F:SSH 配置编辑页，绑定认证方式、密码、私钥与口令 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ssh/SSHBean.java | A:SSHSettingsActivity,updateAuthType | S:认证方式决定密码与私钥项的显隐
+ShadowsocksSettingsActivity.kt[EU4T]: F:Shadowsocks 配置编辑页，用偏好绑定器同步插件、插件选项与 UoT | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/shadowsocks/ShadowsocksBean.java | A:ShadowsocksSettingsActivity | S:插件名与插件选项从缓存读取后再写回 Bean
+SocksSettingsActivity.kt[EU4T]: F:SOCKS 配置编辑页，绑定版本、账号密码与地址端口 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/socks/SOCKSBean.java | A:SocksSettingsActivity,updateProtocol | S:协议版本决定是否显示认证字段
+StandardV2RaySettingsActivity.kt[EU5S]: F:VMess、Trojan、HTTP 共用的标准 V2Ray 配置编辑页，绑定传输与 TLS 字段 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/StandardV2RayBean.java,code:app/src/main/java/moe/matsuri/nb4a/proxy/PreferenceBindingManager.kt | A:StandardV2RaySettingsActivity | S:用 PreferenceBindingManager 声明式绑定字段，不再逐个手写读写
+TrojanGoSettingsActivity.kt[EU5S]: F:Trojan-Go 配置编辑页，绑定 SNI、传输方式与可选的 Shadowsocks 加密 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/trojan_go/TrojanGoBean.java | A:TrojanGoSettingsActivity,updateNetwork,updateEncryption | S:encryption 以 ss;method:password 形式存于单字段，界面拆成多项编辑
+TrojanSettingsActivity.kt[EU3T]: F:Trojan 配置编辑页，复用标准 V2Ray 设置界面 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/StandardV2RaySettingsActivity.kt | A:TrojanSettingsActivity,createEntity | S:-
+TuicSettingsActivity.kt[EU4T]: F:TUIC 配置编辑页，绑定 UUID、密码、拥塞控制与 SNI 开关 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/tuic/TuicBean.java | A:TuicSettingsActivity | S:关闭 SNI 时隐藏 SNI 输入项
+VMessSettingsActivity.kt[EU3T]: F:VMess 配置编辑页，复用标准 V2Ray 设置界面 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/VMessBean.java | A:VMessSettingsActivity,createEntity | S:-
+WireGuardSettingsActivity.kt[EU4T]: F:WireGuard 配置编辑页，绑定本地地址、密钥对、对端公钥与 MTU | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/wireguard/WireGuardBean.java | A:WireGuardSettingsActivity | S:用 PreferenceBindingManager 绑定密钥与保留字段
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/utils/===
+Commandline.kt[CG4S]: F:把参数列表转成带引号转义的命令行字符串，并反向解析为参数数组 | R:- | A:Commandline,toString,translateCommandline | S:移植自 Ant，单双引号与反斜杠按状态机处理
+CrashHandler.kt[RO6S]: F:全局未捕获异常处理器，生成含系统属性与堆栈的崩溃报告并脱敏凭据 | R:code:app/src/main/java/io/nekohasekai/sagernet/ktx/Logs.kt | A:CrashHandler,uncaughtException,formatThrowable,buildReportHeader | S:导出前按键名过滤 password、token、uuid 等敏感属性，不依赖后置脱敏
+DefaultNetworkListener.kt[CN6S]: F:用单 actor 汇聚 ConnectivityManager 回调，向调用方提供默认网络与变化通知 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt | A:DefaultNetworkListener,start,get,stop | S:通过唯一 actor 串行化回调避免竞态；无缓存网络时回退查询系统活动网络
+PackageCache.kt[CG5T]: F:缓存已安装应用与 UID 的对应关系，供分应用代理与流量归属查询 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:PackageCache,register,reload,get,loadLabel | S:启动时异步加载并用 Mutex 等待首次完成；应用变更广播触发重载
+Subnet.kt[CG3T]: F:表示 CIDR 子网，支持解析、包含匹配与按地址前缀排序 | R:- | A:Subnet,fromString,Immutable,matches | S:比较时把字节按无符号处理，IPv4 排在 IPv6 前
+Theme.kt[CU4S]: F:应用主题管理，定义调色板编号并按设置应用日间或夜间主题 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ThemedActivity.kt | A:Theme,apply,applyDialog,getTheme | S:主题编号与设置项一一对应，不可调整顺序
+
+===/<repository>/app/src/main/java/io/nekohasekai/sagernet/widget/===
+AppListPreference.kt[EU3T]: F:分应用代理的偏好项，显示已选应用数量并跳转应用选择页 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:AppListPreference,postUpdate | S:摘要按 routePackages 行数统计
+AutoCollapseTextView.kt[EU2T]: F:文本过长时自动折叠的 TextView，可展开收起 | R:- | A:AutoCollapseTextView,onTextChanged,onTouchEvent | S:焦点变化与触摸都要重置折叠状态
+FabProgressBehavior.kt[EU2T]: F:浮动按钮的协调布局行为，随底部栏高度调整位置 | R:- | A:FabProgressBehavior,layoutDependsOn,onLayoutChild | S:依赖父布局中唯一子控件并加上自身轨道厚度
+GroupPreference.kt[EU3T]: F:分组选择偏好项，列出所有分组并显示当前选择 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/ProxyGroup.kt | A:GroupPreference,getSummary | S:摘要从 groupDao.allGroups 实时查询
+LinkOrContentPreference.kt[EU3T]: F:可填链接或内容的偏好项，校验 URL 与内容非空 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/ConfigEditActivity.kt | A:LinkOrContentPreference,validate | S:输入链接时必须能解析为 http/https URL
+OutboundPreference.kt[EU3T]: F:出站选择偏好项，读取并显示已路由到的出站 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:OutboundPreference,getSummary | S:值存于 profileCacheStore 的 key+Long 项
+QRCodeDialog.kt[EU4S]: F:二维码弹窗，把配置链接编码为二维码并显示名称 | R:- | A:QRCodeDialog,onCreateView | S:用 ISO-8859-1 编码提示兼容扫描端；尺寸取屏幕或默认值
+ServiceButton.kt[EU5S]: F:主界面启停按钮，按服务状态切换图标动画并联动进度指示器 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/java/io/nekohasekai/sagernet/ui/MainActivity.kt | A:ServiceButton,changeState,initProgress,onCreateDrawableState | S:动画队列串行播放，状态切换时先停止旧动画再启动新动画
+StatsBar.kt[EU6M]: F:底部状态栏，显示服务状态、上下行速率与连接测试结果 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt,code:app/src/main/java/io/nekohasekai/sagernet/ui/MainActivity.kt | A:StatsBar,changeState,updateSpeed,testConnection,YourBehavior | S:stateGeneration 防止切节点后旧测试结果回写；超时按设置重试一次
+UndoSnackbarManager.kt[EU3T]: F:删除操作的撤销条管理器，收集待删项并在提示消失时提交 | R:- | A:UndoSnackbarManager,remove,flush | S:连续删除合并进同一提示，撤销时回调还原
+UserAgentPreference.kt[EU3T]: F:自定义 User-Agent 偏好项，显示当前 UA 并支持恢复默认 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:UserAgentPreference,getSummary | S:摘要为空时显示默认 UA
+WindowInsetsListeners.kt[EU2T]: F:窗口边距监听器单例，给视图应用系统栏与输入法边距 | R:- | A:ListListener,onApplyWindowInsets | S:-
+
+===/<repository>/app/src/main/res/menu/===
+add_group_menu.xml[FU1T]: F:分组页菜单，含全部更新与新建分组两项 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/GroupFragment.kt | A:action_update_all,action_new_group | S:两项均 ifRoom，图标用 update 与 playlist_add
+add_profile_menu.xml[FU2S]: F:配置页菜单，含搜索、新增配置嵌套子菜单与杂项菜单 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt | A:action_search,action_add,action_misc,action_new_vless | S:action_misc 标题为空串仅显示图标；action_order 为 single 单选组
+add_route_menu.xml[FU1T]: F:路由页菜单，含新建路由、重置路由与管理资源 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/RouteFragment.kt | A:action_new_route,action_reset_route,action_manage_assets | S:新建路由 ifRoom，其余两项 showAsAction 为 never
+app_list_menu.xml[FU1T]: F:应用选择菜单，含反选、清空选择、从剪贴板导入导出 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/AppListActivity.kt | A:action_invert_selections,action_clear_selections,action_export_clipboard | S:仅 clear_selections 设 showAsAction 为 never
+group_action_menu.xml[FU1T]: F:分组操作菜单，含分享订阅、导出与清空配置三项及二级子菜单 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/GroupFragment.kt | A:action_share_subscription,action_export,action_clear | S:分享与导出各含剪贴板/二维码或文件两个子项
+import_asset_menu.xml[FU2T]: F:导入资产页工具栏菜单，提供 action_import_file 导入文件按钮 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/AssetsActivity.kt | A:R.menu.import_asset_menu,action_import_file | S:唯一菜单项始终显示在工具栏
+logcat_menu.xml[FU2T]: F:日志页工具栏菜单，含刷新、发送日志、清除日志三项 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/LogcatFragment.kt | A:R.menu.logcat_menu,action_refresh,action_send_logcat,action_clear_logcat | S:清除日志按钮 always，其余两项 ifRoom
+main_drawer_menu.xml[FU2T]: F:主界面抽屉导航菜单，分主功能、杂项、关于三组 | R:code:app/src/main/res/layout/layout_main.xml | A:R.menu.main_drawer_menu,nav_configuration,nav_settings,nav_about | S:三组均 checkableBehavior=single 单选
+per_app_proxy_menu.xml[FU2T]: F:分应用代理页菜单，提供反选、清空与剪贴板导入导出 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/AppManagerActivity.kt | A:R.menu.per_app_proxy_menu,action_invert_selections,action_clear_selections,action_export_clipboard,action_import_clipboard | S:导入剪贴板 always，反选与清空仅在溢出菜单
+profile_actions_menu.xml[FU2T]: F:配置项长按菜单，含编辑、分享二维码与剪贴板、导出配置和删除 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt | A:R.menu.profile_actions_menu,action_edit_profile,action_group_qr,action_group_clipboard,action_delete_profile | S:二维码与剪贴板子菜单分 standard 和 SN Link
+profile_apply_menu.xml[FU2T]: F:配置编辑页菜单，仅提供 action_apply 应用按钮 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/ConfigEditActivity.kt | A:R.menu.profile_apply_menu,action_apply | S:action_apply 常驻并绑定快捷键 s
+profile_config_menu.xml[FU2T]: F:分组、配置与路由设置共用菜单，含删除、应用及隐藏扩展项 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/ProfileSettingsActivity.kt | A:R.menu.profile_config_menu,action_delete,action_apply,action_create_shortcut,action_move | S:apply 常驻，delete 为 ifRoom，后四项默认隐藏
+scanner_menu.xml[FU2T]: F:扫码页菜单，提供从图片导入的 action_import_file 按钮 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ScannerActivity.kt | A:R.menu.scanner_menu,action_import_file | S:唯一菜单项常驻，快捷键为 o
+traffic_item_menu.xml[FU2T]: F:流量明细项长按菜单，含复制、打开应用/设置/商店与创建规则 | R:- | A:R.menu.traffic_item_menu,copy_label,copy_package_name,open_app,create_rule | S:当前代码未见 inflate 引用
+traffic_menu.xml[FU2T]: F:流量页菜单，仅含清除流量统计的 action_clear_traffic_statistics | R:- | A:R.menu.traffic_menu,action_clear_traffic_statistics | S:当前代码未见 inflate 引用，同 ID 见于 add_profile_menu
+yacd_menu.xml[FU2T]: F:WebView 面板工具栏菜单，提供设置面板 URL 与关闭 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/WebviewFragment.kt | A:R.menu.yacd_menu,action_set_url,close | S:两项均无图标，标题用 set_panel_url 与 mal_close
+
+===/<repository>/app/src/main/res/mipmap-anydpi-v26/===
+ic_launcher.xml[FU2T]: F:自适应启动图标定义，背景用颜色、前景用 mipmap 前景图 | R:code:app/src/main/AndroidManifest.xml | A:ic_launcher | S:未声明 monochrome 层，忽略 MonochromeLauncherIcon 检查
+
+===/<repository>/app/src/main/res/raw-zh-rCN/===
+insecure.txt[FL2T]: F:中文版不安全配置警告，说明流量可被审查者完全看见且可篡改 | R:- | A:R.raw.insecure | S:对应 raw/insecure.txt，未见代码引用
+not_encrypted.txt[FL2T]: F:中文版未加密配置警告，强调极易被识别且可被中间人篡改 | R:- | A:R.raw.not_encrypted | S:对应 raw/not_encrypted.txt，未见代码引用
+shadowsocks_stream_cipher.txt[FL2T]: F:中文版 Shadowsocks 流式密码警告，说明可被主动探测解密 | R:- | A:R.raw.shadowsocks_stream_cipher | S:附 net4people issue 24 链接，对应 raw 英文版
+vmess_md5_auth.txt[FL2T]: F:中文版 VMess MD5 认证警告，说明上游已废弃及 2022 年禁用 | R:- | A:R.raw.vmess_md5_auth | S:含 2022-01-01 服务端默认禁用说明，对应 raw 英文版
+
+===/<repository>/app/src/main/res/raw/===
+insecure.txt[FL2T]: F:英文不安全配置警告，说明流量对审查者可见且无法抗篡改 | R:- | A:R.raw.insecure | S:raw-zh-rCN 下同名文件提供中文译文
+not_encrypted.txt[FL2T]: F:英文未加密配置警告，强调极易识别且无抗篡改能力 | R:- | A:R.raw.not_encrypted | S:raw-zh-rCN 下同名文件提供中文译文
+shadowsocks_stream_cipher.txt[FL2T]: F:英文 Shadowsocks 流式密码警告，说明可被主动探测并解密 | R:- | A:R.raw.shadowsocks_stream_cipher | S:附 net4people issue 24 链接，raw-zh-rCN 为中文版
+vmess_md5_auth.txt[FL2T]: F:英文 VMess MD5 认证警告，说明上游废弃与 2022 年默认禁用 | R:- | A:R.raw.vmess_md5_auth | S:提到 2022-01-01 起服务端默认禁用 MD5 认证
+
+===/<repository>/app/src/main/res/===
+resources.properties[FL1T]: F:声明未限定资源默认语言环境为 en-US | R:- | A:unqualifiedResLocale | S:仅含 unqualifiedResLocale=en-US 一项
+
+===/<repository>/app/src/main/res/values-ar/===
+strings.xml[FL2M]: F:阿拉伯语翻译，覆盖 352 条界面字符串与 2 组复数 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:缺 211 键，缺失时回退默认英文
+
+===/<repository>/app/src/main/res/values-be/===
+strings.xml[FL2S]: F:白俄罗斯语翻译，覆盖 102 条核心界面与菜单字符串 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:缺 461 键，含菜单与基础条目
+
+===/<repository>/app/src/main/res/values-de/===
+strings.xml[FL2T]: F:德语翻译，覆盖 35 条分组、快捷开关与日志相关字符串 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:缺 528 键，仅翻译核心高频条目
+
+===/<repository>/app/src/main/res/values-es/===
+strings.xml[FL2L]: F:西班牙语翻译，覆盖 410 条字符串及 added/removed 复数 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:含 17 条 translatable=false 与 2 组 plurals
+
+===/<repository>/app/src/main/res/values-fa/===
+strings.xml[FL2L]: F:波斯语翻译，覆盖 489 条字符串与 2 组复数 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:含 32 条禁译项，缺 74 键
+
+===/<repository>/app/src/main/res/values-fr/===
+strings.xml[FL2M]: F:法语翻译，覆盖 287 条导入、配置与备份等界面字符串 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:仅含 removed 一组复数，缺 276 键
+
+===/<repository>/app/src/main/res/values-in/===
+strings.xml[FL2M]: F:印尼语翻译，覆盖 193 条代理参数、DNS 与连接测试字符串 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:无 plurals，缺 370 键
+
+===/<repository>/app/src/main/res/values-it/===
+strings.xml[FL2T]: F:意大利语翻译，仅覆盖 7 条关于页与版本基础字符串 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:仅 7 键，其余回退默认英文
+
+===/<repository>/app/src/main/res/values-ja/===
+strings.xml[FL2S]: F:日语翻译，覆盖 95 条入站、路由与分组操作字符串 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:无 plurals，缺 468 键
+
+===/<repository>/app/src/main/res/values-ko/===
+strings.xml[FL2T]: F:韩语翻译，覆盖 16 条基础信息与菜单字符串 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:仅 16 键，缺 547 键
+
+===/<repository>/app/src/main/res/values-nb-rNO/===
+strings.xml[FL2M]: F:挪威语（书面）翻译，覆盖 354 条应用选择与流量字符串 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:含 added/removed 复数，缺 209 键
+
+===/<repository>/app/src/main/res/values-night/===
+colors.xml[FU2T]: F:夜间模式颜色覆写，定义浮动按钮进度、菜单背景与状态色 | R:code:app/src/main/res/values/colors.xml | A:R.color.status_available,R.color.status_error,R.color.fab_color_progress,R.color.preference_simple_menu_background | S:仅覆写 4 个颜色，状态色需保持 4.5:1 对比度
+themes.xml[FU2L]: F:夜间模式主题覆写，为全部配色主题提供深色 Material 3 角色 | R:code:app/src/main/res/values/themes.xml,code:app/src/main/java/io/nekohasekai/sagernet/utils/Theme.kt | A:Theme.SagerNet,Theme.SagerNet.Dialog,Theme.SagerNet.Black | S:以同名 style 覆写日间主题，windowLightStatusBar=false
+
+===/<repository>/app/src/main/res/values-nl/===
+strings.xml[FL2T]: F:荷兰语翻译，仅覆盖 7 条关于页与版本基础字符串 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:仅 7 键，其余回退默认英文
+
+===/<repository>/app/src/main/res/values-pt-rBR/===
+strings.xml[FL2T]: F:巴西葡萄牙语翻译，覆盖 16 条分组、主题与菜单字符串 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:仅 16 键，缺 547 键
+
+===/<repository>/app/src/main/res/values-ru/===
+strings.xml[FL2L]: F:俄语翻译，覆盖 478 条字符串并内置 AppCompat 覆盖文案 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:含 55 条 appcompat/bottomsheet 额外键
+
+===/<repository>/app/src/main/res/values-tr/===
+strings.xml[FL2M]: F:土耳其语翻译，覆盖 370 条字符串与 2 组复数 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:缺 193 键，含 naive 并发说明等新文案
+
+===/<repository>/app/src/main/res/values-uk/===
+strings.xml[FL2L]: F:乌克兰语翻译，覆盖 492 条字符串与 2 组复数 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:含 34 条禁译项，缺 71 键
+
+===/<repository>/app/src/main/res/values-zh-rCN/===
+strings.xml[FL2L]: F:简体中文主翻译，覆盖 522 条字符串含 AI 维护分支与订阅失败提示 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:唯一含 AI 维护分支文案的翻译，缺 41 键
+
+===/<repository>/app/src/main/res/values-zh-rHK/===
+strings.xml[FL2S]: F:繁体中文（香港）翻译，覆盖 103 条基础与 v1.6.0 设置引导 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:缺 460 键，无 plurals
+
+===/<repository>/app/src/main/res/values-zh-rTW/===
+strings.xml[FL2L]: F:繁体中文（台湾）翻译，覆盖 400 条字符串与 2 组复数 | R:code:app/src/main/res/values/strings.xml | A:R.string | S:含 v1.6.0 引导文案，缺 163 键
+
+===/<repository>/app/src/main/res/values/===
+arrays.xml[FC2L]: F:集中定义各代理协议与路由选项的 entry/value 字符串数组 | R:- | A:R.array.bypass_private_route,R.array.ss_enc_method_value,R.array.route_protocol_entry,R.array.log_level | S:route_protocol_value 仅 2 项而 entry 有 3 项
+attrs.xml[FU2T]: F:声明主题与布局使用的自定义颜色属性 | R:code:app/src/main/res/values/themes.xml | A:colorMaterial100,accentOrTextPrimary,fabColorBackground,selectedColorPrimary,whiteOrTextPrimary | S:9 个 attr 均为 color 类型，由各主题覆写
+colors.xml[FU2M]: F:定义 Material 调色板、应用主题色与状态色，并声明 material_colors 数组 | R:code:app/src/main/res/values/themes.xml | A:R.array.material_colors,R.color.status_available,R.color.status_error,R.color.color_pink_ssr | S:含 259 个颜色与 21 项 material_colors 数组
+dimens.xml[FU2T]: F:定义二维码尺寸、主列表底部留白与底部面板内边距 | R:- | A:qrcode_size,main_list_padding_bottom,bottom_sheet_padding | S:qrcode_size 264dp，主列表底部留白 88dp
+ic_launcher_background.xml[FU2T]: F:定义启动图标自适应背景色为白色 | R:code:app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml | A:R.color.ic_launcher_background | S:仅声明 #FFFFFF 颜色，被自适应图标引用
+strings.xml[FL2L]: F:默认英文字符串总表，覆盖界面、订阅、更新并含 AI 维护声明 | R:- | A:R.string | S:563 条基准文案，其他语言缺失键回退至此
+themes.xml[FU2L]: F:定义 Material 3 日间主题、20 种配色主题、对话框主题与形状样式 | R:code:app/src/main/java/io/nekohasekai/sagernet/utils/Theme.kt,code:app/src/main/res/values-night/themes.xml | A:Theme.SagerNet,Theme.SagerNet.Dialog,Theme.SagerNet.Pink_SSR,Theme.SagerNet.Black,Theme.Start | S:配色主题名由 Theme.kt 映射，夜间由 values-night 同名覆写
+
+===/<repository>/app/src/main/res/xml/===
+advanced_preferences.xml[FC3M]: F:定义高级设置页的偏好项，涵盖 TUN、DNS、入站与杂项 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/SettingsAdvancedFragment.kt | A:R.xml.advanced_preferences | S:SettingsAdvancedFragment 与 SettingsHomeFragment 共用
+anytls_preferences.xml[FU4T]: F:AnyTLS 配置页，绑定地址、密码、SNI、ALPN、证书与 uTLS 指纹 | R:code:app/src/main/java/moe/matsuri/nb4a/proxy/anytls/AnyTLSSettingsActivity.kt | A:R.xml.anytls_preferences | S:名称键用 name 而非 profileName，与 AnyTLSBean 字段一致
+backup_descriptor.xml[FD2T]: F:Android 9 及以下的全量备份规则，只包含两个数据库文件 | R:code:app/src/main/AndroidManifest.xml | A:R.xml.backup_descriptor | S:含 database 与 device_database 两处 configuration.db
+backup_rules.xml[FD3T]: F:Android 12 以上云备份与设备迁移规则，包含 sager_net.db 与 configuration.db | R:code:app/src/main/AndroidManifest.xml | A:R.xml.backup_rules | S:仅列出的数据库参与备份，configuration.db 在 device_database
+balancer_preferences.xml[FU3T]: F:负载均衡配置页，绑定名称、均衡类型、策略与分组 | R:- | A:R.xml.balancer_preferences | S:当前仓库内无代码引用，属遗留界面
+cache_paths.xml[FC2T]: F:FileProvider 路径声明，只暴露缓存目录 | R:code:app/src/main/AndroidManifest.xml | A:R.xml.cache_paths | S:用 cache-path 映射根目录，供分享缓存文件
+config_preferences.xml[FU3T]: F:自定义配置页，绑定名称、仅出站开关与配置文本编辑项 | R:code:app/src/main/java/moe/matsuri/nb4a/proxy/config/ConfigSettingActivity.kt | A:R.xml.config_preferences | S:配置文本项用 EditConfigPreference 打开全屏编辑器
+group_preferences.xml[FU4T]: F:分组设置页，绑定名称、类型、排序、选择器、前后置代理与订阅参数 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/GroupSettingsActivity.kt | A:R.xml.group_preferences | S:订阅分类用 key 区分；自动更新间隔默认 1440 分钟
+hysteria_preferences.xml[FU5S]: F:Hysteria 配置页，绑定协议版本、认证、混淆、带宽与流控窗口等参数 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/HysteriaSettingsActivity.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/hysteria/HysteriaBean.java | A:R.xml.hysteria_preferences | S:端口字段 key 为 serverPorts 以支持范围；协议版本默认 2；混淆与认证载荷使用密码对话框布局
+mieru_preferences.xml[FU3T]: F:Mieru 配置页，绑定地址、端口、传输协议、用户名密码与 MTU | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/MieruSettingsActivity.kt | A:R.xml.mieru_preferences | S:传输协议默认 TCP；MTU 项使用 public 图标
+naive_preferences.xml[FU4T]: F:Naive 配置页，绑定协议、额外请求头、SNI、证书与并发数 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/NaiveSettingsActivity.kt | A:R.xml.naive_preferences | S:并发数输入框带风险提示；UoT 开关独立成 sing-box 分类
+name_preferences.xml[FU2T]: F:只含配置名称一个输入项的偏好页，供链式代理复用 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/ChainSettingsActivity.kt | A:R.xml.name_preferences | S:键为 profileName，链式页其余内容自绘列表
+neko_preferences.xml[FU2T]: F:只含名称输入项的偏好页，键为 name | R:- | A:R.xml.neko_preferences | S:当前仓库内无代码引用，属遗留界面
+network_security_config.xml[FS4T]: F:网络安全配置，允许应用明文 HTTP 流量 | R:code:app/src/main/AndroidManifest.xml | A:R.xml.network_security_config | S:base-config 全局放开明文，不区分域名
+route_preferences.xml[FU4T]: F:路由规则页，绑定应用列表、域名、IP、端口、协议与目标出站 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/RouteSettingsActivity.kt | A:R.xml.route_preferences | S:应用列表用 AppListPreference，目标出站用 OutboundPreference
+settings_home_preferences.xml[FU4T]: F:设置首页，绑定主题、夜间模式、自启、服务模式、测速间隔与通知选项 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/SettingsHomeFragment.kt | A:R.xml.settings_home_preferences | S:高级设置入口只是无动作的 Preference，由点击事件跳转
+shadowsocks_preferences.xml[FU3T]: F:Shadowsocks 配置页，绑定加密方式、密码、插件与插件选项 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/ShadowsocksSettingsActivity.kt | A:R.xml.shadowsocks_preferences | S:插件名下拉的显示项与取值共用同一数组
+shadowtls_preferences.xml[FU4T]: F:ShadowTLS 配置页，绑定版本、密码、SNI、ALPN 与 uTLS 指纹 | R:code:app/src/main/java/moe/matsuri/nb4a/proxy/shadowtls/ShadowTLSSettingsActivity.kt | A:R.xml.shadowtls_preferences | S:安全分类带 key，便于按协议版本整块显隐
+shortcuts.xml[FU4T]: F:静态快捷方式声明：快速开关、启用、停用与扫码四个入口 | R:code:app/src/main/AndroidManifest.xml | A:R.xml.shortcuts | S:目标包名硬编码 moe.nb4a，改包名需同步修改
+socks_preferences.xml[FU3T]: F:SOCKS 配置页，绑定版本、地址端口、用户名密码与 UoT | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/SocksSettingsActivity.kt | A:R.xml.socks_preferences | S:UoT 开关放在单独的 sing-box 分类
+ssh_preferences.xml[FU4T]: F:SSH 配置页，绑定认证方式、密码、私钥、口令与公钥 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/SSHSettingsActivity.kt | A:R.xml.ssh_preferences | S:公钥字段复用 serverCertificates 键
+standard_v2ray_preferences.xml[FU5S]: F:VMess、Trojan、HTTP 共用配置页，绑定传输、TLS、Reality、多路复用与 ECH 选项 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/StandardV2RaySettingsActivity.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/StandardV2RayBean.java | A:R.xml.standard_v2ray_preferences | S:WS、安全、TLS 伪装、Mux 与 ECH 分类都带 key，由代码按传输与安全类型整块显隐
+trojan_go_preferences.xml[FU4T]: F:Trojan-Go 配置页，绑定 SNI、传输方式、WS 头与 Shadowsocks 加密 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/TrojanGoSettingsActivity.kt | A:R.xml.trojan_go_preferences | S:WS 与 SS 分类带 key，由界面按传输与加密方式显隐
+tuic_preferences.xml[FU4T]: F:TUIC 配置页，绑定 UUID、密码、ALPN、UDP 中继模式与拥塞控制 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/TuicSettingsActivity.kt | A:R.xml.tuic_preferences | S:UUID 复用 serverUsername 键；拥塞控制默认值写成 https
+wireguard_preferences.xml[FU3T]: F:WireGuard 配置页，绑定本地地址、私钥、对端公钥、PSK、MTU 与保留字段 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/WireGuardSettingsActivity.kt | A:R.xml.wireguard_preferences | S:MTU 默认 1420；保留字段标题直接写 Reserved
+
+===/<repository>/app/src/main/res/layout/===
+item_keyboard_key.xml[FU2T]: F:编辑配置扩展键盘的按键项，36dp 等宽字符 TextView 居中显示 | R:code:app/src/main/java/moe/matsuri/nb4a/ui/ExtendedKeyboard.kt | A:item_title | S:typeface 固定 monospace，字号 16sp
+layout_about.xml[FU2S]: F:关于页布局，滚动展示应用介绍卡片、关于片段容器与开源许可卡片 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/AboutFragment.kt | A:title_card,about_fragment_holder,license | S:片段容器 id 为 about_fragment_holder
+layout_add_entity.xml[FU1T]: F:添加节点卡片，MaterialCardView 内显示加粗的新增配置文字 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/ChainSettingsActivity.kt | A:- | S:文案固定为 add_profile，点击行为由宿主设置
+layout_app_list.xml[FU2S]: F:应用选择页，含折叠工具栏搜索卡片、加载指示、快速滚动列表与空状态占位 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/AppListActivity.kt | A:search_layout,list,app_placeholder,loading | S:list 初始 gone，加载后显示；只有系统应用筛选与搜索
+layout_app_placeholder.xml[FU1T]: F:应用列表无权限占位，居中显示拒绝提示与打开系统设置按钮 | R:- | A:empty_message,open_settings | S:默认 visibility 为 gone，由宿主控制显隐
+layout_appbar.xml[FU1T]: F:通用顶部栏，AppBarLayout 内嵌 MaterialToolbar 并绑定 app_name 标题 | R:- | A:appbar,toolbar | S:被十余个布局 include，id 固定为 appbar 与 toolbar
+layout_apps.xml[FU2S]: F:应用代理管理页，含模式单选 Chip、筛选搜索区、加载态与列表 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/AppManagerActivity.kt | A:bypassGroup,search,list,app_placeholder | S:bypassGroup 默认选中 bypass_apps，自动选择不可勾选
+layout_apps_item.xml[FU2T]: F:应用列表项卡片，含 40dp 图标、应用名、包名描述与右侧开关 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/AppListActivity.kt,code:app/src/main/java/io/nekohasekai/sagernet/ui/AppManagerActivity.kt | A:content,itemicon,title,desc,itemcheck | S:开关不可点击不可聚焦，整项点击由宿主卡片处理
+layout_asset_item.xml[FU2T]: F:规则资源条目卡片，含更新进度条、资源名称、状态与更新按钮 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/AssetsActivity.kt | A:asset_name,asset_status,rules_update,subscription_update_progress | S:进度条默认 invisible，名称与状态由 AssetsActivity 绑定
+layout_assets.xml[FU1T]: F:资源管理页，AppBar 下由 SwipeRefreshLayout 包裹资源 RecyclerView | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/AssetsActivity.kt | A:coordinator,refresh_layout,recycler_view | S:Snackbar 锚定在根 coordinator 上
+layout_backup.xml[FU2T]: F:备份恢复页，含重置设置、三类备份勾选项与导出/分享/导入按钮 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/BackupFragment.kt | A:reset_settings,backup_configurations,action_export,action_import_file | S:三个备份复选框默认全选
+layout_chain_settings.xml[FU2T]: F:链式代理设置页，含 AppBar、设置片段容器、分隔线与配置列表 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/ChainSettingsActivity.kt | A:settings,configuration_list | S:ChainSettingsActivity 通过构造参数传入此布局
+layout_config_settings.xml[FU1T]: F:通用设置页骨架，仅含 AppBar 与 settings 片段容器 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/GroupSettingsActivity.kt | A:settings | S:被多个设置 Activity 复用，片段挂到 settings 容器
+layout_debug.xml[FU1T]: F:调试页布局，含触发 Kotlin 崩溃与重置设置两个按钮 | R:- | A:debug_crash,reset_settings | S:当前代码未引用，按钮文案为硬编码英文
+layout_edit_config.xml[FU2S]: F:配置文本编辑页，含编辑器、滚动条与带 Tab/撤销/重做/格式化键的扩展键盘 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/ConfigEditActivity.kt | A:editor,scroller,extended_keyboard,action_tab | S:键盘项复用 item_keyboard_key，滚动条用 colorPrimary
+layout_edit_group.xml[FU2T]: F:分组编辑页，含分组名称、订阅链接输入框与去重开关卡片 | R:- | A:group_name,group_subscription_link,deduplication | S:当前代码未引用，无对应 Activity 绑定
+layout_empty.xml[FU1T]: F:空白容器布局，仅含 id 为 fragment_holder 的 CoordinatorLayout | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ProfileSelectActivity.kt | A:fragment_holder | S:ProfileSelectActivity 与 SwitchActivity 用作外壳
+layout_empty_route.xml[FU1T]: F:路由列表的分段提示卡片，显示 route_warn 加粗文字 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/RouteFragment.kt | A:- | S:作为路由列表的文档分组头项使用
+layout_group.xml[FU2T]: F:分组列表页，AppBar 下为 group_list 快速滚动列表 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/GroupFragment.kt | A:group_list | S:GroupFragment 以 R.layout.layout_group 作为工具栏布局
+layout_group_item.xml[FU2S]: F:分组条目卡片，含更新进度、分组名、编辑/更多按钮、流量状态与更新按钮 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/GroupFragment.kt | A:group_name,group_user,edit,options,group_update | S:ProfileSettingsActivity 也复用；group_traffic 默认 gone
+layout_group_list.xml[FU1T]: F:配置页骨架，含 AppBar、可滚动分组标签 TabLayout 与 ViewPager2 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt | A:group_tab,group_pager | S:group_tab 默认 gone，存在非未分组分组时才显示
+layout_icon_list_item_2.xml[FU1T]: F:图标列表项，含 52dp 图标与主副标题两行文本 | R:- | A:@android:id/icon,@android:id/text1 | S:当前代码未引用，复用系统 simple_list_item_2 的 id
+layout_import.xml[FU1T]: F:导入确认布局，含三个默认勾选的备份选项与红色导入提示 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/BackupFragment.kt | A:backup_configurations,backup_rules,backup_settings | S:提示文字用 material_red_accent_200 强调
+layout_loading.xml[FU1T]: F:加载页，顶部不确定进度条与居中 Loading 提示文本 | R:- | A:loadingText | S:当前代码未引用，文本硬编码为 Loading...
+layout_logcat.xml[FU2T]: F:日志页，AppBar 下可滚动且可选中复制的日志文本视图 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/LogcatFragment.kt | A:scroolview,textview | S:id 拼写为 scroolview 不可擅自改名
+layout_loglevel_help.xml[FU1T]: F:日志等级帮助文本，居中显示 log_level_help 说明 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/SettingsAdvancedFragment.kt | A:help | S:作为日志等级偏好对话框的 dialogLayoutResource
+layout_main.xml[FU3S]: F:主界面，DrawerLayout 含抽屉导航、片段容器、服务按钮、进度环与统计栏 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/MainActivity.kt | A:drawer_layout,fab,stats,fabProgress,nav_view | S:fabProgress 锚定 fab 且厚度加倍补偿半透明；含明暗两套抽屉导航
+layout_mtu_help.xml[FU1T]: F:MTU 帮助文本，居中显示 mtu_help 说明 | R:code:app/src/main/java/moe/matsuri/nb4a/ui/MTUPreference.kt | A:help | S:作为 MTU 偏好对话框的 dialogLayoutResource
+layout_network.xml[FU1T]: F:网络页，STUN 测试卡片含说明文字与开始按钮 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/NetworkFragment.kt | A:stunTest | S:仅 STUN 测试一项，按钮文本为 start
+layout_profile.xml[FU2S]: F:配置条目卡片，含选中色条、配置名、编辑/分享/删除按钮、地址流量与类型状态 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/profile/ChainSettingsActivity.kt | A:profile_name,edit,share,remove,profile_status | S:selected_view、remove 与地址行默认不可见
+layout_profile_card.xml[FU2S]: F:精简配置卡片，含选中色条、配置名、更多按钮、地址流量与类型状态 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt | A:profile_name,profile_more,profile_address,profile_status | S:仅保留 profile_more 入口，无编辑/分享/删除按钮
+layout_profile_list.xml[FU2T]: F:配置列表页，快速滚动列表搭配含三个新增按钮的空状态视图 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt | A:configuration_list,empty_state,empty_primary,empty_scan,empty_clipboard | S:empty_state 默认 gone，列表底部留 48dp 内边距
+layout_progress.xml[FU1T]: F:进度对话框布局，水平排列圆形进度条与 content 文本 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/BackupFragment.kt | A:content | S:content 无初始文本，由调用方设置
+layout_progress_list.xml[FU1T]: F:测试进度布局，含圆形进度条与当前测试项、进度两行居中文本 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt | A:progress_circular,now_testing,progress | S:作为 TestDialog 的视图，取消按钮为 android.R.string.cancel
+layout_route.xml[FU2T]: F:路由页，AppBar 下为 route_list 快速滚动列表 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/RouteFragment.kt | A:route_list | S:RouteFragment 以 R.layout.layout_route 作为工具栏布局
+layout_route_item.xml[FU2S]: F:路由规则条目卡片，含规则名、订阅/编辑/分享图标、类型出站文本与启用开关 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/RouteFragment.kt | A:profile_name,edit,enable,route_outbound | S:subscription 与 share 默认 gone，由代码按条件显示
+layout_scanner.xml[FU2T]: F:扫码页，叠放 AppBar、相机预览、取景框与手电筒按钮 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ScannerActivity.kt | A:previewView,viewfinderView,ivFlashlight | S:FrameLayout 叠放顺序固定为预览、取景框、手电筒
+layout_settings_activity.xml[FU1T]: F:设置页骨架，含 AppBar、settings 片段容器与 configuration_list | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/RouteSettingsActivity.kt | A:settings,configuration_list | S:RouteSettingsActivity 通过构造参数使用此布局
+layout_stun.xml[FU2S]: F:NAT 检测页，含等待提示、STUN 服务器输入框、结果卡片与开始按钮 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/StunActivity.kt | A:nat_stun_server,nat_result,stunTest,wait_layout | S:服务器默认 stun.voipgate.com:3478；wait_layout 默认 gone
+layout_tools.xml[FU2T]: F:工具页，AppBar 下为固定模式 TabLayout 与 ViewPager2 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ToolsFragment.kt | A:tools_tab,tools_pager | S:tabMode 为 fixed，区别于 layout_group_list
+layout_urltest_preference_dialog.xml[FU2T]: F:URL 测试偏好编辑对话框，含 URI 多行输入与默认隐藏的并发数输入行 | R:code:app/src/main/java/moe/matsuri/nb4a/ui/UrlTestPreference.kt | A:input_layout,edit_concurrent | S:编辑框 id 为 android:id/edit，并发行默认 gone
+layout_webview.xml[FU1T]: F:网页视图页，AppBar 下为全屏 WebView | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/WebviewFragment.kt | A:webview | S:-
+simple_menu_dropdown_item.xml[FU1T]: F:简易菜单下拉项，48dp 高的居中 CheckedTextView | R:code:app/src/main/java/moe/matsuri/nb4a/ui/SimpleMenuPreference.kt | A:- | S:继承 spinnerDropDownItemStyle，单选高亮由代码设置背景
+
+===/<repository>/app/src/test/java/io/nekohasekai/sagernet/bg/proto/===
+ConnectionTestOrchestratorTest.kt[TR3T]: F:验证连接测试编排器：先丢弃挂起握手、只尝试一次、失败不重试并记录耗时 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/ConnectionTestOrchestrator.kt | A:ConnectionTestOrchestratorTest,oneAttemptRunsAfterDiscardingPendingHandshakeWithoutRetry,failureIsReportedAfterOneAttemptWithoutRetryOrReset | S:用注入的假时钟与回调记录调用顺序，断言 discardPending 先于 attempt
+
+===/<repository>/app/src/test/java/io/nekohasekai/sagernet/database/===
+DefaultRulesTest.kt[TD3T]: F:验证默认分流规则：国内直连、屏蔽规则默认关闭、非中国语言额外绕过伊朗俄罗斯 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/ProfileManager.kt | A:DefaultRulesTest,chinaBypassRulesAreEnabledByDefault,blockRulesStayOptIn | S:断言规则集含 geosite:cn、geoip:cn 与 geoip:ir 等
+
+===/<repository>/app/src/test/java/io/nekohasekai/sagernet/fmt/===
+ConfigBuilderPartsTest.kt[TB4S]: F:验证配置构建部件：DNS 服务器不输出 detour、fakeip 标记、嗅探与解析动作、入站规则与 TUN 地址 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilderParts.kt | A:ConfigBuilderPartsTest,typedDnsServersDoNotEmitDetour,sniffAndResolveActionsUseSingBox14RouteFields,tunAddressesFollowIpv6Mode | S:断言 sing-box 1.4 路由字段；IPv6 模式决定 TUN 是否带 IPv6 地址
+DnsServerAddressTest.kt[TN3T]: F:验证 DNS 地址解析：https 默认路径、自定义端口路径、tls/quic/tcp/h3 方案与 IPv6 方括号 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/DnsServerAddress.kt | A:DnsServerAddressTest,parsesHttpsAddressWithDefaultPath,parsesSpecialServerTypes | S:不支持的方案会抛异常，裸地址按 UDP 处理
+OutboundBuildersTest.kt[TN4T]: F:验证 Shadowsocks、SOCKS5 与 SSH 出站构建器输出的字段与认证方式 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/shadowsocks/ShadowsocksFmt.kt,code:app/src/main/java/io/nekohasekai/sagernet/fmt/ssh/SSHFmt.kt | A:OutboundBuildersTest,shadowsocksOutboundKeepsWireFields,socks5OutboundKeepsCredentialsAndVersion,sshOutboundUsesPasswordAuthentication | S:断言 SSH 使用密码认证且 map 中不含多余键
+SingBoxConfigFixtureTest.kt[TQ3T]: F:用 sing-box 命令行校验 config-check 目录下的配置夹具，未设置 CLI 时跳过 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/ConfigBuilder.kt | A:SingBoxConfigFixtureTest,fixturesPassSingBoxCheck | S:通过 SING_BOX_CLI 环境变量指定可执行文件，否则跳过
+TypeMapTest.kt[TD3T]: F:验证协议类型编号与名称映射可双向转换，含 shadowtls 等已知类型 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/TypeMap.kt | A:TypeMapTest,shadowTlsRoundTrips,knownTypesRoundTrip | S:每个已知类型都要能按编号与名称往返一致
+
+===/<repository>/app/src/test/java/io/nekohasekai/sagernet/fmt/hysteria/===
+HysteriaFmtTest.kt[TN3T]: F:验证 Hysteria 端口字符串解析：范围与列表识别、取首个端口 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/hysteria/HysteriaFmt.kt | A:HysteriaFmtTest,detectsPortRangesAndLists,extractsFirstPortFromCommonFormats | S:范围写法用连字符，逗号分隔多个端口
+
+===/<repository>/app/src/test/java/io/nekohasekai/sagernet/fmt/v2ray/===
+StandardV2RayBeanTest.kt[TN3T]: F:验证标准 V2Ray Bean 默认值、h2 归一为 http 且类型归一不受系统语言影响 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/StandardV2RayBean.java | A:StandardV2RayBeanTest,defaultsMatchTheExpectedWireFormat,h2AliasIsNormalizedToHttp | S:类型归一必须与默认 Locale 无关
+V2RayFmtTest.kt[TN4T]: F:验证 VMess 与 VLESS 出站构建：TLS 下自动加密不降级、显式加密保留与 flow 输出 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/v2ray/V2RayFmt.kt | A:V2RayFmtTest,vmessAutoSecurityDoesNotDowngradeToZeroOverTls,vlessUsesVlessOutboundAndFlow | S:显式指定的 security 不得被自动逻辑覆盖
+
+===/<repository>/app/src/test/java/io/nekohasekai/sagernet/fmt/wireguard/===
+WireGuardFmtTest.kt[TN3T]: F:验证 WireGuard 端点构建：地址、端口、公钥与预共享密钥字段 | R:code:app/src/main/java/io/nekohasekai/sagernet/fmt/wireguard/WireGuardFmt.kt | A:WireGuardFmtTest,buildsWireGuardEndpointWithPeerFields | S:对端字段放在 peer 子对象，端口为 51820
+
+===/<repository>/app/src/test/java/io/nekohasekai/sagernet/group/===
+ParseResultTest.kt[TB5S]: F:验证订阅解析的结构化结果：跳过原因、Clash 容错、空内容与失败分类 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt | A:ParseResultTest,mixedBadLinksReportSkipsWithReasons,clashMalformedEntriesReportSkips,classifierMapsHttpStatus | S:断言 proxies 与 skipped 之和等于 total；无凭据链接记为 MISSING_CREDENTIAL
+SubscriptionParseTest.kt[TB6L]: F:订阅解析回归测试：Clash 十类分支、VLESS Reality、VMess 传输、SS 插件与异常条目跳过 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt | A:SubscriptionParseTest,clashBasicParsesAllTenBranches,clashVlessRealityParsesAndBackfillsFingerprint,clashSsPluginsTranslate | S:夹具位于 src/test/resources/subscription；解析层保留重名条目，缺失字段只跳过该条
+SubscriptionUserinfoTest.kt[TB3T]: F:验证订阅 Userinfo 响应头解析：流量、到期时间、更新间隔与容错 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/SubscriptionUserinfo.kt | A:SubscriptionUserinfoTest,parsesStandardHeader,toleratesSpacesFloatsAndNegatives,expiredDetection | S:字段缺失返回 null；负数与小数需容忍
+
+===/<repository>/app/src/test/java/io/nekohasekai/sagernet/ktx/===
+NetsKtTest.kt[TN3T]: F:验证 IPv6 主机加方括号与去括号，以及纯 IP 地址判断 | R:code:app/src/main/java/io/nekohasekai/sagernet/ktx/Nets.kt | A:NetsKtTest,ipv6HostsAreWrappedAndUnwrapped,ipAddressChecksAcceptBareAddressesOnly | S:带端口或域名不算纯 IP，重复方括号需归一
+ParsePortTest.kt[TG2T]: F:验证端口解析的边界与非法值回退默认端口 | R:code:app/src/main/java/io/nekohasekai/sagernet/ktx/Ports.kt | A:ParsePortTest,validValuesRespectBounds,invalidValuesFallBackToTheProvidedDefault | S:支持指定最小值下限，越界或非数字返回默认值
+
+===/<repository>/app/src/test/java/io/nekohasekai/sagernet/ui/===
+ProfileListStateTest.kt[TU3T]: F:验证配置列表空状态判定：加载前隐藏、有搜索或分组时显示导入入口 | R:code:app/src/main/java/io/nekohasekai/sagernet/ui/ProfileListState.kt | A:ProfileListStateTest,hidesEmptyStateBeforeProfilesAreLoaded,offersImportActionsForAnEmptyGroup | S:仅剩唯一默认分组时保留它以便展示引导页
+
+===/<repository>/app/src/test/java/moe/matsuri/nb4a/===
+PlatformInterfaceFilterTest.kt[TN3T]: F:验证 VPN 网络判定真值表：自建 TUN、VPN 传输与缺失能力标记 | R:code:app/src/main/java/moe/matsuri/nb4a/PlatformInterfaceFilter.kt | A:PlatformInterfaceFilterTest,ownTun_isFiltered,vpnTransportAlone_isFiltered,physicalNetwork_isKept | S:VPN 传输或缺少 NOT_VPN 能力任一成立即视为 VPN
+ProtectDiagnosticsTest.kt[TO3T]: F:验证 protect 诊断：按引用清理、失败必须抛异常、仅在结果变化时记日志 | R:code:app/src/main/java/moe/matsuri/nb4a/ProtectDiagnostics.kt | A:ProtectDiagnosticsTest,clearIfSame_onlyHolderClears,evaluate_throwsInsteadOfSwallowing,record_logsOnlyOnOutcomeChange | S:结果未变化时不重复打日志
+SingBoxOptionsTest.kt[TN4T]: F:验证 sing-box 选项对象按运行时类型序列化为 Map，以及覆盖与自定义 JSON 合并 | R:code:app/src/main/java/moe/matsuri/nb4a/SingBoxOptions.java | A:SingBoxOptionsTest,asMapSerializesNestedOptionsByRuntimeType,asMapUsesCustomJsonForCustomOption | S:自定义选项直接用其 JSON 作为输出
+
+===/<repository>/app/src/test/java/moe/matsuri/nb4a/utils/===
+KotlinUtilTest.kt[TG3T]: F:验证字节数按二进制单位格式化、与 Locale 无关及按行或逗号切分列表 | R:code:app/src/main/java/moe/matsuri/nb4a/utils/KotlinUtil.kt | A:KotlinUtilTest,byteCountsUseBinaryUnitsAtBoundaries,listByLineOrCommaTrimsAndDropsEmptyEntries | S:边界值 1023 显示 Bytes，1024 以上换算 KiB
+LogRedactorTest.kt[TS4T]: F:验证日志脱敏：JSON 配置、分享链接、订阅 URL 查询、YAML 与设置转储中的凭据 | R:code:app/src/main/java/moe/matsuri/nb4a/utils/LogRedactor.kt | A:LogRedactorTest,redactsJsonConfigCredentials,redactsShareLinkUserinfo,redactsSettingsDumpCamelCaseKeys | S:普通日志行保持不变；脱敏缺失会直接断言失败
+NGUtilTest.kt[TG3T]: F:验证 IP 地址识别：IPv4、带方括号 IPv6、混合写法与 CIDR 后缀 | R:code:app/src/main/java/moe/matsuri/nb4a/utils/NGUtil.kt | A:NGUtilTest,recognizesIpv4Addresses,isIpAddressAcceptsMixedNotationsAndCidrSuffixes | S:带端口或主机名不算纯 IP
+UtilBase64Test.kt[TG3T]: F:验证 Base64 编解码：URL 安全、单行输出、容忍换行与缺省填充、垃圾输入抛错 | R:code:app/src/main/java/moe/matsuri/nb4a/utils/Util.kt | A:UtilBase64Test,urlSafeRoundTrip,decodeToleratesNewlinesAndMissingPadding,decodeGarbageThrows | S:URL 安全输出不含加号、斜杠与等号
+
+===/<repository>/app/src/test/resources/config-check/===
+dns-routing-tun.json[FQ4S]: F:sing-box 配置校验夹具：TUN、DNS 路由与规则集组合的完整配置 | R:code:app/src/test/java/io/nekohasekai/sagernet/fmt/SingBoxConfigFixtureTest.kt | A:dns-routing-tun | S:由 SingBoxConfigFixtureTest 交给 sing-box check 校验
+mixed-inbound-auth.json[FQ2T]: F:sing-box 配置校验夹具：带密码认证的 mixed 入站最小配置 | R:code:app/src/test/java/io/nekohasekai/sagernet/fmt/SingBoxConfigFixtureTest.kt | A:mixed-inbound-auth | S:单行 JSON，仅含 mixed 入站、direct 出站与日志
+outbounds-vmess-vless-ss-socks-ssh.json[FQ3S]: F:sing-box 配置校验夹具：selector 组与 VMess/VLESS/SS/SSH 出站及链式 DNS | R:code:app/src/test/java/io/nekohasekai/sagernet/fmt/SingBoxConfigFixtureTest.kt | A:outbounds-vmess-vless-ss-socks-ssh | S:由 SingBoxConfigFixtureTest 交给 sing-box check 校验
+wireguard-endpoint-selector.json[FQ3T]: F:sing-box 配置校验夹具：WireGuard endpoint 被 selector 引用并含 reserved 字段 | R:code:app/src/test/java/io/nekohasekai/sagernet/fmt/SingBoxConfigFixtureTest.kt | A:wireguard-endpoint-selector | S:WireGuard 作为 endpoint 由 selector 引用
+
+===/<repository>/app/src/test/resources/subscription/===
+clash-aliases-over-50.yaml[FQ3M]: F:Clash 夹具：60 个带锚点与合并键的 SS 节点，验证别名上限放宽后完整解析 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-aliases-over-50 | S:断言解析出 60 个节点，别名上限已放宽
+clash-all-unknown-types.yaml[FQ3T]: F:Clash 夹具：仅含 wireguard 与 snell 两个未知类型节点 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/ParseResultTest.kt | A:clash-all-unknown-types | S:解析结果为 null 且跳过原因为 UNKNOWN_PROTOCOL
+clash-basic.yaml[FQ3T]: F:Clash 夹具：十种协议分支各一个节点，用于基础解析与出站构建回归 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-basic | S:断言解析出 10 个节点，并用于构建 sing-box 出站
+clash-bool-variants.yaml[FQ3T]: F:Clash 夹具：验证布尔写法 true、字符串 true、True 与数字 1 的容错归一 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-bool-variants | S:字符串 true、True 与数字 1 都应识别为开启
+clash-dup-names.yaml[FQ3T]: F:Clash 夹具：三个同名 Dup 的 SS 节点，测试解析层保留重复名 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-dup-names | S:解析层不按名称去重，三个节点全部保留
+clash-ech-opts.yaml[FQ3T]: F:Clash 夹具：VMess 节点带 ech-opts 的 enable 与 config | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-ech-opts | S:断言 enableECH 为 true 且 echConfig 原样保留
+clash-empty-proxies.yaml[FQ3T]: F:Clash 夹具：proxies 为空数组的最小配置 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-empty-proxies | S:解析返回 null 而非空成功
+clash-fields.yaml[FQ3T]: F:Clash 夹具：覆盖 smux、udp-over-tcp、hop-interval、ca-str、mtu 与 ech 字段 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-fields | S:Hy2-BadObfs 因 gecko 混淆被跳过，仅 5 个节点有效
+clash-full-airport.yaml[FQ3T]: F:Clash 夹具：完整机场配置，含 mixed-port、proxy-groups、rule-providers 与 rules | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-full-airport | S:只导入 proxies 中的 SS-Airport，其余段忽略
+clash-malformed-missing-type.yaml[FQ3T]: F:Clash 夹具：首条缺 type，次条为合法 SS 节点 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/ParseResultTest.kt | A:clash-malformed-missing-type | S:只跳过缺 type 条目，合法节点仍导入且记录跳过原因
+clash-malformed-no-proxies-list.yaml[FQ3T]: F:Clash 夹具：proxies 键下不是列表而是映射 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-malformed-no-proxies-list | S:解析安全返回 null 不崩溃
+clash-malformed-port-text.yaml[FQ3T]: F:Clash 夹具：首条 port 为字符串 https，次条合法 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/ParseResultTest.kt | A:clash-malformed-port-text | S:非数字端口只跳过该条并记录跳过原因
+clash-malformed-ss-missing-server.yaml[FQ3T]: F:Clash 夹具：首条 SS 缺 server，次条合法 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-malformed-ss-missing-server | S:缺 server 条目跳过，SS-Ok 正常导入
+clash-numeric-hostname.yaml[FQ3T]: F:Clash 夹具：Hysteria2 节点 server 为数字 12345 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-numeric-hostname | S:数字主机名被转成字符串 12345 保留
+clash-phantom.yaml[FQ3T]: F:Clash 夹具：四个不可用节点，缺 server、密码、uuid 或端口越界 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/ParseResultTest.kt | A:clash-phantom | S:全部视为幻影节点跳过，解析返回 null
+clash-spaced-proxies-key.yaml[FQ3T]: F:Clash 夹具：proxies 键与冒号之间带空格的 YAML | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-spaced-proxies-key | S:格式嗅探需容忍键后空格
+clash-ss-plugins.yaml[FQ3T]: F:Clash 夹具：SS 节点带 obfs、v2ray-plugin 与未知 shadow-tls 插件 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-ss-plugins | S:v2ray-plugin 保留 tls 与 mux=8，未知插件 plugin 置空
+clash-syntax-error.yaml[FQ3T]: F:Clash 夹具：缩进错乱的非法 YAML | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-syntax-error | S:语法错误时回退返回 null
+clash-unsupported-types.yaml[FQ3T]: F:Clash 夹具：含 wireguard、ssh、ssr 三个不支持类型与一个 SS | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-unsupported-types | S:仅保留 SS-Kept，其余类型跳过
+clash-vless-encryption.yaml[FQ3T]: F:Clash 夹具：VLESS 带 mlkem768x25519plus 加密参数 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-vless-encryption | S:该 VLESS 因不支持加密被跳过，仅留 SS-Ok
+clash-vless-reality.yaml[FQ3T]: F:Clash 夹具：两个 VLESS Reality 节点，一个显式 chrome 指纹，一个无指纹 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-vless-reality | S:无指纹节点回填全局 firefox 指纹
+clash-vmess-ws.yaml[FQ3T]: F:Clash 夹具：VMess 节点含 ws 的 v2ray-http-upgrade 与 grpc 传输 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:clash-vmess-ws | S:http-upgrade 映射为 httpupgrade，grpc 服务名写入 path
+clash-xhttp.yaml[FQ3T]: F:Clash 夹具：VLESS 节点使用 xhttp 传输 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/ParseResultTest.kt | A:clash-xhttp | S:xhttp 节点以 UNSUPPORTED_TRANSPORT 跳过
+html-error.html[FQ3T]: F:测试夹具：返回 403 Forbidden 的 HTML 错误页 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:html-error | S:解析必须返回 null，不被当作订阅内容
+html-login.html[FQ3T]: F:测试夹具：带登录表单的 HTML 页面 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:html-login | S:登录页内容解析返回 null
+hysteria1.json[FQ3T]: F:测试夹具：单条 Hysteria1 JSON 配置 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:hysteria1 | S:断言 protocolVersion 为 1
+json-array.json[FQ3T]: F:测试夹具：JSON 数组混合 SS、无关对象与 Trojan-Go 配置 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:json-array | S:跳过无关元素，解析出 SS 与 Trojan-Go 共 2 条
+json-unknown.json[FQ3T]: F:测试夹具：无代理字段的未知 JSON 对象 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/ParseResultTest.kt | A:json-unknown | S:返回 UNRECOGNIZED_FORMAT 失败且无代理
+links-all-schemes.txt[FQ3T]: F:测试夹具：覆盖 ss、vmess、vless、trojan、http、hysteria2、tuic、anytls 等分享链接 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:links-all-schemes | S:断言解析出 12 个节点且名称集合完整
+links-hy2-alias.txt[FQ3T]: F:测试夹具：hysteria2:// 与 hy2:// 两种别名链接 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:links-hy2-alias | S:两种 scheme 都解析为 protocolVersion 2
+links-ipv6.txt[FQ3T]: F:测试夹具：方括号 IPv6 地址的 ss 与 vless 链接 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:links-ipv6 | S:主机地址需去掉方括号保留裸 IPv6
+links-mixed-bad.txt[FQ3T]: F:测试夹具：有效链接混入纯文本、坏 base64 vmess 与未知 scheme | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/ParseResultTest.kt | A:links-mixed-bad | S:仅保留 SS-Link 与 Trojan-Ok，坏链接分别报告原因
+links-ss-variants.txt[FQ3T]: F:测试夹具：ss 链接三种写法，标准、旧式整段 base64 与明文 userinfo | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:links-ss-variants | S:三种写法分别解析出 aes-256-gcm、aes-128-gcm 与 pw-plain
+links-traffic-notice.txt[FQ3T]: F:测试夹具：真实节点混入剩余流量与到期时间提示节点 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/ParseResultTest.kt | A:links-traffic-notice | S:提示节点以 TRAFFIC_NOTICE 跳过，仅保留 2 个真实节点
+links-tuic-variants.txt[FQ3T]: F:测试夹具：TUIC 链接标准式、3x-ui base64 userinfo、短横线参数与 hy2 带宽参数 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:links-tuic-variants | S:3x-ui 的 base64 用户信息需解出 uuid 与 token
+links-vmess-variants.txt[FQ3T]: F:测试夹具：VMess JSON、VMess URL 与 VLESS Reality 链接 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:links-vmess-variants | S:含 VLESS-Reality-Link 的 pbk 与 flow 解析断言
+singbox-legacy-dns.json[FQ3T]: F:测试夹具：含旧版 dns.servers 与 fakeip 的 sing-box 配置 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/ParseResultTest.kt | A:singbox-legacy-dns | S:只导入 1 个出站并给出 LEGACY_DNS_IGNORED 警告
+singbox-outbounds.json[FQ3T]: F:测试夹具：完整 sing-box 配置，含 selector、ss、vless 出站与 wireguard endpoint | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:singbox-outbounds | S:仅导入 2 个出站为 ConfigBean，endpoints 被丢弃
+singbox-single-outbound.json[FQ3T]: F:测试夹具：单个 Trojan 出站 JSON | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:singbox-single-outbound | S:解析为 1 个 ConfigBean
+sip008.json[FQ3T]: F:测试夹具：SIP008 JSON，含两个有效 SS 服务器与一个缺密码服务器 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:sip008 | S:缺密码服务器以 MISSING_CREDENTIAL 跳过
+ss.json[FQ3T]: F:测试夹具：单条 Shadowsocks JSON | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:ss | S:断言 method 与 password 正确
+sub-base64-urlsafe-nopad.txt[FQ3T]: F:测试夹具：URL 安全、无填充、分多行的 Base64 订阅 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:sub-base64-urlsafe-nopad | S:解析出 SS-Link 与 Trojan-Sub
+sub-base64-yaml.txt[FQ3T]: F:测试夹具：Base64 包装的 Clash YAML 订阅 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:sub-base64-yaml | S:解码后需整段重解析，得到 SS-B64Yaml
+sub-base64.txt[FQ3T]: F:测试夹具：标准 Base64 编码的链接列表订阅 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:sub-base64 | S:解析出 SS-Link 与 Trojan-Sub
+trojango.json[FQ3T]: F:测试夹具：Trojan-Go JSON，含数组密码、ssl、websocket 与 shadowsocks 配置 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:trojango | S:password 取数组首项，encryption 为 ss;aes-256-gcm:ss-pw
+wireguard-bad.conf[FQ3T]: F:测试夹具：缺 Peer PublicKey 的 WireGuard 配置 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:wireguard-bad | S:缺公钥时解析返回 null
+wireguard.conf[FQ3T]: F:测试夹具：含两个 Peer、Reserved 与 PresharedKey 的 WireGuard 配置 | R:code:app/src/main/java/io/nekohasekai/sagernet/group/RawUpdater.kt,code:app/src/test/java/io/nekohasekai/sagernet/group/SubscriptionParseTest.kt | A:wireguard | S:两个 Peer 拆成两条，MTU 1280，reserved 为 1, 2, 3
+
+===/<repository>/buildScript/===
+copyLocal.sh[OV2T]: F:仅含两条注释的占位脚本，记录把 local.properties 复制到 external 子目录的命令 | R:- | A:- | S:无实际可执行语句，修改不影响构建
+nkmr[OV1T]: F:单行转发脚本，直接执行上级目录的 nkmr 程序 | R:- | A:- | S:依赖父目录存在 ../nkmr，自身不处理参数
+
+===/<repository>/buildScript/fdroid/===
+prebuild.sh[OV2T]: F:F-Droid 预构建入口，先准备 APK 资源再构建 libcore 动态库 | R:code:buildScript/init/action/gradle.sh,code:buildScript/lib/core.sh | A:- | S:两步顺序固定，先资源后核心，任一步失败即中止
+
+===/<repository>/buildScript/init/action/===
+gradle.sh[OV2T]: F:Actions 的 Gradle 构建准备脚本，调用 assets.sh 下载地理资源后直接退出 | R:code:buildScript/lib/assets.sh | A:- | S:末尾 exit 使注释中的 external 下载代码永不执行
+
+===/<repository>/buildScript/init/===
+env.sh[OV3T]: F:加载 NDK 环境并导出各 Android ABI 的 clang 与 strip 编译器路径 | R:code:buildScript/init/env_ndk.sh | A:ANDROID_ARM_CC,ANDROID_ARM64_CC,ANDROID_X86_64_STRIP | S:固定 linux-x86_64 与 API 23，需先加载 env_ndk.sh
+env_ndk.sh[OV3T]: F:探测 ANDROID_HOME 与 NDK 安装位置并导出 ANDROID_NDK_HOME | R:code:buildScript/init/env.sh | A:ANDROID_NDK_HOME,NDK | S:优先使用 28.2.13676358，缺 source.properties 时退出码 1
+
+===/<repository>/buildScript/lib/===
+assets.sh[OV3T]: F:下载固定版本的 geoip 与 geosite 数据库，校验 SHA-256 后 xz 压缩放入 APK 资源目录 | R:code:libcore/assets.go | A:VERSION_GEOIP,VERSION_GEOSITE | S:版本号与校验和必须同时修改；校验失败因 set -eo pipefail 中止
+core.sh[OV2T]: F:依次调用 libcore 源码初始化与交叉编译两个子脚本 | R:code:buildScript/lib/core/init.sh,code:buildScript/lib/core/build.sh | A:- | S:无失败处理，完全依赖被调脚本的 exit 1
+
+===/<repository>/buildScript/lib/core/===
+build.sh[OV3T]: F:加载环境后以 CGO_ENABLED=1、GO386=softfloat 进入 libcore 目录执行构建 | R:code:libcore/build.sh | A:CGO_ENABLED,GO386 | S:rel=1 传给 libcore/build.sh 决定发布构建，去掉会改变产物
+get_source.sh[OV4T]: F:检出固定 commit 的 sing-box、sing-quic、libneko、mobile 兄弟仓库并应用三个补丁 | R:code:buildScript/lib/core/get_source_env.sh,code:libcore/go.mod | A:SING_BOX_PATCH,SING_QUIC_PATCH,MOBILE_PATCH | S:仓库已存在则复用，补丁用 git apply 应用，重跑前需已清理
+get_source_env.sh[OV4T]: F:导出 sing-box、sing-quic、libneko 与 golang/mobile 四个固定提交哈希 | R:code:buildScript/lib/core/get_source.sh | A:COMMIT_SING_BOX,COMMIT_SING_QUIC,COMMIT_LIBNEKO,COMMIT_MOBILE | S:四个哈希须与 go.mod 伪版本及三个补丁的基线一致
+init.sh[OV3T]: F:拉取核心源码后确认 libcore/go.mod 存在，再进入 libcore 执行其初始化脚本 | R:code:buildScript/lib/core/get_source.sh,code:libcore/init.sh | A:- | S:缺少 libcore/go.mod 时直接以退出码 1 中止
+mobile-seq-permanent-pin.patch[FV5S]: F:为 golang/mobile 的 Seq.java 增加 pinRef 永久固定引用计数与重建逻辑，防止 gomobile 代理被回收后回调崩溃 | R:code:buildScript/lib/core/get_source.sh,code:libcore/internal/refpin/refpin.go | A:pinRef,recreatePinned,Seq.RefTracker | S:必须应用于 golang/mobile 提交 35478a0c49da；与 refpin.Pin 和 Java 侧永久 incRef 配套，固定条目 dec 时把计数夹在 1 以上
+sing-box-1.14.10-neko.patch[FV6L]: F:为 sing-box 1.14.10 添加 Neko 补丁：boxapi 统计与代理 HTTP、selector 回调、Hysteria2 取消 pending、VLESS mux 清空 flow、本地 geo 规则集与拨号开关 | R:code:buildScript/lib/core/get_source.sh,code:libcore/box_include.go,code:libcore/box.go | A:boxapi.CreateProxyHttpClient,CancelPendingHandshake,DoNotSelectInterface,Selector_OnProxySelected,GetGeoIPHeadlessRules | S:补丁基于 sing-box 1.14.10 且把 constant.Version 改为 1.14.10-neko-1；须与 libcore 的 box_include.go、geoip.go 等回调配套，重放时不得丢弃 CancelPendingHandshake 与 DoNotSelectInterface
+sing-quic-0.7.2-neko.patch[FV5S]: F:为 sing-quic 0.7.2 的 Hysteria2 客户端增加 CancelPending 以只取消进行中的共享握手，并在重置时立即摘除旧 pending offer | R:code:buildScript/lib/core/get_source.sh,code:libcore/internal/hy2probe/README.md | A:CancelPending,Client.offer,clientOffer | S:目标版本 sing-quic 0.7.2 提交 a512d100；未打补丁时 hy2probe 的 CancelPending 测试无法编译
+
+===/<repository>/buildSrc/===
+build.gradle.kts[FV4T]: F:buildSrc 的 Gradle 插件工程配置，引入 kotlin-dsl 并依赖 AGP 8.9.3 与 Kotlin 插件 2.1.21 | R:code:repositories.gradle.kts,code:buildSrc/src/main/kotlin/Helpers.kt | A:- | S:依赖版本须与根工程 AGP 和 Kotlin 版本一致
+
+===/<repository>/buildSrc/src/main/kotlin/===
+Helpers.kt[FV6M]: F:提供 setupCommon、setupAppCommon 与 setupApp 扩展函数，统一 SDK/NDK、lint、打包排除、签名、版本号、ABI 拆分、渠道与 APK 命名 | R:code:nb4a.properties,code:build.gradle.kts | A:setupCommon,setupAppCommon,setupApp,requireMetadata,requireLocalProperties | S:versionCode 为 nb4a.properties 的 VERSION_CODE 乘 5；签名口令可来自 LOCAL_PROPERTIES base64 或环境变量；nkmr_minify=0 关闭压缩混淆；lint warningsAsErrors=true 且输出 build/lint.txt
+
+===/<repository>/docs/===
+README.md[SG4T]: F:面向用户的文档首页，说明 AI 维护分支定位、下载渠道、签名指纹、快速开始、路由与插件 | R:code:README.md,code:docs/upgrade-plan.md,code:docs/regression-checklist.md | A:- | S:要求 Android 6.0 即 API 23 以上；签名指纹须与实际发布一致
+connection-test-root-cause-analysis.md[SB4M]: F:复盘连接测试超时在 v1.7.5 至 v1.7.9 未收敛的根因、日志证据、对照实验与验收门槛 | R:code:buildScript/lib/core/sing-quic-0.7.2-neko.patch,code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/UrlTest.kt | A:- | S:根因是共享 pending 握手与多层超时叠加，结论随版本更新，改前先读文首状态
+regression-checklist.md[SB4T]: F:发版前真机回归清单，覆盖安装与生命周期、订阅、DNS 路由 TUN、分应用代理与协议回归 | R:code:docs/upgrade-plan.md | A:- | S:未实测项必须保留未验证，不能写成已通过
+upgrade-plan.md[SB4M]: F:记录版本路线图、各版本发布与根因记录、1.14.x 补丁跟进、1.15 升级条件与固定发布门槛 | R:code:docs/regression-checklist.md,code:nb4a.properties | A:- | S:每个版本只做一个主题，核心升级不与工具链大改同版；1.15 只接受正式版
+
+===/<repository>/gradle/wrapper/===
+gradle-wrapper.properties[FV2T]: F:Gradle Wrapper 配置，固定使用 8.11.1 发行版并从官方服务下载 | R:code:gradlew,code:gradlew.bat | A:distributionUrl | S:升级 Gradle 须同步验证 AGP 8.9.3 与 Kotlin 2.1.21
+
+===/<repository>/libcore/===
+.gitignore[FV1T]: F:忽略 libcore 下生成的 binary 源码、jar 包、debug.go、构建目录与 env 脚本 | R:- | A:- | S:-
+LICENSE[SG1T]: F:libcore 模块的 GPL-3.0 许可证声明，版权归 nekohasekai | R:- | A:- | S:-
+assets.go[LG4T]: F:定义 geoip、geosite、yacd 的数据库名与版本文件名常量，以及资源前缀和内外资源目录变量 | R:code:libcore/assets_android.go,code:libcore/geoip.go | A:geoipDat,geositeDat,geoipVersion,yacdDstFolder,apkAssetPrefixSingBox | S:yacd 不可替换且固定在内部目录；sing-box 资源位于 APK 的 sing-box/ 前缀
+assets_android.go[LD5S]: F:Android 上按版本号决定是否从 APK 解压 geoip、geosite 与 yacd 资源，支持 xz 与 zip 解压并写入版本文件 | R:code:libcore/assets.go,code:libcore/geoip.go,code:libcore/geosite.go | A:extractAssets,extractAssetName,extractAsset | S:replaceable 资源放外部目录且仅在官方源或 APK 版本更高时覆盖；本地版本为 Custom 时不覆盖；yacd 解压后须恰好匹配一个 Yacd-* 目录
+assets_other.go[LV2T]: F:非 Android 构建下的空 extractAssets 实现，保证桌面测试可编译 | R:code:libcore/assets_android.go | A:extractAssets | S:-
+box.go[LN8M]: F:创建并管理 sing-box 的 BoxInstance，负责注册表装配、配置解码、启动关闭、暂停唤醒、出站选择、流量统计与测速入口 | R:code:libcore/box_include.go,code:libcore/interface_monitor.go,code:libcore/dns_box.go | A:NewSingBoxInstance,BoxInstance,Start,Close,CancelPendingHandshake,UrlTestOnce | S:state 0/1/2 防止重复启动与关闭；mainInstance 关闭时清空并停止 protect server；CancelPendingHandshake 沿 selector 最多下钻 16 层且只取消选中出站；Start 时若网络已暂停且存在默认接口则唤醒一次
+box_include.go[LN7S]: F:组装 NekoBox Android 专用的 sing-box 入站、出站、endpoint、DNS 传输、服务与证书注册表 | R:code:libcore/box.go | A:nekoboxAndroidInboundRegistry,nekoboxAndroidOutboundRegistry,nekoboxAndroidDNSTransportRegistry | S:未在此注册的协议无法在配置中使用；传入 LocalDNSTransport 时用平台实现替换默认 local 传输
+build.sh[OV3T]: F:用 gomobile-matsuri bind 以 API 23 与 build tags 构建 libcore.aar 并复制到 app/libs | R:code:libcore/init.sh,code:buildScript/lib/core/build.sh | A:GOBIND,libcore.aar | S:GOBIND 须为 gobind-matsuri，产物复制到 ../app/libs
+certs.go[LS4T]: F:通过 go:linkname 替换 crypto/x509 的 systemRoots，把外部 ca.pem 载入为系统根证书 | R:code:libcore/nb4a.go | A:updateRootCACerts,initSystemRoots | S:解析失败时保留原根证书；linkname 依赖 Go 内部符号
+crypto.go[LG3T]: F:向 Kotlin 导出 Sha1 与 Sha256Hex 两个哈希工具函数 | R:- | A:Sha1,Sha256Hex | S:-
+dns_android.go[LN7S]: F:在 Android 上 dlopen libandroid.so 并调用 android_res_nsend 与 nresult 实现 raw DNS 查询，注册到 rawQueryFunc | R:code:libcore/dns_box.go,code:libcore/box.go | A:rawQueryFunc,android_res_nsend,android_res_nresult | S:仅 Android 10 以上提供符号，缺失时静默跳过；poll 超时 5000ms，响应缓冲 8192 字节
+dns_box.go[LN7S]: F:定义 LocalDNSTransport 与平台本地 DNS 传输，按 Raw 标志选择 Android raw 查询或 Lookup 路径 | R:code:libcore/dns_android.go,code:libcore/box_include.go | A:LocalDNSTransport,ExchangeContext,platformLocalDNSTransport,newPlatformTransport | S:raw 路径要求 Raw 为真且 rawQueryFunc 非空，否则回退 Lookup；Lookup 仅支持 A 与 AAAA，其他类型返回错误
+fix.go[LG2T]: F:定义 StringBox 与 wrapString，规避 Go 运行时对齐问题并用于返回字符串指针 | R:code:libcore/http.go | A:StringBox,wrapString | S:注释标注 Go issue 46893，修复前不可删除
+geoip.go[LN5T]: F:读取 geoip.db 并按国家代码生成 IPCIDR 的 headless 规则，注册为 nekoutils.GetGeoIPHeadlessRules | R:code:libcore/geosite.go,code:libcore/assets.go | A:geoip,GetGeoIPHeadlessRules,geoip.Rules | S:国家代码转小写匹配；每次调用都重新打开外部资源目录下的 geoip.db
+geosite.go[LN5T]: F:读取 geosite.db 并按代码编译域名类 headless 规则，注册为 nekoutils.GetGeoSiteHeadlessRules | R:code:libcore/geoip.go,code:libcore/assets.go | A:geosite,GetGeoSiteHeadlessRules,geosite.Rules | S:只映射 domain、suffix、keyword、regex 四类；每次调用重新打开 geosite.db
+go.mod[FV6S]: F:定义 libcore 模块的 Go 依赖版本，并用 replace 指向 sing-box、sing-quic、libneko、mobile 兄弟源码 | R:code:buildScript/lib/core/get_source_env.sh,code:buildScript/lib/core/get_source.sh | A:module libcore,replace | S:四个 replace 指向 ../../ 兄弟目录，须先运行 get_source.sh；sing-quic 版本须与 0.7.2 补丁配套
+http.go[LN7L]: F:实现并导出 HTTPClient、HTTPRequest、HTTPResponse，支持 TLS 版本限制、证书指纹固定、本地 SOCKS5、ECH 与 H3 直连 | R:code:libcore/ech/ech.go,code:libcore/certs.go,code:libcore/fix.go | A:NewHttpClient,HTTPClient,HTTPRequest,HTTPResponse,TryH3Direct | S:默认 30 秒超时且禁用 keep-alive；响应体上限 10 MiB；非 200 状态直接返回错误；PinnedSHA256 只比对原始证书指纹
+init.sh[OV3T]: F:清理 .build 并安装固定提交的 gomobile-matsuri 与 gobind-matsuri，再执行 gomobile 初始化 | R:code:libcore/build.sh | A:GOMOBILE_COMMIT | S:提交哈希固定为 17d6af34，仅在 gomobile-matsuri 不存在时安装
+interface_monitor.go[LN7M]: F:实现 platformDefaultInterfaceMonitor，缓存 Kotlin 推送的默认网络并按名称与索引构造接口后分发给 sing-box | R:code:libcore/box.go | A:UpdateDefaultInterface,platformDefaultInterfaceMonitor,defaultInterfaceMonitor | S:进程级单例；box 创建前的推送必须缓存并在 setNetworkManager 与 Start 重放；不得依赖 netlink 枚举；空名且索引小于 0 表示无默认网络
+io.go[LG3T]: F:提供 xz 解压与 zip 解包工具函数，用于释放核心资源压缩包 | R:code:libcore/assets.go | A:Unxz,Unzip | S:Unzip 逐文件解包并自动创建目录，路径由调用方保证
+nb4a.go[LR7S]: F:核心初始化入口：绑定平台接口、固定 gomobile 引用、设置工作目录与日志并注入资源路径 | R:code:libcore/platform_box.go,code:libcore/seq_watch.go,code:libcore/platform_java.go | A:InitCore,sendFdToProtect,ForceGc,NekoLogPrintln | S:非 bg 进程经 unix socket protect_path 发送 fd，bg 进程直接调 VPNService；SeqWatch 在日志就绪后才注册；maxLogSizeKb 小于 50 按 50 处理
+platform_box.go[LN8L]: F:实现 sing-box 平台接口：网卡表来自平台 JSON、TUN 由 Kotlin 创建、连接归属查询与日志转接 | R:code:libcore/platform_java.go,code:libcore/interface_monitor.go | A:boxPlatformInterfaceWrapper,OpenInterface,NetworkInterfaces,AutoDetectInterfaceControl,FindConnectionOwner | S:OpenInterface 对 tun fd 做 syscall.Dup 防重复关闭；UsePlatformNetworkInterfaces 必须为 true，否则 Android 16 SELinux 拒绝 netlink 枚举；Go 侧会再次过滤自身 TUN
+platform_java.go[LI4T]: F:定义 Go 侧调用的平台接口与 nb4a 回调接口，以及全局实例与进程标记 | R:code:libcore/nb4a.go | A:NB4AInterface,BoxPlatformInterface,intfBox,intfNB4A,useProcfs | S:GetInterfaces 返回 JSON 数组以对齐官方 libbox；接口方法名与 Kotlin 实现一一对应
+seq_watch.go[LR6S]: F:诊断 gomobile Seq 引用崩溃：清理代理 finalizer、记录 InitCore 与回调计数、监控代理可达性 | R:code:libcore/nb4a.go,code:libcore/internal/refpin/refpin.go | A:watchSeqProxy,watchInitCoreInterfaces,watchInstanceResolver,countingBoxPlatform | S:必须清掉进程级代理的 finalizer 以移除 seq.FinalizeRef 的 dec 来源；回调计数只在 1/10/100/1000 与每 10000 次打日志；代理类型形状不符时跳过监控
+stun.go[LN5T]: F:暴露 StunTest 给 Kotlin：先测 NAT 类型与外部地址，再跑映射与过滤行为测试 | R:code:libcore/stun/client.go,code:libcore/stun/discover.go | A:StunTest,StunResult | S:不支持 stun1.l.google.com:19302；Discover 出错仍继续行为测试并返回 Success=true
+
+===/<repository>/libcore/device/===
+debug.go[LR4T]: F:提供 GoDebug 回调转发与 DeferPanicToError，把 Go panic 转为 error 交给调用方 | R:code:libcore/box.go | A:GoDebug,DeferPanicToError,DebugFunc | S:DebugFunc 为空时静默丢弃；onError 为空时吞掉 panic
+device.go[LP3T]: F:NumUDPWorkers 返回 UDP worker 数量，取 4 与 GOMAXPROCS 的较大值 | R:- | A:NumUDPWorkers | S:返回值下限固定为 4
+
+===/<repository>/libcore/ech/===
+ech.go[LN5T]: F:实现 ECHClientConfig，在 TLS 握手前经本地 DNS 查询 HTTPS 记录取 ech 配置并写入 TLS 配置 | R:code:libcore/dns_box.go,code:libcore/http.go | A:ECHClientConfig,NewECHClientConfig,Client | S:获取失败只记日志并继续握手，允许空 ech 配置；localDnsTransport 为空时返回无效错误
+
+===/<repository>/libcore/internal/hy2probe/===
+README.md[SB4T]: F:说明 Hysteria2 pending-offer 探测测试的运行方式、四个测试含义与需手动开启的环境变量 | R:code:libcore/internal/hy2probe/probe_test.go,code:buildScript/lib/core/sing-quic-0.7.2-neko.patch | A:- | S:需先运行 get_source.sh；联网测试需 HY2_E2E_ADDR，默认跳过
+
+===/<repository>/libcore/internal/refpin/===
+refpin.go[LR5T]: F:提供 Pin 与 Len，把 gomobile 代理对象固定在包级切片中存活整个进程，避免 Seq finalizer 递减引用计数 | R:code:libcore/internal/refpin/watch.go,code:buildScript/lib/core/mobile-seq-permanent-pin.patch | A:Pin,Len,pinned | S:故意永不释放，仅应在核心初始化时调用一次；Java 侧另有永久 incRef 兜底
+watch.go[LR5T]: F:提供 Watch 用 runtime.AddCleanup 观测被 pin 的代理是否仍不可达，并用 Ledger 模拟 Java Seq 引用计数增删 | R:code:libcore/internal/refpin/refpin.go | A:Watch,Ledger,Inc,Dec | S:cleanup 闭包只捕获 info 字符串不得引用 ptr；Ledger 计数降到 0 即标记删除
+
+===/<repository>/libcore/procfs/===
+procfs.go[LN6S]: F:通过 /proc/net/tcp 与 udp 按本地地址匹配查连接所属 UID，供分应用代理 | R:code:libcore/platform_box.go | A:ResolveSocketByProcSearch,nativeEndianIP | S:列索引由表头动态解析并兼容 tx_queue/rx_queue 与 tr/tm->when 合并列；地址按本机字节序重排；未初始化时返回 -1
+
+===/<repository>/libcore/stun/===
+README[SG2T]: F:记录内置 stun 包来源的提交哈希 | R:code:libcore/stun/doc.go | A:- | S:标明移植自 ccding/go-stun 的指定 commit
+attribute.go[LN4S]: F:构造与解析 STUN 属性：指纹、软件名、ChangeRequest 与 XOR 地址 | R:code:libcore/stun/const.go,code:libcore/stun/packet.go | A:newAttribute,newFingerprintAttribute,xorAddr,rawAddr | S:XOR 地址需用事务 ID 解码；指纹属性依赖报文长度
+client.go[LN5S]: F:STUN 客户端：设置服务器地址、软件名与日志级别，执行 Discover、行为测试与保活 | R:code:libcore/stun/discover.go,code:libcore/stun/tests.go | A:Client,NewClient,SetServerAddr,Discover,BehaviorTest,Keepalive | S:Discover 额外返回 fakeFullCone 标记，用于提示无端点 IP 变化的全锥假象
+const.go[LN5M]: F:定义 STUN 常量、NAT 类型枚举、行为类型与文本映射及错误码 | R:code:libcore/stun/attribute.go | A:NATType,BehaviorType,NATBehavior,DefaultServerAddr,NormalType | S:保留 Symetric 等历史拼写别名；NormalType 映射遵循 RFC 3489 组合表
+discover.go[LN6M]: F:实现 NAT 发现与行为测试：多次绑定请求判断映射与过滤类型并识别假全锥 | R:code:libcore/stun/tests.go,code:libcore/stun/response.go | A:discover,behaviorTest | S:通过对比多组绑定响应的映射地址与变化地址推断 NAT 行为
+doc.go[SG2T]: F:包级文档注释，说明这是 RFC 3489 与 RFC 5389 的 Go STUN 客户端 | R:code:libcore/stun/client.go | A:- | S:附 Apache 2.0 版权头，来自 ccding/go-stun
+host.go[LN3T]: F:表示 STUN 返回的主机地址，支持从字符串解析并输出 IP、端口与传输地址 | R:code:libcore/stun/attribute.go | A:Host,newHostFromStr,Family,IP,Port,TransportAddr | S:IPv6 传输地址需加方括号
+log.go[LN2T]: F:提供带开关的简易日志器，按 Debug 与 Info 级别输出格式化日志 | R:code:libcore/stun/client.go | A:Logger,NewLogger,SetDebug,Debugf,Infof | S:-
+net.go[LN4S]: F:发送绑定请求并收发 UDP 报文，默认超时 100 毫秒 | R:code:libcore/stun/tests.go,code:libcore/stun/packet.go | A:sendBindingReq,send,defaultTimeout | S:发送前追加指纹属性；超时常量决定单次探测等待
+packet.go[LN4S]: F:构造与解析 STUN 报文：20 字节头、事务 ID、属性列表与各类地址读取 | R:code:libcore/stun/attribute.go | A:packet,newPacket,newPacketFromBytes,bytes,getMappedAddr | S:解析时跳过前 20 字节头再读属性；XOR 地址需结合事务 ID 还原
+response.go[LN3T]: F:包装 STUN 响应报文并绑定连接，提供读取与字符串输出 | R:code:libcore/stun/packet.go | A:response,newResponse,String | S:-
+tests.go[LN3T]: F:封装改端口与双改的绑定测试辅助函数及地址比较 | R:code:libcore/stun/net.go | A:sendWithLog,addrCompare,test,testChangePort,testChangeBoth | S:比较响应地址时区分 IP 变化与端口变化
+utils.go[LN2T]: F:提供 STUN 报文填充、4 字节对齐与本地地址判断工具 | R:code:libcore/stun/packet.go | A:padding,align,isLocalAddress | S:-
+
+===/<repository>/scripts/===
+smoke-vmess-tls.ps1[OQ5S]: F:VMess+TLS+WS 本地冒烟脚本：启动 Xray 服务端与 sing-box 客户端并校验经代理的 HTTP 响应 | R:code:scripts/smoke/vmess-tls/server.template.json,code:scripts/smoke/vmess-tls/client.template.json | A:smoke-vmess-tls.ps1,Get-FreeTcpPort,Wait-TcpPort | S:需传入 SingBoxCli、XrayCli 且系统有 curl.exe；模板占位符运行时替换；失败时保留临时目录日志
+
+===/<repository>/scripts/smoke/vmess-tls/===
+README.md[SG3T]: F:说明冒烟测试夹具用途、证书来源、模板占位符与运行方式 | R:code:scripts/smoke-vmess-tls.ps1 | A:- | S:自签证书仅用于回环测试，不得用于正式服务
+client.template.json[FQ3T]: F:sing-box 客户端配置模板，含 mixed 入站与 VMess+TLS+WS 出站 | R:code:scripts/smoke-vmess-tls.ps1 | A:mixed-in,proxy | S:security 固定 aes-128-gcm，端口与路径用占位符
+server.template.json[FQ3T]: F:Xray 服务端配置模板，含 VMess+WS+TLS 入站与 freedom 出站 | R:code:scripts/smoke-vmess-tls.ps1 | A:vmess,freedom | S:finalRules 只放行回环地址与 origin 端口的 tcp
