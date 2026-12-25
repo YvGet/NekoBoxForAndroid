@@ -794,7 +794,7 @@ Helpers.kt[FV6M]: F:提供 setupCommon、setupAppCommon 与 setupApp 扩展函�
 ===/<repository>/docs/===
 README.md[SG4T]: F:面向用户的文档首页，说明 AI 维护分支定位、下载渠道、签名指纹、快速开始、路由与插件 | R:code:README.md,code:docs/upgrade-plan.md,code:docs/regression-checklist.md | A:- | S:要求 Android 6.0 即 API 23 以上；签名指纹须与实际发布一致；发布链接指向 YvGet/NekoBoxForAndroid
 connection-test-root-cause-analysis.md[SB4M]: F:复盘连接测试超时在 v1.7.5 至 v1.7.9 未收敛的根因、日志证据、对照实验与验收门槛 | R:code:buildScript/lib/core/sing-quic-0.7.2-neko.patch,code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/UrlTest.kt | A:- | S:根因是共享 pending 握手与多层超时叠加，结论随版本更新，改前先读文首状态
-regression-checklist.md[SB4T]: F:发版前真机回归清单，覆盖安装与生命周期、订阅、DNS 路由 TUN、分应用代理与协议回归 | R:code:docs/upgrade-plan.md | A:- | S:未实测项必须保留未验证，不能写成已通过
+regression-checklist.md[SB4T]: F:发版前真机回归清单，覆盖安装与生命周期、订阅、DNS 路由 TUN、分应用代理、协议与 v1.7.16 备份日志连接测试专项 | R:code:docs/upgrade-plan.md | A:- | S:未实测项必须保留未验证，不能写成已通过；云备份不应恢复凭据库，换机迁移才保留节点
 upgrade-plan.md[SB4M]: F:记录版本路线图、各版本发布与根因记录、1.14.x 补丁跟进、1.15 升级条件与固定发布门槛 | R:code:docs/regression-checklist.md,code:nb4a.properties,code:SECURITY.md,code:docs/adr/0002-yvget-as-canonical-home.md | A:- | S:每个版本只做一个主题，核心升级不与工具链大改同版；1.15 只接受正式版；未发布批次标注进行中；主页迁移见 ADR 0002
 
 ===/<repository>/gradle/wrapper/===

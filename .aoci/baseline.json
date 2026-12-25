@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-25T04:58:07Z",
-  "updated_at": "2026-12-25T07:31:52Z",
+  "updated_at": "2026-12-25T07:43:42Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -119,9 +119,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "159160ef5ab0d9b2dc3ce52d88ce86182b398e1569fe322a3f19968afa55c873",
-      "size": 212449,
-      "normalized_sha256": "159160ef5ab0d9b2dc3ce52d88ce86182b398e1569fe322a3f19968afa55c873"
+      "sha256": "7b04069e90153928f7a1f43ef7f743375197941481c0e62eaac84c6d9b6593e1",
+      "size": 212548,
+      "normalized_sha256": "7b04069e90153928f7a1f43ef7f743375197941481c0e62eaac84c6d9b6593e1"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -3579,9 +3579,9 @@
     },
     "docs/regression-checklist.md": {
       "role": "index",
-      "sha256": "9999c14214ea5d4ec683bf9beb0cb7469876ebc9089ebb5f49a693204d3de28f",
-      "size": 5078,
-      "normalized_sha256": "51004e79ac7e1e84c717437d297d44ac29e757f100721378849bf9510602dce3"
+      "sha256": "63f8e613fb63f8b6becb37a57ef7a4c45457caa1b1cbd105edd38bad4c485a0f",
+      "size": 6848,
+      "normalized_sha256": "c429b452a2e815c868d56b64abaa111814d1d0323ef0325a86f4861dff894727"
     },
     "docs/upgrade-plan.md": {
       "role": "index",
