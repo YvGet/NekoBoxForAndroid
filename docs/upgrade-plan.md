@@ -335,3 +335,13 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - **内容**: 修复完整配置（含全部节点凭据）无条件写入日志、且日志可一键分享无脱敏的问题——完整配置与插件配置日志改为仅 DEBUG 构建输出，13 处分享链接解析日志不再包含链接原文，导出日志（logcat + 应用日志）经 LogRedactor 脱敏（password/uuid/token/private_key/订阅链接参数等）；新增 5 个脱敏单测（131→136），CI 全绿。
 - **未验证**: 真机四路径（启动/连接/切网/订阅更新）与导出日志人工核查待维护者验证；Android 16 真机回归与 16KB 页设备安装仍未验证。
 - **回滚**: v1.7.14 同签名可直接降级覆盖（但含日志凭据泄漏问题，不建议长期停留）。
+
+### v1.7.16：安全与隐私加固（进行中，未发布）
+
+- **范围**: 接管后第一批改动；版本号未变（仍 `1.7.15` / 330），**未 bump、未发布**——发布由仓库所有者决定。
+- **备份**: `backup_rules.xml`（Android 12+）的 `cloud-backup` 由 include 凭据库改为 exclude `sager_net.db` / `configuration.db`（两个 domain 均覆盖），`device-transfer` 保留 include 以便换机迁移；`backup_descriptor.xml`（Android 6–11 遗留全量备份可进云）同样排除凭据库与可重新下载的 geo 资产。新增 `BackupRulesTest`（3 项）锁定规则。
+- **日志**: 1.7.15 已脱敏导出文件并停止打印完整配置，但 `neko.log` 落盘仍是原文，直接分享原始文件会绕过导出脱敏。`Logs.print` 在 release 构建改为逐行经 `LogRedactor` 后再落盘（debug 保持原文）；新增 `LogsPersistRedactionTest`（2 项）。
+- **治理**: 新增 `SECURITY.md`（私密报告渠道、响应目标、已知残余风险）、`CONTRIBUTING.md`、`CODEOWNERS`、`docs/adr/0001-adopt-aoci-cognition-volume.md`；AOCI 认知索引（629 条 / 644 文件）随仓库入库。
+- **插件 SOCKS 桥（复核结论）**: 四个外部插件配置（Trojan-Go `local_addr`、Naive `listen`、Mieru `socks5Port`、Hysteria1 `socks5.listen`）均只绑定 `127.0.0.1`，端口由 `mkPort()` 绑定端口 0 临时分配；上游插件不支持 SOCKS 认证，无法在应用侧加认证。已作为「已知并接受的残余风险」写入 `SECURITY.md`，若插件未来支持认证或 Unix socket 桥再切换。
+- **验证**: 本机无 JDK / Android SDK / Go，未运行 Gradle 与 Go 测试；改动为静态审查 + 5 个新增 JVM 单测，由 CI 验证。**未验证**: 真机云备份/换机迁移行为、release 构建日志落盘行为、CI 结果。
+- **回滚**: v1.7.15 同签名可直接降级覆盖。
