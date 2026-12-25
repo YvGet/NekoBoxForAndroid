@@ -4,7 +4,7 @@
 
 ## Supported versions / 支持范围
 
-只有 [GitHub Releases](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases) 中带有效签名的最新正式版接受安全修复。旧版本请先升级到最新版再复现问题。
+只有 [GitHub Releases](https://github.com/YvGet/NekoBoxForAndroid/releases) 中带有效签名的最新正式版接受安全修复。旧版本请先升级到最新版再复现问题。
 
 ## Reporting a vulnerability / 漏洞报告
 
@@ -43,7 +43,7 @@
 | **插件 SOCKS 桥** | 需要外部插件的协议（Trojan-Go / Naive / Mieru / Hysteria1）由插件进程在 `127.0.0.1:<临时端口>` 提供**无认证** SOCKS5 入站；同设备的其他应用若发现该端口，可在插件节点激活期间借道代理 | 仅绑定回环地址；端口每次启动随机分配（`mkPort()` 绑定端口 0）；进程只在选中插件节点时存活 | 上游插件不支持 SOCKS 认证；若插件未来支持认证或 Unix socket 桥，优先切换 |
 | **明文流量** | `network_security_config.xml` 全局允许明文：代理协议本身可能是明文（HTTP/SOCKS/VMess 无 TLS），部分订阅为 `http://` | 本地混合入站默认要求用户名/密码认证（v1.7.11）；http 订阅由用户显式添加 | 订阅默认提示优先 https；评估按域名收紧 |
 | **无遥测 / 无崩溃上报** | 设计上不收集、不上传任何数据 | 依赖用户主动导出已脱敏日志 | 仅提供可选的本地诊断包，不引入服务端 |
-| **签名密钥托管** | 私钥仅存于 GitHub Actions Secrets 与离线备份，指纹见 [RELEASING.md](RELEASING.md) | 发布流水线强制 `apksigner` 指纹与 16 KB 对齐校验；旧密钥已退役 | 定期轮换演练；双人托管 |
+| **签名密钥托管** | 私钥仅存于 GitHub Actions Secrets 与离线备份，指纹见 [RELEASING.md](RELEASING.md)；正式主页自 2026-12-25 起为 `YvGet/NekoBoxForAndroid` | 发布流水线强制 `apksigner` 指纹与 16 KB 对齐校验；旧密钥已退役；新主页未配置两个 Secrets 前发布 job 拒绝运行 | 所有者在 `YvGet` 仓库配置 `KEYSTORE_BASE64` 与 `LOCAL_PROPERTIES`；定期轮换演练；双人托管 |
 
 ## Verifying a release / 校验发布
 

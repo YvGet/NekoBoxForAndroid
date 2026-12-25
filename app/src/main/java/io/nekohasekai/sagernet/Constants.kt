@@ -3,9 +3,9 @@ package io.nekohasekai.sagernet
 const val CONNECTION_TEST_URL = "http://cp.cloudflare.com/"
 
 object AppLinks {
-    const val REPOSITORY = "https://github.com/yliubjhcgyk/NekoBoxForAndroid"
+    const val REPOSITORY = "https://github.com/YvGet/NekoBoxForAndroid"
     const val RELEASES = "$REPOSITORY/releases"
-    const val LATEST_RELEASE_API = "https://api.github.com/repos/yliubjhcgyk/NekoBoxForAndroid/releases/latest"
+    const val LATEST_RELEASE_API = "https://api.github.com/repos/YvGet/NekoBoxForAndroid/releases/latest"
     const val DOCUMENTATION = "$REPOSITORY/blob/main/docs/README.md"
     const val DOCUMENTATION_ROUTING = "$DOCUMENTATION#routing-rules"
     const val DOCUMENTATION_PLUGINS = "$DOCUMENTATION#plugins"

@@ -2,11 +2,11 @@
 
 > **维护分支 / Maintenance fork**
 >
-> 本仓库是 [yliubjhcgyk/NekoBoxForAndroid](https://github.com/yliubjhcgyk/NekoBoxForAndroid)，基于已归档的
+> 本仓库是 [yliubjhcgyk/NekoBoxForAndroid](https://github.com/yliubjhcgyk/NekoBoxForAndroid) 的维护分支，后者基于已归档的
 > [MatsuriDayo/NekoBoxForAndroid](https://github.com/MatsuriDayo/NekoBoxForAndroid) 最后版本 `1.4.2` 继续维护。
-> 上游已于 2026 年归档；本分支的构建、修复和发布以本仓库的
-> [Actions](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions) 与
-> [Releases](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases) 为准。
+> 上游已于 2026 年归档；**自 2026-12-25 起本仓库为正式主页**，构建、修复和发布以本仓库的
+> [Actions](https://github.com/YvGet/NekoBoxForAndroid/actions) 与
+> [Releases](https://github.com/YvGet/NekoBoxForAndroid/releases) 为准（旧 fork `yliubjhcgyk/NekoBoxForAndroid` 保留为历史来源）。
 
 > **AI 全面接管声明 / AI-maintained project**
 >
@@ -16,10 +16,10 @@
 >
 > **许可与发布政策 / License and release policy:** 本仓库及衍生构建物继续按 **GPL-3.0** 分发，保留原始版权声明和 [LICENSE](LICENSE)，并按“现状”提供、不附带担保。只有通过签名验证的 APK 才会进入 GitHub Releases；Actions 中的未签名/测试构建不是正式版本。签名凭据只保存在 GitHub Actions Secrets 中，不写入仓库或聊天记录。
 
-[![CI](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/workflows/ci.yml/badge.svg)](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions/workflows/ci.yml)
+[![CI](https://github.com/YvGet/NekoBoxForAndroid/actions/workflows/ci.yml/badge.svg)](https://github.com/YvGet/NekoBoxForAndroid/actions/workflows/ci.yml)
 [![AI-maintained](https://img.shields.io/badge/AI-maintained-blueviolet.svg)](docs/README.md#ai-maintenance-and-compliance)
 [![API](https://img.shields.io/badge/API-23%2B-brightgreen.svg?style=flat)](https://android-arsenal.com/api?level=23)
-[![Releases](https://img.shields.io/github/v/release/yliubjhcgyk/NekoBoxForAndroid)](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases)
+[![Releases](https://img.shields.io/github/v/release/YvGet/NekoBoxForAndroid)](https://github.com/YvGet/NekoBoxForAndroid/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-orange.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 > 系统要求：Android 6.0（API 23）及以上。自 v1.7.0 起不再支持 Android 5.0。
@@ -30,11 +30,11 @@ sing-box / universal proxy toolchain for Android.
 
 ## 下载 / Downloads
 
-[![GitHub All Releases](https://img.shields.io/github/downloads/yliubjhcgyk/NekoBoxForAndroid/total?label=downloads-total&logo=github&style=flat-square)](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases)
+[![GitHub All Releases](https://img.shields.io/github/downloads/YvGet/NekoBoxForAndroid/total?label=downloads-total&logo=github&style=flat-square)](https://github.com/YvGet/NekoBoxForAndroid/releases)
 
-[GitHub Releases 下载](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases)
+[GitHub Releases 下载](https://github.com/YvGet/NekoBoxForAndroid/releases)
 
-构建产物可在 [Actions](https://github.com/yliubjhcgyk/NekoBoxForAndroid/actions) 中查看；请只安装带有有效签名的正式 Release APK。也可以用 [Obtainium](https://github.com/ImranR98/Obtainium) 添加本仓库地址跟踪更新。
+构建产物可在 [Actions](https://github.com/YvGet/NekoBoxForAndroid/actions) 中查看；请只安装带有有效签名的正式 Release APK。也可以用 [Obtainium](https://github.com/ImranR98/Obtainium) 添加本仓库地址跟踪更新。
 
 **签名与迁移说明**：本分支的发布签名证书 SHA-256 指纹为 `63f0e8f2ba0f3292fa0e87221c9ebbac79bde1b149859938d68f89a805ff7a2a`（见 [RELEASING.md](RELEASING.md)），每个 Release 都附带 `SHA256SUMS.txt` 可供校验。本分支内部各版本之间可覆盖安装升级；从上游原版（MatsuriDayo 1.4.2 及更早）迁移时签名不同，需要先在原版里导出配置（分组页菜单 → 导出），卸载原版后安装本分支，再导入配置。
 
@@ -48,7 +48,7 @@ source version. Please do not download it.**
 - [使用说明与维护文档](docs/README.md)
 - [更新计划：核心与必要更新优先](docs/upgrade-plan.md)
 - [发版前真机回归清单](docs/regression-checklist.md)
-- [下载与更新日志](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases)
+- [下载与更新日志](https://github.com/YvGet/NekoBoxForAndroid/releases)
 
 ## 支持的代理协议 / Supported Proxy Protocols
 

@@ -2,6 +2,18 @@
 
 Releases are built by the manually dispatched [Release Build](.github/workflows/release.yml) workflow.
 
+## Repository home and secrets
+
+Since 2026-12-25 the canonical repository is `YvGet/NekoBoxForAndroid`. The in-app update
+checker (`Constants.kt`), README and release links point there; the old
+`yliubjhcgyk/NekoBoxForAndroid` remains as historical source.
+
+The release signing certificate is unchanged (same SHA-256 fingerprint below), so existing
+users can upgrade in place. Both secrets below must be configured by the repository owner on
+the canonical repository (**Settings → Secrets and variables → Actions**) before the first
+release there. Until both exist, the publish job refuses to run — that is the intended safety
+behaviour. Secrets are never copied through chat, issues, pull requests or the repository.
+
 ## Signing material
 
 The previous `release.keystore` was retired on 2026-12-19 and removed from the current tree. It is
