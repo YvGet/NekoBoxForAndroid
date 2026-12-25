@@ -9,12 +9,13 @@ This is the **AI-maintained fork** of NekoBox for Android, continuing the archiv
 - 系统要求：Android 6.0（API 23）及以上。v1.7.0 起随 sing-box 1.14 核心升级，不再支持 Android 5.0。
 - 正式构建只发布在 [GitHub Releases](https://github.com/YvGet/NekoBoxForAndroid/releases)。ARM64 设备通常应选择 `arm64-v8a` APK。
 - 应用内「关于 → 检查更新」读取本仓库的最新正式 Release；上游 `yliubjhcgyk/NekoBoxForAndroid` 仍在维护，可作为对照。
-- 每个 APK 都使用同一签名证书。SHA-256 指纹为：
+- 自 v1.7.17 起，每个 APK 都使用同一新签名证书（2026-12-25 轮换，见 [ADR 0004](adr/0004-rotate-release-signing-key.md)）。SHA-256 指纹为：
 
 ```text
-63:F0:E8:F2:BA:0F:32:92:FA:0E:87:22:1C:9E:BB:AC:79:BD:E1:B1:49:85:99:38:D6:8F:89:A8:05:FF:7A:2A
+C6:AF:C7:25:10:D7:02:F6:35:53:2F:51:A6:9D:B8:9D:84:44:75:8C:1A:6A:92:F1:BA:96:82:4C:12:8B:90:57
 ```
 
+- **v1.7.17 更换了签名密钥**：v1.7.16 及更早版本（含上游 `yliubjhcgyk` 的同签名版本）不能覆盖安装 v1.7.17。请先在旧版本导出配置，卸载旧版本后安装 v1.7.17，再导入配置；此后本分支各版本可互相覆盖升级。
 - 安装前请核对签名证书和 Release 附件中的 `SHA256SUMS.txt`。Actions 中的未签名构建产物不是正式版本。
 - 安装或更新遇到问题时，请确认系统允许「安装未知应用」，并优先通过系统文件管理器安装已下载的 APK。
 

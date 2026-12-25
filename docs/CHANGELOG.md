@@ -5,6 +5,7 @@
 - 合并上游 `yliubjhcgyk/NekoBoxForAndroid` 的 `7fa7470..1295dde`：上游 v1.7.16 发布记录、已知问题版本警告、上游 AOCI 首批索引（不并入），以及 PR #35 的本地 DNS transport 去重修复（`NewSingBoxInstance` 复用 `InitCore` 的本地解析代理，不再按实例重传 Java 单例）。
 - 本分支加固：Android 12+ 云备份与遗留备份排除凭据库（`sager_net.db` / `configuration.db`），换机迁移保留；release 构建 `neko.log` 落盘逐行脱敏；连接测试 UI 策略与服务启停状态机抽成纯 Kotlin 并补 15 项 JVM 单测；跨平台冒烟脚本与夜间 Runtime Smoke（VMess TLS、Hysteria2 故障注入）。
 - 维护主体：本项目自 2026-12-25 起由 DeepSeek 模型维护；本仓库为跟踪上游的加固分支（见 ADR 0003）。
+- **签名轮换**：2026-12-25 按仓库所有者决定更换发布签名密钥（新证书 SHA-256 指纹 `c6afc72510d702f635532f51a69db89d8444758c1a6a92f1ba96824c128b9057`，见 ADR 0004）。**v1.7.16 及更早版本（含上游同签名版本）无法覆盖安装 v1.7.17**：请先在旧版本导出配置，卸载旧版本后安装 v1.7.17 再导入配置。此后本分支各版本可互相覆盖升级。
 
 ## ⚠️ 已知问题版本（请勿使用）
 

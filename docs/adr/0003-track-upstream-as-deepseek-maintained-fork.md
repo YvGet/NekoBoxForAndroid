@@ -14,7 +14,7 @@
 2. **定位**：本仓库是**跟踪上游的加固分支**。上游 `yliubjhcgyk/NekoBoxForAndroid` 继续作为更新来源；本分支在其之上叠加安全加固（云备份排除凭据库、release 日志落盘脱敏）、纯 JVM 单测、CI 诊断与夜间运行时冒烟（VMess TLS、Hysteria2 故障注入）、治理文档与 AOCI 认知索引。
 3. **同步方式**：定期 `git fetch origin` 后把 `origin/main` 合并进本分支（不 rebase 已推送历史）；代码与文档冲突逐项按「上游功能修复优先、本分支加固保留」处理；AOCI 卷保留本分支的覆盖全仓版本，合并后重跑 `aoci_maintain` 对齐，不并入上游的首批部分索引。
 4. **版本号**：不占用上游已发布的版本号。合并上游 `v1.7.16` 后本分支发布为 `1.7.17`（versionCode 68，×5 = 340）；此后本分支版本号在上游之上递增，tag 由本仓库 `Release Build` 生成。
-5. **主页与发布渠道**：本分支的更新检查（`Constants.kt`）、README、文档与发布仍指向本仓库 `YvGet/NekoBoxForAndroid`（ADR 0002 第 1–4 条继续有效）；签名证书不变（指纹 `63f0…7a2a`），存量用户可原地升级。
+5. **主页与发布渠道**：本分支的更新检查（`Constants.kt`）、README、文档与发布仍指向本仓库 `YvGet/NekoBoxForAndroid`（ADR 0002 第 1、3–5 条继续有效）；签名证书已于 2026-12-25 轮换（新指纹 `c6af…9057`，见 [ADR 0004](0004-rotate-release-signing-key.md)），v1.7.17 起使用新密钥，v1.7.16 及更早版本的用户需先导出配置、卸载后重装。
 
 ## 后果
 

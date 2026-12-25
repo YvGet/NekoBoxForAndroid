@@ -124,7 +124,7 @@ jobs:
           test -n "$AAPT2"
           VERSION_NAME=$(sed -n 's/^VERSION_NAME=//p' nb4a.properties | tr -d '\r')
           VERSION_CODE=$(( $(sed -n 's/^VERSION_CODE=//p' nb4a.properties | tr -d '\r') * 5 ))
-          EXPECTED_CERT_SHA256="63f0e8f2ba0f3292fa0e87221c9ebbac79bde1b149859938d68f89a805ff7a2a"
+          EXPECTED_CERT_SHA256="c6afc72510d702f635532f51a69db89d8444758c1a6a92f1ba96824c128b9057"
           count=0
           for apk in app/build/outputs/apk/oss/release/*.apk; do
             echo "Verifying $apk"

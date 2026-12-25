@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-25T04:58:07Z",
-  "updated_at": "2026-12-25T08:19:31Z",
+  "updated_at": "2026-12-25T08:25:00Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -53,9 +53,9 @@
     },
     ".github/workflows/release.yml": {
       "role": "index",
-      "sha256": "4d325eed2264fee77d47a705aef2fc413aa2851e8f9f016b875b13d69f915ef9",
-      "size": 11261,
-      "normalized_sha256": "c18129451c02978c7e204fc5a3a3abef54dd9e97b15c35e4e81c8148a7333745"
+      "sha256": "6832cf545827c5c16efc4fb9587b4921824790efd47c86f0fc66055cdd1c895a",
+      "size": 11000,
+      "normalized_sha256": "6832cf545827c5c16efc4fb9587b4921824790efd47c86f0fc66055cdd1c895a"
     },
     ".github/workflows/smoke.yml": {
       "role": "index",
@@ -101,27 +101,27 @@
     },
     "README.md": {
       "role": "index",
-      "sha256": "64d2997c642b162c4938082458b4fd82c4d160a35731c0615a4c541abbb26a43",
-      "size": 10877,
-      "normalized_sha256": "64d2997c642b162c4938082458b4fd82c4d160a35731c0615a4c541abbb26a43"
+      "sha256": "7bde29ce271e055912de7c572d4663f417f49302cab47f6652eb54c11b4c2dba",
+      "size": 11470,
+      "normalized_sha256": "7bde29ce271e055912de7c572d4663f417f49302cab47f6652eb54c11b4c2dba"
     },
     "RELEASING.md": {
       "role": "index",
-      "sha256": "02f89427134ed78f6bd2176f00f879fa5a85fdb822fd2eb06cdfe18864b151da",
-      "size": 4154,
-      "normalized_sha256": "02f89427134ed78f6bd2176f00f879fa5a85fdb822fd2eb06cdfe18864b151da"
+      "sha256": "1d889c85836f298c589c2b7f9ff0eaa909dedd5586748b35873a79f779886961",
+      "size": 5149,
+      "normalized_sha256": "1d889c85836f298c589c2b7f9ff0eaa909dedd5586748b35873a79f779886961"
     },
     "SECURITY.md": {
       "role": "index",
-      "sha256": "1079cfd43ce61d9a53b8158fea3f228d502a693c09f8608d8f5f1bf3a26e9ba6",
-      "size": 4047,
-      "normalized_sha256": "1079cfd43ce61d9a53b8158fea3f228d502a693c09f8608d8f5f1bf3a26e9ba6"
+      "sha256": "8d7153b91411d28403f64c22735cfc7cf17a41a983a332c33bf09b0a306a3cba",
+      "size": 4197,
+      "normalized_sha256": "8d7153b91411d28403f64c22735cfc7cf17a41a983a332c33bf09b0a306a3cba"
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "ac4810a10af00fe0caaaba4dad1edad6d4809d681b273e065b09285f6bab8c29",
-      "size": 214120,
-      "normalized_sha256": "ac4810a10af00fe0caaaba4dad1edad6d4809d681b273e065b09285f6bab8c29"
+      "sha256": "12faefb6c429f4a64f3332890dc43093fd568a64a414935e49c5026797dac020",
+      "size": 215152,
+      "normalized_sha256": "12faefb6c429f4a64f3332890dc43093fd568a64a414935e49c5026797dac020"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -3555,15 +3555,15 @@
     },
     "docs/CHANGELOG.md": {
       "role": "index",
-      "sha256": "5c49b5613bcc7355502a9e199fcfcedac6763dfd091ebac7dcbd28aaf60aff1f",
-      "size": 2298,
-      "normalized_sha256": "5c49b5613bcc7355502a9e199fcfcedac6763dfd091ebac7dcbd28aaf60aff1f"
+      "sha256": "0f91947abab8c88275c8fc623006f808bf0ff9af50ab4954e766b97d62c06cbe",
+      "size": 2712,
+      "normalized_sha256": "0f91947abab8c88275c8fc623006f808bf0ff9af50ab4954e766b97d62c06cbe"
     },
     "docs/README.md": {
       "role": "index",
-      "sha256": "fe9e5ffe2fef993ba1be268a89a7d86e04a17a0c331d20b82c8f2d0b7f488d42",
-      "size": 5331,
-      "normalized_sha256": "fe9e5ffe2fef993ba1be268a89a7d86e04a17a0c331d20b82c8f2d0b7f488d42"
+      "sha256": "0722e77c799bfb933dc89b5e9f345f447e671f9160f5d34b33106264adf65406",
+      "size": 5705,
+      "normalized_sha256": "0722e77c799bfb933dc89b5e9f345f447e671f9160f5d34b33106264adf65406"
     },
     "docs/adr/0001-adopt-aoci-cognition-volume.md": {
       "role": "index",
@@ -3573,15 +3573,21 @@
     },
     "docs/adr/0002-yvget-as-canonical-home.md": {
       "role": "index",
-      "sha256": "65e8d2f4079723b5901207ff3cf46f9162acdc98c9ac4f73e480478ae30634ed",
-      "size": 2931,
-      "normalized_sha256": "65e8d2f4079723b5901207ff3cf46f9162acdc98c9ac4f73e480478ae30634ed"
+      "sha256": "3c6472782ce800f28dc2a2503c6e5df837bceb5390acacabdb2b21d1a0576151",
+      "size": 3141,
+      "normalized_sha256": "3c6472782ce800f28dc2a2503c6e5df837bceb5390acacabdb2b21d1a0576151"
     },
     "docs/adr/0003-track-upstream-as-deepseek-maintained-fork.md": {
       "role": "index",
-      "sha256": "c7a23ce0a4461e58ad91110afa8b1e947b2ebe7fb0cb6964e1f9fb7d8a37c31a",
-      "size": 2819,
-      "normalized_sha256": "c7a23ce0a4461e58ad91110afa8b1e947b2ebe7fb0cb6964e1f9fb7d8a37c31a"
+      "sha256": "ec2902cbe907af545ed99baf009100f9f0f3a38678e8ce0618aa08e2081c0662",
+      "size": 2967,
+      "normalized_sha256": "ec2902cbe907af545ed99baf009100f9f0f3a38678e8ce0618aa08e2081c0662"
+    },
+    "docs/adr/0004-rotate-release-signing-key.md": {
+      "role": "index",
+      "sha256": "c8a7c4a9cd39592ea05d098ab20644ec81fe43bed438e3789b40cb3bb56f2f3f",
+      "size": 2214,
+      "normalized_sha256": "c8a7c4a9cd39592ea05d098ab20644ec81fe43bed438e3789b40cb3bb56f2f3f"
     },
     "docs/connection-test-root-cause-analysis.md": {
       "role": "index",
@@ -3591,15 +3597,15 @@
     },
     "docs/regression-checklist.md": {
       "role": "index",
-      "sha256": "63f8e613fb63f8b6becb37a57ef7a4c45457caa1b1cbd105edd38bad4c485a0f",
-      "size": 6848,
-      "normalized_sha256": "c429b452a2e815c868d56b64abaa111814d1d0323ef0325a86f4861dff894727"
+      "sha256": "e5986656adac92a42f446fb964765aac9e87070b6408c98a93b6a283e3acd91c",
+      "size": 7099,
+      "normalized_sha256": "e5986656adac92a42f446fb964765aac9e87070b6408c98a93b6a283e3acd91c"
     },
     "docs/upgrade-plan.md": {
       "role": "index",
-      "sha256": "05a17621cb4956093fc582d4b3365d97ed4a75d736afd3affbc636dcf3780bf3",
-      "size": 74657,
-      "normalized_sha256": "05a17621cb4956093fc582d4b3365d97ed4a75d736afd3affbc636dcf3780bf3"
+      "sha256": "c2fa6dc200ee10f488dce0fb800c1aad6a110dcc1b70a837cb9bcbf960886bed",
+      "size": 74959,
+      "normalized_sha256": "c2fa6dc200ee10f488dce0fb800c1aad6a110dcc1b70a837cb9bcbf960886bed"
     },
     "gradle.properties": {
       "role": "index",

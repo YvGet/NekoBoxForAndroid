@@ -9,6 +9,10 @@
 > 如曾导出并分享过日志，建议在设置中重置本地代理密码。详见
 > [docs/CHANGELOG.md](docs/CHANGELOG.md)。
 >
+> **签名轮换提示：** 自 **v1.7.17** 起本仓库更换了发布签名密钥，v1.7.16 及更早版本
+> （含上游同签名版本）**无法覆盖安装** v1.7.17。请先在旧版本导出配置，卸载旧版本后
+> 安装 v1.7.17 再导入（详见下方「签名与迁移说明」）。
+>
 > **v1.7.15 and v1.7.13 have known connection problems. Do not use them;
 > use v1.7.16 or later.** Their downloads are kept only for comparison and
 > rollback diagnosis. Logs exported from v1.7.15 or earlier may contain
@@ -52,7 +56,7 @@ sing-box / universal proxy toolchain for Android.
 
 构建产物可在 [Actions](https://github.com/YvGet/NekoBoxForAndroid/actions) 中查看；请只安装带有有效签名的正式 Release APK。也可以用 [Obtainium](https://github.com/ImranR98/Obtainium) 添加本仓库地址跟踪更新。
 
-**签名与迁移说明**：本分支的发布签名证书 SHA-256 指纹为 `63f0e8f2ba0f3292fa0e87221c9ebbac79bde1b149859938d68f89a805ff7a2a`（见 [RELEASING.md](RELEASING.md)），每个 Release 都附带 `SHA256SUMS.txt` 可供校验。本分支内部各版本之间可覆盖安装升级；从上游原版（MatsuriDayo 1.4.2 及更早）迁移时签名不同，需要先在原版里导出配置（分组页菜单 → 导出），卸载原版后安装本分支，再导入配置。
+**签名与迁移说明**：自 **v1.7.17** 起，本分支的发布签名证书 SHA-256 指纹为 `c6afc72510d702f635532f51a69db89d8444758c1a6a92f1ba96824c128b9057`（见 [RELEASING.md](RELEASING.md)），每个 Release 都附带 `SHA256SUMS.txt` 可供校验。**2026-12-25 已轮换签名密钥**：v1.7.16 及更早版本（含上游 `yliubjhcgyk` 的同签名版本）与本分支 v1.7.17 签名不同，**无法覆盖安装**——请先在旧版本里导出配置（分组页菜单 → 导出），卸载旧版本后安装 v1.7.17，再导入配置。自 v1.7.17 起本分支内部各版本可互相覆盖升级；从上游原版（MatsuriDayo 1.4.2 及更早）迁移时签名同样不同，处理方式相同。
 
 **Google Play 版本自 2024 年 5 月起已被第三方控制，为非开源版本，请不要下载。**
 
@@ -125,7 +129,7 @@ Only resolving outbound, i.e. nodes, is supported. Information such as diversion
 - **人类角色**：仓库所有者仅保留仓库所有权、访问凭据、签名密钥，以及对正式发布的最终决定权；上游原作者不参与本分支的日常维护。
 - **上游与标识**：本仓库不是 `MatsuriDayo/NekoBoxForAndroid` 或 `yliubjhcgyk/NekoBoxForAndroid` 的官方版本，与上游作者无隶属、合作或背书关系；本分支定期合并 `yliubjhcgyk/NekoBoxForAndroid` 的更新并叠加加固，保留上游名称仅用于说明来源，不应将本分支构建物冒充为上游官方发布。
 - **许可证与源代码**：本仓库及衍生构建物继续按 GPL-3.0 分发；保留上游版权声明和 [LICENSE](LICENSE)，不附加额外限制。分发二进制构建物时须同时提供对应版本的完整源代码（即本仓库的相应提交）。软件按“现状”提供，不附带担保。
-- **发布完整性**：只有通过 `apksigner` 签名验证的 APK 才能进入 GitHub Releases；Actions 中未签名的 CI 产物不是正式版本。2026-12-19 已轮换签名密钥并从当前树移除旧 `release.keystore`（仅保留在旧提交历史中，禁止再用）；当前密钥及密码只保存在 GitHub Actions Secrets 与离线备份中，不写入仓库或聊天记录。当前签名证书的 SHA-256 指纹见 [RELEASING.md](RELEASING.md)。
+- **发布完整性**：只有通过 `apksigner` 签名验证的 APK 才能进入 GitHub Releases；Actions 中未签名的 CI 产物不是正式版本。2026-12-19 与 2026-12-25 两次轮换签名密钥；旧 `release.keystore` 与 v1.7.16 及更早版本使用的证书（`63f0…7a2a`）均已退役，禁止再用；当前密钥（v1.7.17 起）及密码只保存在 GitHub Actions Secrets 与离线备份中，不写入仓库或聊天记录。当前签名证书的 SHA-256 指纹见 [RELEASING.md](RELEASING.md)。
 ## Credits
 
 Core:
