@@ -181,59 +181,102 @@ object ProfileManager {
         }
     }
 
-    suspend fun getRules(): List<RuleEntity> {
+    data class DefaultRuleSpec(
+        val nameRes: Int,
+        val nameArg: String? = null,
+        val domains: String = "",
+        val ip: String = "",
+        val port: String = "",
+        val network: String = "",
+        val outbound: Long = 0,
+        val enabled: Boolean = false,
+    )
+
+    /**
+     * Split-routing defaults. The country bypass rules (and the Play Store
+     * proxy rule that must win over them) are enabled: without them every
+     * connection, domestic and LAN included, falls through to
+     * route.final = proxy. The block rules stay opt-in because they change
+     * content behaviour (QUIC fallback, ad domains), not just routing.
+     */
+    fun defaultRuleSpecs(isChinaLocale: Boolean): List<DefaultRuleSpec> {
+        val specs = mutableListOf(
+            DefaultRuleSpec(
+                nameRes = R.string.route_opt_block_quic,
+                port = "443",
+                network = "udp",
+                outbound = -2,
+            ),
+            DefaultRuleSpec(
+                nameRes = R.string.route_opt_block_ads,
+                domains = "geosite:category-ads-all",
+                outbound = -2,
+            ),
+        )
+        val countries = mutableListOf("cn" to "中国")
+        if (!isChinaLocale) {
+            countries += "ir" to "Iran"
+            countries += "ru" to "Russia"
+        }
+        for ((country, displayCountry) in countries) {
+            if (country == "cn") specs += DefaultRuleSpec(
+                nameRes = R.string.route_play_store,
+                nameArg = displayCountry,
+                domains = "googleapis.cn",
+                outbound = 0,
+                enabled = true,
+            )
+            specs += DefaultRuleSpec(
+                nameRes = R.string.route_bypass_domain,
+                nameArg = displayCountry,
+                domains = "geosite:$country",
+                outbound = -1,
+                enabled = true,
+            )
+            specs += DefaultRuleSpec(
+                nameRes = R.string.route_bypass_ip,
+                nameArg = displayCountry,
+                ip = "geoip:$country",
+                outbound = -1,
+                enabled = true,
+            )
+        }
+        return specs
+    }
+
+    /**
+     * Create the default rules on first use. This must run before a config
+     * is built, not only when the route page is opened: otherwise a fresh
+     * install that never opens that page silently runs in global-proxy
+     * mode. Existing rule tables are never touched, so a user who disabled
+     * or deleted rules keeps that choice (rulesFirstCreate guards deletes).
+     */
+    fun ensureDefaultRules(): List<RuleEntity> {
         var rules = SagerDatabase.rulesDao.allRules()
         if (rules.isEmpty() && !DataStore.rulesFirstCreate) {
             DataStore.rulesFirstCreate = true
-            createRule(
-                RuleEntity(
-                    name = app.getString(R.string.route_opt_block_quic),
-                    port = "443",
-                    network = "udp",
-                    outbound = -2
+            for (spec in defaultRuleSpecs(Locale.getDefault().country == Locale.CHINA.country)) {
+                val rule = RuleEntity(
+                    name = if (spec.nameArg == null) {
+                        app.getString(spec.nameRes)
+                    } else {
+                        app.getString(spec.nameRes, spec.nameArg)
+                    },
+                    enabled = spec.enabled,
+                    domains = spec.domains,
+                    ip = spec.ip,
+                    port = spec.port,
+                    network = spec.network,
+                    outbound = spec.outbound,
                 )
-            )
-            createRule(
-                RuleEntity(
-                    name = app.getString(R.string.route_opt_block_ads),
-                    domains = "geosite:category-ads-all",
-                    outbound = -2
-                )
-            )
-            val fuckedCountry = mutableListOf("cn:中国")
-            if (Locale.getDefault().country != Locale.CHINA.country) {
-                // 非中文用户
-                fuckedCountry += "ir:Iran"
-                fuckedCountry += "ru:Russia"
-            }
-            for (c in fuckedCountry) {
-                val country = c.substringBefore(":")
-                val displayCountry = c.substringAfter(":")
-                //
-                if (country == "cn") createRule(
-                    RuleEntity(
-                        name = app.getString(R.string.route_play_store, displayCountry),
-                        domains = "googleapis.cn",
-                    ), false
-                )
-                createRule(
-                    RuleEntity(
-                        name = app.getString(R.string.route_bypass_domain, displayCountry),
-                        domains = "geosite:$country",
-                        outbound = -1
-                    ), false
-                )
-                createRule(
-                    RuleEntity(
-                        name = app.getString(R.string.route_bypass_ip, displayCountry),
-                        ip = "geoip:$country",
-                        outbound = -1
-                    ), false
-                )
+                rule.userOrder = SagerDatabase.rulesDao.nextOrder() ?: 1
+                rule.id = SagerDatabase.rulesDao.createRule(rule)
             }
             rules = SagerDatabase.rulesDao.allRules()
         }
         return rules
     }
+
+    suspend fun getRules(): List<RuleEntity> = ensureDefaultRules()
 
 }
