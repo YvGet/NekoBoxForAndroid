@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-25T04:58:07Z",
-  "updated_at": "2026-12-25T06:02:55Z",
+  "updated_at": "2026-12-25T06:19:59Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -3555,9 +3555,9 @@
     },
     "docs/upgrade-plan.md": {
       "role": "index",
-      "sha256": "ff4ead4352023c86f0508a5c3a01925bf102c93948627c0a67af8f45b61b9f6e",
-      "size": 68810,
-      "normalized_sha256": "5327a0561733d6561125a5b071e52f465a494e70eb8225efe3cdb8911b064970"
+      "sha256": "abe3a5b4466a3d93713de7dceaa2fc07ae36dbb15e9ea1887f8d2cce3bbf94de",
+      "size": 68969,
+      "normalized_sha256": "ae677ddbeae01225581bc5eddf28daae80ca550fafe6c48b54756cca09368392"
     },
     "gradle.properties": {
       "role": "index",
