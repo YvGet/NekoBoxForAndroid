@@ -8,9 +8,9 @@ AUTHORS[SG2T]: F:记录上游 SagerNet 原作者与贡献者名单 | R:- | A:- |
 CODEOWNERS[FQ3T]: F:声明代码所有者：仓库所有者保留发布、签名、安全敏感配置与认知索引的最终审核权 | R:code:SECURITY.md,code:CONTRIBUTING.md | A:- | S:仅声明 GitHub 账号归属，不改变分支保护或合并权限
 CONTRIBUTING.md[SQ4T]: F:维护流程与门槛：先复现后改代码、每版一主题、未验证须显式、本地门槛与 AOCI 收尾 | R:code:SECURITY.md,code:docs/upgrade-plan.md | A:- | S:规则来自连接测试五次补丁不收敛的复盘；改版本号会触发发布流水线，只有所有者确认发布才改
 LICENSE[SV4T]: F:声明本程序按 GNU GPL v3 或更高版本分发 | R:- | A:GPL-3.0-or-later | S:分发二进制须同时提供对应源代码并保留版权声明
-README.md[SG7S]: F:项目说明：AI 维护分支声明、下载与签名迁移、支持协议与订阅格式、许可与合规 | R:code:docs/README.md,code:RELEASING.md,code:app/src/main/java/io/nekohasekai/sagernet/Constants.kt | A:- | S:发布签名指纹与上游迁移说明必须与 RELEASING.md 一致；Google Play 版本自 2024-05 起被第三方控制，为非开源版本
-RELEASING.md[SV5T]: F:说明发布签名材料、Release Build 流程与密钥轮换要求 | R:code:.github/workflows/release.yml | A:- | S:当前签名证书 SHA-256 指纹固定，apksigner 校验不符即拒绝发布
-SECURITY.md[SS5T]: F:安全策略：私密漏洞报告渠道、响应目标、范围、已知接受的残余风险与发布校验步骤 | R:code:RELEASING.md,code:app/src/main/res/xml/backup_rules.xml,code:app/src/main/res/xml/network_security_config.xml | A:- | S:插件 SOCKS 桥只绑 127.0.0.1 且端口随机但无认证，属已接受残余风险；无遥测；签名指纹须与 RELEASING 一致
+README.md[SG7S]: F:项目说明：AI 维护分支声明、正式主页与下载、签名迁移、支持协议与订阅格式、许可与合规 | R:code:docs/README.md,code:RELEASING.md,code:app/src/main/java/io/nekohasekai/sagernet/Constants.kt | A:- | S:发布签名指纹与上游迁移说明必须与 RELEASING.md 一致；自 2026-12-25 起正式主页为 YvGet/NekoBoxForAndroid；Google Play 版本自 2024-05 起被第三方控制，为非开源版本
+RELEASING.md[SV5T]: F:说明发布签名材料、正式主页与 Secrets 配置要求、Release Build 流程与密钥轮换 | R:code:.github/workflows/release.yml,code:docs/adr/0002-yvget-as-canonical-home.md | A:- | S:签名证书指纹固定不变；正式主页 YvGet 未配置 KEYSTORE_BASE64 与 LOCAL_PROPERTIES 前 publish job 拒绝运行
+SECURITY.md[SS5T]: F:安全策略：私密漏洞报告渠道、响应目标、范围、已知接受的残余风险与发布校验步骤 | R:code:RELEASING.md,code:app/src/main/res/xml/backup_rules.xml,code:app/src/main/res/xml/network_security_config.xml | A:- | S:插件 SOCKS 桥只绑 127.0.0.1 且端口随机但无认证，属已接受残余风险；无遥测；签名指纹须与 RELEASING 一致；正式主页为 YvGet
 build.gradle.kts[FV4T]: F:根构建脚本：应用仓库配置、注册 clean 任务并以 apply false 声明 KSP 插件 | R:code:settings.gradle.kts,code:repositories.gradle.kts,code:buildSrc/build.gradle.kts | A:- | S:KSP 插件版本 2.1.21-2.0.2，apply false 由子模块启用
 gradle.properties[FV3T]: F:Gradle 全局属性，设置 JVM 堆与并行构建、AndroidX 与 Jetifier、Kotlin 代码风格及资源 ID 策略 | R:code:build.gradle.kts,code:buildSrc/src/main/kotlin/Helpers.kt | A:- | S:jvmargs 固定 -Xmx4g；nonTransitiveRClass 为 false
 gradlew[FV3M]: F:POSIX 环境的 Gradle Wrapper 启动脚本，解析 APP_HOME、查找 Java 并以 GradleWrapperMain 执行 | R:code:gradle/wrapper/gradle-wrapper.properties,code:gradlew.bat | A:GradleWrapperMain | S:依赖 gradle-wrapper.jar；JAVA_OPTS 覆盖默认 JVM 参数
@@ -243,7 +243,7 @@ AlertDialogFragment.kt[AU4T]: F:插件对话框基类，用 FragmentResult 在 F
 
 ===/<repository>/app/src/main/java/io/nekohasekai/sagernet/===
 BootReceiver.kt[ER6T]: F:开机、锁定引导完成或应用更新广播时重配订阅任务并按设置自启服务 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/SubscriptionUpdater.kt,code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:BootReceiver,onReceive,enabled | S:LOCKED_BOOT_COMPLETED 不启动服务；未开启 persistAcrossReboot 时自动禁用组件
-Constants.kt[FC8M]: F:集中定义 SharedPreferences 键名、服务动作常量与分组/路由/协议相关枚举值 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:Key,Action,GroupType,GroupOrder,TunImplementation,IPv6Mode | S:Key 常量直接作为持久化键名，改名会导致已有用户设置丢失；Action.CLOSE 与 RELOAD 由服务广播接收
+Constants.kt[FC8M]: F:集中定义连接测试地址、应用链接（仓库/发布/文档/插件）、SharedPreferences 键名、服务动作常量与协议相关枚举值 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt,code:docs/adr/0002-yvget-as-canonical-home.md | A:AppLinks,Key,Action,GroupType,GroupOrder,TunImplementation | S:AppLinks 的仓库与最新 Release API 指向 YvGet/NekoBoxForAndroid（ADR 0002）；Key 常量直接作为持久化键名，改名会丢设置；Action.CLOSE 与 RELOAD 由服务广播接收
 QuickToggleShortcut.kt[EU4T]: F:桌面快捷方式入口，连接服务后按当前状态切换节点或启停代理 | R:code:app/src/main/java/io/nekohasekai/sagernet/bg/SagerConnection.kt,code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt | A:QuickToggleShortcut | S:运行在 :bg 进程；CREATE_SHORTCUT 动作时只返回快捷方式定义并结束
 SagerNet.kt[EG9M]: F:应用入口，初始化 Go 核心与 gomobile 接口固定、主题、通知渠道及全局服务控制 | R:code:app/src/main/java/io/nekohasekai/sagernet/Constants.kt,code:app/src/main/java/moe/matsuri/nb4a/NativeInterface.kt,code:app/src/main/java/io/nekohasekai/sagernet/bg/SagerConnection.kt,code:app/src/main/java/io/nekohasekai/sagernet/utils/Theme.kt | A:SagerNet,startService,reloadService,stopService,updateNotificationChannels | S:主进程与 :bg 进程都须调用 Libcore.initCore；nb4aInterface 与 boxPlatformInterface 必须是不同实例并全程 Seq.pinRef，否则 GC 终结会触发 go/Seq Unknown reference 崩溃；服务通过 CLOSE 与 RELOAD 广播控制
 
@@ -788,10 +788,10 @@ build.gradle.kts[FV4T]: F:buildSrc 的 Gradle 插件工程配置，引入 kotlin
 Helpers.kt[FV6M]: F:提供 setupCommon、setupAppCommon 与 setupApp 扩展函数，统一 SDK/NDK、lint、打包排除、签名、版本号、ABI 拆分、渠道与 APK 命名 | R:code:nb4a.properties,code:build.gradle.kts | A:setupCommon,setupAppCommon,setupApp,requireMetadata,requireLocalProperties | S:versionCode 为 nb4a.properties 的 VERSION_CODE 乘 5；签名口令可来自 LOCAL_PROPERTIES base64 或环境变量；nkmr_minify=0 关闭压缩混淆；lint warningsAsErrors=true 且输出 build/lint.txt
 
 ===/<repository>/docs/===
-README.md[SG4T]: F:面向用户的文档首页，说明 AI 维护分支定位、下载渠道、签名指纹、快速开始、路由与插件 | R:code:README.md,code:docs/upgrade-plan.md,code:docs/regression-checklist.md | A:- | S:要求 Android 6.0 即 API 23 以上；签名指纹须与实际发布一致
+README.md[SG4T]: F:面向用户的文档首页，说明 AI 维护分支定位、下载渠道、签名指纹、快速开始、路由与插件 | R:code:README.md,code:docs/upgrade-plan.md,code:docs/regression-checklist.md | A:- | S:要求 Android 6.0 即 API 23 以上；签名指纹须与实际发布一致；发布链接指向 YvGet/NekoBoxForAndroid
 connection-test-root-cause-analysis.md[SB4M]: F:复盘连接测试超时在 v1.7.5 至 v1.7.9 未收敛的根因、日志证据、对照实验与验收门槛 | R:code:buildScript/lib/core/sing-quic-0.7.2-neko.patch,code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/UrlTest.kt | A:- | S:根因是共享 pending 握手与多层超时叠加，结论随版本更新，改前先读文首状态
 regression-checklist.md[SB4T]: F:发版前真机回归清单，覆盖安装与生命周期、订阅、DNS 路由 TUN、分应用代理与协议回归 | R:code:docs/upgrade-plan.md | A:- | S:未实测项必须保留未验证，不能写成已通过
-upgrade-plan.md[SB4M]: F:记录版本路线图、各版本发布与根因记录、1.14.x 补丁跟进、1.15 升级条件与固定发布门槛 | R:code:docs/regression-checklist.md,code:nb4a.properties,code:SECURITY.md | A:- | S:每个版本只做一个主题，核心升级不与工具链大改同版；1.15 只接受正式版；未发布批次标注进行中
+upgrade-plan.md[SB4M]: F:记录版本路线图、各版本发布与根因记录、1.14.x 补丁跟进、1.15 升级条件与固定发布门槛 | R:code:docs/regression-checklist.md,code:nb4a.properties,code:SECURITY.md,code:docs/adr/0002-yvget-as-canonical-home.md | A:- | S:每个版本只做一个主题，核心升级不与工具链大改同版；1.15 只接受正式版；未发布批次标注进行中；主页迁移见 ADR 0002
 
 ===/<repository>/gradle/wrapper/===
 gradle-wrapper.properties[FV2T]: F:Gradle Wrapper 配置，固定使用 8.11.1 发行版并从官方服务下载 | R:code:gradlew,code:gradlew.bat | A:distributionUrl | S:升级 Gradle 须同步验证 AGP 8.9.3 与 Kotlin 2.1.21
@@ -868,3 +868,4 @@ BackupRulesTest.kt[TS4T]: F:锁定备份规则：云备份与遗留备份不得�
 
 ===/<repository>/docs/adr/===
 0001-adopt-aoci-cognition-volume.md[SG5T]: F:ADR 0001：把 AOCI 认知索引纳入版本库的背景、决策与后果 | R:code:AGENTS.md,code:aoci.code.txt | A:- | S:认知索引只是上下文不是证据；索引未对齐时不得声称治理已对齐，改受管文件后须维护收尾
+0002-yvget-as-canonical-home.md[SG5T]: F:ADR 0002：YvGet 作为正式主页、沿用原签名证书与 Secrets 配置要求的决策 | R:code:RELEASING.md,code:app/src/main/java/io/nekohasekai/sagernet/Constants.kt | A:- | S:签名证书不变以保证存量用户原地升级；所有者未在新主页配置两个 Secrets 前 publish job 拒绝发布
