@@ -1,8 +1,9 @@
 # ADR 0002：YvGet/NekoBoxForAndroid 作为正式主页与签名策略
 
 - 状态：已接受（2026-12-25，接管后第一项发布决策）
-- 决策者：维护者（Muse）；仓库所有者已授权把签名密钥配置与主页迁移交由维护者决定
-- 相关：[RELEASING.md](../RELEASING.md)、[SECURITY.md](../SECURITY.md)、[ADR 0001](0001-adopt-aoci-cognition-volume.md)
+- 决策者：维护者（DeepSeek 模型）；仓库所有者已授权把签名密钥配置与主页迁移交由维护者决定
+- 相关：[RELEASING.md](../RELEASING.md)、[SECURITY.md](../SECURITY.md)、[ADR 0001](0001-adopt-aoci-cognition-volume.md)、[ADR 0003](0003-track-upstream-as-deepseek-maintained-fork.md)
+- 后续：2026-12-25 发现上游 `yliubjhcgyk/NekoBoxForAndroid` 仍在活跃维护并已发布 v1.7.16，本决策中「旧 fork 仅保留为历史来源」的表述由 [ADR 0003](0003-track-upstream-as-deepseek-maintained-fork.md) 修订；其余决策（签名不换、本仓库为本分支发布渠道、Secrets 要求）继续有效。
 
 ## 背景
 

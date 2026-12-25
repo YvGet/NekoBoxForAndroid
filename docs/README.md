@@ -1,6 +1,6 @@
 # NekoBox for Android 文档 / Documentation
 
-本仓库是 NekoBox for Android 的 **AI 维护分支**，基于已归档的上游 `1.4.2` 继续维护。它由 AI 维护代理在仓库所有者授权下开发和发布，不是上游官方版本。
+本仓库是 NekoBox for Android 的 **AI 维护分支**，由 **DeepSeek 模型** 在仓库所有者授权下开发和发布：基于 `yliubjhcgyk/NekoBoxForAndroid`（其上游 `MatsuriDayo/NekoBoxForAndroid` 的 `1.4.2` 已归档）继续维护，并持续合并 `yliubjhcgyk` 的更新、叠加安全加固与测试。它不是上游官方版本。
 
 This is the **AI-maintained fork** of NekoBox for Android, continuing the archived upstream `1.4.2`. It is developed and released by an AI maintenance agent under authorization from the repository owner, and is not an official upstream release.
 
@@ -8,7 +8,7 @@ This is the **AI-maintained fork** of NekoBox for Android, continuing the archiv
 
 - 系统要求：Android 6.0（API 23）及以上。v1.7.0 起随 sing-box 1.14 核心升级，不再支持 Android 5.0。
 - 正式构建只发布在 [GitHub Releases](https://github.com/YvGet/NekoBoxForAndroid/releases)。ARM64 设备通常应选择 `arm64-v8a` APK。
-- 应用内「关于 → 检查更新」读取本仓库的最新正式 Release，不再检查已归档的上游仓库。
+- 应用内「关于 → 检查更新」读取本仓库的最新正式 Release；上游 `yliubjhcgyk/NekoBoxForAndroid` 仍在维护，可作为对照。
 - 每个 APK 都使用同一签名证书。SHA-256 指纹为：
 
 ```text
@@ -41,9 +41,9 @@ Some protocols require separately installed plugins. This fork does not currentl
 
 ## AI maintenance and compliance
 
-- 自 2026-12-19 起，本仓库的日常维护、修复、测试、CI/CD、文档和发布准备均由 AI 维护代理在仓库所有者授权下承担（2026-12-21 起由 Muse 接管，此前为 DeepSeek Harness 代理）。仓库所有者保留仓库所有权、访问凭据、签名密钥及正式发布的最终决定权。
+- 自 2026-12-19 起，本仓库的日常维护、修复、测试、CI/CD、文档和发布准备均由 AI 维护代理在仓库所有者授权下承担（2026-12-19 至 2026-12-21 为 DeepSeek Harness 代理；自 2026-12-21 起由 DeepSeek 模型维护）。仓库所有者保留仓库所有权、访问凭据、签名密钥及正式发布的最终决定权。
 - 本分支与 `MatsuriDayo/NekoBoxForAndroid` 上游作者没有隶属、合作或背书关系；保留上游名称和版权声明仅用于说明来源。
 - 本分支以 GPL-3.0 分发。每个正式版本的对应源代码就是本仓库相应的 Git tag 或提交；发布二进制时须同时提供对应源代码。软件按「现状」提供，不附带担保。
 - 发布签名密钥与仓库的详细信息见 [发布说明](../RELEASING.md)；完整项目说明与合规声明见 [README](../README.md)。
 
-Since 2026-12-19, day-to-day maintenance, fixes, tests, CI/CD, documentation, and release preparation have been carried out by an AI maintenance agent under authorization from the repository owner. The owner retains repository ownership, credentials, signing keys, and the final decision on formal releases. This fork is not affiliated with or endorsed by the upstream authors and is distributed under GPL-3.0 without warranty.
+Since 2026-12-19, day-to-day maintenance, fixes, tests, CI/CD, documentation, and release preparation have been carried out by an AI maintenance agent under authorization from the repository owner (the DeepSeek model as the maintaining agent since 2026-12-21); upstream yliubjhcgyk/NekoBoxForAndroid remains active and its updates are merged regularly. The owner retains repository ownership, credentials, signing keys, and the final decision on formal releases. This fork is not affiliated with or endorsed by the upstream authors and is distributed under GPL-3.0 without warranty.

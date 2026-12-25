@@ -1,12 +1,12 @@
 # ADR 0001：把 AOCI 仓库认知层纳入版本库
 
-- 状态：已接受（2026-12-25，Muse 接管后第一项决定）
-- 决策者：维护者（Muse），仓库所有者保留最终否决权
+- 状态：已接受（2026-12-25，DeepSeek 模型维护后第一项决定）
+- 决策者：维护者（DeepSeek 模型），仓库所有者保留最终否决权
 - 相关：[AGENTS.md](../AGENTS.md)、[CONTRIBUTING.md](../CONTRIBUTING.md)
 
 ## 背景
 
-仓库有 644 个受管理源文件（Kotlin/Java/Go/资源/CI），一次完整阅读成本高，且存在大量「改错就会出事」的非显然约束（数据库 v6 破坏性回退、Kryo 类型常量与工厂三处一致、`Seq.pinRef`、`VpnService.establish` 前填充 `underlyingNetwork` 等）。此前的维护高度依赖上下文记忆，交接（DeepSeek Harness → Muse）时只能靠聊天记录与文档。
+仓库有 644 个受管理源文件（Kotlin/Java/Go/资源/CI），一次完整阅读成本高，且存在大量「改错就会出事」的非显然约束（数据库 v6 破坏性回退、Kryo 类型常量与工厂三处一致、`Seq.pinRef`、`VpnService.establish` 前填充 `underlyingNetwork` 等）。此前的维护高度依赖上下文记忆，交接（DeepSeek Harness → DeepSeek 模型维护）时只能靠聊天记录与文档。
 
 2026-12-25 为仓库建立了 AOCI 认知索引：629 条 Entry 覆盖 644 个 index 角色源文件（15 个二进制/空/过大文件按规则豁免），`aoci verify` 通过、`aoci check` 治理对齐、C7+ 条目 S 字段覆盖 53/53。该索引建立在工作区，尚未提交。
 

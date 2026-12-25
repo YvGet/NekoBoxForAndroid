@@ -181,7 +181,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 
 ### v1.7.11：本地代理认证与接管基线（2026-12-21）
 
-- 版本：`VERSION_NAME=1.7.11`、`PRE_VERSION_NAME=pre-1.7.11-20261221-1`、`VERSION_CODE=62`（实际 310）；sing-box 仍为 `1.14.10-neko-1`。维护者变更：DeepSeek Harness 维护至 2026-12-21，Muse 自 2026-12-21 起接管（Route B：立足存量用户与订阅兼容）。
+- 版本：`VERSION_NAME=1.7.11`、`PRE_VERSION_NAME=pre-1.7.11-20261221-1`、`VERSION_CODE=62`（实际 310）；sing-box 仍为 `1.14.10-neko-1`。维护者变更：DeepSeek Harness 维护至 2026-12-21，此后由 AI 维护代理接管（2026-12-25 起明确为 DeepSeek 模型；Route B：立足存量用户与订阅兼容）。
 - 安全修复：本地混合入站（127.0.0.1:2080）默认要求用户名/密码认证，修复上游 issue 集群报告的无认证本地代理出口 IP 泄漏（第三方应用借本地代理绕过分应用规则）。密码首次运行自动生成（SecureRandom 18 位），高级设置可查看/修改/关闭；一次性提示对话框；应用内部订阅更新、检查更新、资源下载自动带凭据（libcore `TrySocks5Auth`）；认证开启时跳过无法带凭据的系统 HTTP 代理提示。运行时验证（sing-box 1.14.10-neko-1）：SOCKS5 无凭据/错密码被拒、正确凭据 200；HTTP 无凭据 407、带凭据 200。
 - CI 与供应链：CI 真正运行 `sing-box check` 配置样本（构建 libcore 同款 CLI 并设 `SING_BOX_CLI`，含新增 `mixed-inbound-auth.json` 样本）；新增 libcore Go 测试 job；发布校验新增 64 位 APK 的 16KB LOAD 对齐断言（llvm-readelf），发布 tag 固定到构建提交（`--target`）；gomobile 钉死 commit `17d6af34`；geo 资产钉死版本并做 SHA-256 校验（sing-geoip 20261212、sing-geosite 20261220040742）；Dependabot 扩展到 Gradle。发布构建三次失败均由新对齐断言自身触发（构建 job 缺 NDK、`pipefail`+`head` SIGPIPE、NDK 中 llvm-readelf 为符号链接被 `-type f` 过滤），已逐一修复（`e337680`、`a74ad5b`、`c0bba34`），APK 本体构建与签名校验每次均通过。
 - 验证：CI 54 项单测（含 4 个 `sing-box check` 样本与认证配置测试）、lint、libcore Go 测试（hy2probe/urltestprobe）通过。发布 APK 独立复核：arm64 SHA-256 与 `SHA256SUMS.txt` 一致、apksigner 证书 `63f0…7a2a`、1.7.11 / 310 / minSdk 23 / targetSdk 36、`zipalign -P 16` 通过。
@@ -336,13 +336,22 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - **未验证**: 真机四路径（启动/连接/切网/订阅更新）与导出日志人工核查待维护者验证；Android 16 真机回归与 16KB 页设备安装仍未验证。
 - **回滚**: v1.7.14 同签名可直接降级覆盖（但含日志凭据泄漏问题，不建议长期停留）。
 
-### v1.7.16：安全与隐私加固（进行中，未发布）
+### v1.7.16（2026-12-25 发布，连接崩溃循环与默认分流修复）
 
-- **范围**: 接管后第一批改动；版本号未变（仍 `1.7.15` / 330），**未 bump、未发布**——发布由仓库所有者决定。
+- **发布**: PR #31 版本合并自动触发 Release Build，Release id 497017792，tag `v1.7.16` → `c1cf4e6`，versionName 1.7.16 / versionCode 335；独立校验通过（4 ABI APK + SHA256SUMS 齐全、arm64 17,440,640 B SHA-256 `1cc83d7c…08119` 与 SHA256SUMS 一致、签名证书 `63f0e8f2…ff7a2a`、libgojni.so LOAD 对齐 0x4000 即 16KB、revision 与合并提交一致）。
+- **内容**: PR #20–#30——默认接口推送缓存重放与无 netlink 构造、protect 竞态修复与错误上抛、underlying 同步种子与自排除 VPN、平台接口表对齐 libbox、gomobile Seq 永久 pin 与抛出层条目重建（:bg 崩溃循环）、默认分流 geosite:cn/geoip:cn 启用与 bypassLanInCore 默认开。
+- **真机验证**: 维护者 Xiaomi 13（Android 16）预览包验证：能连、速度可用，日志 Unknown reference 0、direct 出站 99、cn bypass 命中、i/o timeout 0。
+- **未验证**: 反复开关/双向切网/订阅更新/多次冷启未全套；Seq 条目丢失来源未定案（抛出层保留属吸收未知）；16KB 页真机未验；存量设置不自动覆盖，需手动开核心内绕过局域网并启用 cn 规则。
+- **回滚**: v1.7.15 同签名可降级覆盖（但含崩溃循环与静默全局代理，不建议）。
+
+### v1.7.17：合并上游 v1.7.16 后续改动 + 安全与隐私加固（进行中，未发布）
+
+- **范围**: 合并上游 `yliubjhcgyk/NekoBoxForAndroid` 的 `7fa7470..1295dde`（PR #31–#35：v1.7.16 发布、已知问题版本警告、上游 AOCI 索引、PR #35 本地 DNS transport 去重），叠加本分支自 2026-12-25 起的安全与工程加固；版本 `1.7.17 / 68`（versionCode 340），**未发布**——发布由仓库所有者决定。
+- **上游同步**: PR #35（`ca5bfb5`）：`NewSingBoxInstance(config)` 不再为每个实例重传 Java `LocalResolverImpl`，改为复用 `InitCore` 的 `intfLocalResolver`（为 nil 时显式报错）；`watchInstanceResolver` 改为 `watchInstanceCreation`；`refpin` 账本测试改为 `TestLedgerResolverNoRepass`。同时带入上游 README 的 v1.7.15 / v1.7.13 已知问题警告与 `docs/CHANGELOG.md`。上游的 AOCI 卷（首批 36 条）未并入：本分支认知索引覆盖全仓，合并后重跑 `aoci_maintain` 对齐。
 - **备份**: `backup_rules.xml`（Android 12+）的 `cloud-backup` 由 include 凭据库改为 exclude `sager_net.db` / `configuration.db`（两个 domain 均覆盖），`device-transfer` 保留 include 以便换机迁移；`backup_descriptor.xml`（Android 6–11 遗留全量备份可进云）同样排除凭据库与可重新下载的 geo 资产。新增 `BackupRulesTest`（3 项）锁定规则。
 - **日志**: 1.7.15 已脱敏导出文件并停止打印完整配置，但 `neko.log` 落盘仍是原文，直接分享原始文件会绕过导出脱敏。`Logs.print` 在 release 构建改为逐行经 `LogRedactor` 后再落盘（debug 保持原文）；新增 `LogsPersistRedactionTest`（2 项）。
 - **治理**: 新增 `SECURITY.md`（私密报告渠道、响应目标、已知残余风险）、`CONTRIBUTING.md`、`CODEOWNERS`、`docs/adr/0001-adopt-aoci-cognition-volume.md`；AOCI 认知索引（`aoci.txt` / `aoci.code.txt`，条目数随受管文件变化，以文件为准）随仓库入库。
-- **主页迁移（2026-12-25，ADR 0002）**: `YvGet/NekoBoxForAndroid` 成为正式主页；`Constants.kt` 的 `REPOSITORY` / `LATEST_RELEASE_API`、README、`docs/README.md`、`SECURITY.md`、`RELEASING.md` 全部指向新主页，旧 fork 保留为历史来源。签名证书不变（指纹 `63f0…7a2a`），存量用户可原地升级；**所有者需在 `YvGet` 仓库配置 `KEYSTORE_BASE64` 与 `LOCAL_PROPERTIES` 两个 Secrets，配置前 Release Build 的 publish job 会按设计拒绝发布**。
+- **维护主体与主页（ADR 0002 / 0003）**: 本项目自 2026-12-25 起由 **DeepSeek 模型** 维护（AI 维护代理，仓库所有者授权）；`YvGet/NekoBoxForAndroid` 是本维护分支的主页与发布渠道，`Constants.kt` 的 `REPOSITORY` / `LATEST_RELEASE_API`、README、`docs/README.md`、`SECURITY.md`、`RELEASING.md` 均指向本仓库。上游 `yliubjhcgyk/NekoBoxForAndroid` 仍在活跃维护（2026-12-25 发布 v1.7.16），本分支定位为跟踪上游的加固分支，持续合并上游更新（ADR 0003）。签名证书不变（指纹 `63f0…7a2a`），存量用户可原地升级；**所有者需在 `YvGet` 仓库配置 `KEYSTORE_BASE64` 与 `LOCAL_PROPERTIES` 两个 Secrets，配置前 Release Build 的 publish job 会按设计拒绝发布**。
 - **插件 SOCKS 桥（复核结论）**: 四个外部插件配置（Trojan-Go `local_addr`、Naive `listen`、Mieru `socks5Port`、Hysteria1 `socks5.listen`）均只绑定 `127.0.0.1`，端口由 `mkPort()` 绑定端口 0 临时分配；上游插件不支持 SOCKS 认证，无法在应用侧加认证。已作为「已知并接受的残余风险」写入 `SECURITY.md`，若插件未来支持认证或 Unix socket 桥再切换。
 - **验证**: 本机无 JDK / Android SDK / Go，未运行本地 Gradle；CI [51736833340](https://github.com/YvGet/NekoBoxForAndroid/actions/runs/51736833340)（push `177bd04`，空提交触发）success：libcore 原生构建、libcore Go 测试、单测与 lint 三项全部通过（含新增 5 个 JVM 单测）。**未验证**: 真机云备份/换机迁移行为、release 构建日志落盘行为。
 - **连接测试 UI 状态机（阶段 2）**: `StatsBar.testConnection` 的 generation 守卫、超时重试一次、断连/节点切换时丢弃结果抽成纯 Kotlin `ConnectionTestFlow`（`bg/proto/ConnectionTestFlow.kt`），状态栏只负责把结果映射成文案；新增 `ConnectionTestFlowTest`（9 项事件序列测试）。与 `ConnectionTestOrchestrator` 的分层保持不变：每次点击只做一次有界尝试（编排器内部不重试、不重置整个 box），唯一的重试在 UI 层且仅限超时。
@@ -350,4 +359,4 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - **跨平台冒烟（阶段 2）**: 新增 `scripts/smoke-vmess-tls.sh`（Linux / macOS / Git Bash，依赖 python3 + curl），与 PowerShell 版等价；本机用伪二进制走通了模板渲染、端口等待、成功与失败路径，**未在真实 Xray/sing-box 上运行**（本机下载受限）。
 - **夜间 Runtime Smoke（阶段 2）**: 新增 `.github/workflows/smoke.yml`（每日 03:23 UTC、手动触发，以及冒烟脚本/夹具改动时触发）。`vmess-tls` job 下载固定版本 Xray v26.11.9 并校验 sha256，运行 bash 冒烟；`hy2-fault-injection` job 用 sing-box CLI 起本地 Hysteria2 服务端（`scripts/smoke/hy2/server.template.json`），带 `HY2_E2E_ADDR` 跑 `hy2probe` 的真实握手与丢包场景；失败时把日志关键行以 `::error::` 注解输出。
 - **验证（阶段 2）**: CI [51744888623](https://github.com/YvGet/NekoBoxForAndroid/actions/runs/51744888623)（`4816ccf`）三项全 success：libcore 原生构建、Go 测试、单测与 lint（含新增 15 个 JVM 单测）。期间发现并修复测试里 `listOf(Result.failure(...))` 的类型推断错误；为让失败原因不必翻原始日志，quality 任务改为把 gradle 输出落 `gradle.log` 并在失败时以 `::error::` 注解输出关键错误行（run `51743158737` 的注解直接定位到 `ConnectionTestFlowTest.kt:90/143`）。`smoke.yml` 首次运行 [51745810778](https://github.com/YvGet/NekoBoxForAndroid/actions/runs/51745810778)（`038ada4`）两个 job 均 success：真实 Xray+sing-box 的 VMess+TLS+WS 请求通过，Hysteria2 本地服务端下 `TestLiveServerCancelPendingKeepsEstablishedConnection` 与 `TestTransientLossMatchesDeviceSymptom` 均通过。**未验证**：真机回归（云备份/换机、release 日志落盘）。
-- **回滚**: v1.7.15 同签名可直接降级覆盖。
+- **回滚**: 同签名的上游 v1.7.16 与本分支 v1.7.17 可互相降级覆盖；v1.7.15 含已知连接问题，不建议停留。

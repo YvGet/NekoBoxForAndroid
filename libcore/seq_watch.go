@@ -15,8 +15,7 @@ import (
 // SeqWatch instrumentation for the ref 43 "Unknown reference" crash.
 //
 // What it covers: whether the exact gomobile proxy allocations handed
-// to InitCore (and each LocalResolverImpl proxy handed to
-// NewSingBoxInstance) ever become unreachable to the Go GC while
+// to InitCore ever become unreachable to the Go GC while
 // pinned. A runtime cleanup is registered on the proxy allocation
 // itself; it does not replace seq.FinalizeRef, so if the suspected
 // finalizer dec happens, the cleanup log line appears in the same GC
@@ -77,15 +76,13 @@ func watchInitCoreInterfaces(if1 NB4AInterface, if2 BoxPlatformInterface, if3 Lo
 	watchSeqProxy("localResolver", if3)
 }
 
-// watchInstanceResolver watches each LocalResolverImpl proxy created
-// by a NewSingBoxInstance pass. Unlike the InitCore proxies these
-// are expected to be finalized after the instance is discarded (the
-// pass inc and the finalizer dec balance), so a cleanup line here is
-// accounting evidence, not an anomaly by itself.
-func watchInstanceResolver(localTransport LocalDNSTransport) {
+// watchInstanceCreation only counts NewSingBoxInstance calls. The
+// local resolver is no longer re-passed per instance, so there is no
+// per-instance proxy to watch; the single InitCore proxy is watched
+// by watchInitCoreInterfaces.
+func watchInstanceCreation() {
 	n := seqWatchInstanceCalls.Add(1)
 	log.Printf("SeqWatch: NewSingBoxInstance call #%d", n)
-	watchSeqProxy(fmt.Sprintf("localResolver-instance-%d", n), localTransport)
 }
 
 // countingBoxPlatform wraps the BoxPlatformInterface proxy with

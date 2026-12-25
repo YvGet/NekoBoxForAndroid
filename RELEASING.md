@@ -4,9 +4,10 @@ Releases are built by the manually dispatched [Release Build](.github/workflows/
 
 ## Repository home and secrets
 
-Since 2026-12-25 the canonical repository is `YvGet/NekoBoxForAndroid`. The in-app update
-checker (`Constants.kt`), README and release links point there; the old
-`yliubjhcgyk/NekoBoxForAndroid` remains as historical source.
+Since 2026-12-25 this fork is maintained by the DeepSeek model and `YvGet/NekoBoxForAndroid` is
+its home and release channel; the in-app update checker (`Constants.kt`), README and release
+links point there. Upstream `yliubjhcgyk/NekoBoxForAndroid` remains active and its updates are
+merged regularly (ADR 0003), so this fork's version numbers continue above upstream (1.7.17+).
 
 The release signing certificate is unchanged (same SHA-256 fingerprint below), so existing
 users can upgrade in place. Both secrets below must be configured by the repository owner on

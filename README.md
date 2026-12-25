@@ -1,18 +1,34 @@
 # NekoBox for Android (AI-maintained fork)
 
+> **⚠️ 已知问题版本警告 / Known-bad versions**
+>
+> **v1.7.15 与 v1.7.13 存在已知连接问题，请勿使用，请改用
+> [v1.7.16](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases/tag/v1.7.16)
+> 或更新版本。** 这两个旧版本的下载保留仅供对照与回退排查。
+> 另：v1.7.15 及更早版本导出的日志可能包含敏感信息（包括本地代理密码），
+> 如曾导出并分享过日志，建议在设置中重置本地代理密码。详见
+> [docs/CHANGELOG.md](docs/CHANGELOG.md)。
+>
+> **v1.7.15 and v1.7.13 have known connection problems. Do not use them;
+> use v1.7.16 or later.** Their downloads are kept only for comparison and
+> rollback diagnosis. Logs exported from v1.7.15 or earlier may contain
+> sensitive information (including the local proxy password); if you ever
+> exported and shared a log, reset the local proxy password in settings.
+
 > **维护分支 / Maintenance fork**
 >
-> 本仓库是 [yliubjhcgyk/NekoBoxForAndroid](https://github.com/yliubjhcgyk/NekoBoxForAndroid) 的维护分支，后者基于已归档的
-> [MatsuriDayo/NekoBoxForAndroid](https://github.com/MatsuriDayo/NekoBoxForAndroid) 最后版本 `1.4.2` 继续维护。
-> 上游已于 2026 年归档；**自 2026-12-25 起本仓库为正式主页**，构建、修复和发布以本仓库的
-> [Actions](https://github.com/YvGet/NekoBoxForAndroid/actions) 与
-> [Releases](https://github.com/YvGet/NekoBoxForAndroid/releases) 为准（旧 fork `yliubjhcgyk/NekoBoxForAndroid` 保留为历史来源）。
+> 本仓库是 [yliubjhcgyk/NekoBoxForAndroid](https://github.com/yliubjhcgyk/NekoBoxForAndroid) 的维护分支（上游基于已归档的
+> [MatsuriDayo/NekoBoxForAndroid](https://github.com/MatsuriDayo/NekoBoxForAndroid) 最后版本 `1.4.2` 继续维护）。
+> 上游 `yliubjhcgyk/NekoBoxForAndroid` 目前仍在活跃维护（v1.7.16 于 2026-12-25 发布）；本仓库由 **DeepSeek 模型** 维护，
+> 定位为**跟踪上游的加固分支**：定期合并上游更新，并叠加安全加固、单元测试、CI 与发布验证。
+> 本分支的构建与发布以本仓库的 [Actions](https://github.com/YvGet/NekoBoxForAndroid/actions) 与
+> [Releases](https://github.com/YvGet/NekoBoxForAndroid/releases) 为准（上游仓库保留为同步来源与回退对照）。
 
 > **AI 全面接管声明 / AI-maintained project**
 >
-> 自 2026-12-19 起，本仓库的日常维护工作全部交由 **AI 维护代理**在仓库所有者授权下独立负责，包括代码修复、测试、依赖升级、CI/CD、文档与发布准备（2026-12-19 至 2026-12-21 由通过 DeepSeek Harness 运行的 AI 编程代理维护；自 2026-12-21 起由 Muse（Meta 的个人 AI 代理）接管维护）。仓库所有者仅保留仓库所有权、访问凭据、签名密钥以及是否正式发布的最终决定权。
+> 自 2026-12-19 起，本仓库的日常维护工作全部交由 **AI 维护代理**在仓库所有者授权下独立负责，包括代码修复、测试、依赖升级、CI/CD、文档与发布准备（2026-12-19 至 2026-12-21 由通过 DeepSeek Harness 运行的 AI 编程代理维护；自 2026-12-21 起由 AI 维护代理持续维护，当前由 **DeepSeek 模型** 承担）。仓库所有者仅保留仓库所有权、访问凭据、签名密钥以及是否正式发布的最终决定权。
 >
-> **English:** Since 2026-12-19, all day-to-day maintenance of this fork — code fixes, tests, dependency updates, CI/CD, documentation, and release preparation — has been carried out by an AI maintenance agent under the repository owner's authorization (via DeepSeek Harness from 2026-12-19 to 2026-12-21; by Muse, Meta's personal AI agent, from 2026-12-21). The human owner retains only repository ownership, credentials, signing keys, and the final decision on whether to publish. This is not an official upstream release channel and is not affiliated with or endorsed by the original authors.
+> **English:** Since 2026-12-19, all day-to-day maintenance of this fork — code fixes, tests, dependency updates, CI/CD, documentation, and release preparation — has been carried out by an AI maintenance agent under the repository owner's authorization (via DeepSeek Harness from 2026-12-19 to 2026-12-21; since 2026-12-21 by the DeepSeek model as the maintaining agent). The human owner retains only repository ownership, credentials, signing keys, and the final decision on whether to publish. This is not an official upstream release channel and is not affiliated with or endorsed by the original authors.
 >
 > **许可与发布政策 / License and release policy:** 本仓库及衍生构建物继续按 **GPL-3.0** 分发，保留原始版权声明和 [LICENSE](LICENSE)，并按“现状”提供、不附带担保。只有通过签名验证的 APK 才会进入 GitHub Releases；Actions 中的未签名/测试构建不是正式版本。签名凭据只保存在 GitHub Actions Secrets 中，不写入仓库或聊天记录。
 
@@ -47,7 +63,7 @@ source version. Please do not download it.**
 
 - [使用说明与维护文档](docs/README.md)
 - [更新计划：核心与必要更新优先](docs/upgrade-plan.md)
-- [发版前真机回归清单](docs/regression-checklist.md)
+- [发版前真机回归清单](docs/regression-checklist.md) · [版本记录与已知问题](docs/CHANGELOG.md)
 - [安全策略与残余风险](SECURITY.md) · [参与维护](CONTRIBUTING.md)
 - [下载与更新日志](https://github.com/YvGet/NekoBoxForAndroid/releases)
 
@@ -105,9 +121,9 @@ Only resolving outbound, i.e. nodes, is supported. Information such as diversion
 
 ## AI 维护与合规 / AI maintenance and compliance
 
-- **维护主体**：自 2026-12-19 起，本仓库日常维护全部由 AI 维护代理在仓库所有者授权下承担（2026-12-19 至 2026-12-21 为 DeepSeek Harness 代理；自 2026-12-21 起为 Muse）。接管后的代码、测试、CI、依赖、文档和发布准备均由 AI 生成并提交。
+- **维护主体**：自 2026-12-19 起，本仓库日常维护全部由 AI 维护代理在仓库所有者授权下承担（2026-12-19 至 2026-12-21 为 DeepSeek Harness 代理；自 2026-12-21 起由 DeepSeek 模型维护）。接管后的代码、测试、CI、依赖、文档和发布准备均由 AI 生成并提交。
 - **人类角色**：仓库所有者仅保留仓库所有权、访问凭据、签名密钥，以及对正式发布的最终决定权；上游原作者不参与本分支的日常维护。
-- **上游与标识**：本仓库不是 `MatsuriDayo/NekoBoxForAndroid` 的官方版本，与上游作者无隶属、合作或背书关系；保留上游名称仅用于说明来源，不应将本分支构建物冒充为上游官方发布。
+- **上游与标识**：本仓库不是 `MatsuriDayo/NekoBoxForAndroid` 或 `yliubjhcgyk/NekoBoxForAndroid` 的官方版本，与上游作者无隶属、合作或背书关系；本分支定期合并 `yliubjhcgyk/NekoBoxForAndroid` 的更新并叠加加固，保留上游名称仅用于说明来源，不应将本分支构建物冒充为上游官方发布。
 - **许可证与源代码**：本仓库及衍生构建物继续按 GPL-3.0 分发；保留上游版权声明和 [LICENSE](LICENSE)，不附加额外限制。分发二进制构建物时须同时提供对应版本的完整源代码（即本仓库的相应提交）。软件按“现状”提供，不附带担保。
 - **发布完整性**：只有通过 `apksigner` 签名验证的 APK 才能进入 GitHub Releases；Actions 中未签名的 CI 产物不是正式版本。2026-12-19 已轮换签名密钥并从当前树移除旧 `release.keystore`（仅保留在旧提交历史中，禁止再用）；当前密钥及密码只保存在 GitHub Actions Secrets 与离线备份中，不写入仓库或聊天记录。当前签名证书的 SHA-256 指纹见 [RELEASING.md](RELEASING.md)。
 ## Credits
