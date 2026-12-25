@@ -87,7 +87,7 @@ class ConnectionTestFlowTest {
     fun nodeSwitchDuringAttemptDiscardsResultAndSkipsRetry() {
         val recorder = Recorder()
         val timeout = Exception("Timeout")
-        val outcomes = listOf(Result.failure(timeout))
+        val outcomes = listOf<Result<Int>>(Result.failure(timeout))
         var index = 0
         val switching = ConnectionTestFlow(
             currentGeneration = { recorder.generation },
@@ -140,7 +140,7 @@ class ConnectionTestFlowTest {
     fun disconnectDuringAttemptIsReportedAsDisconnectedWithoutRetry() {
         val recorder = Recorder()
         val timeout = Exception("Timeout")
-        val outcomes = listOf(Result.failure(timeout))
+        val outcomes = listOf<Result<Int>>(Result.failure(timeout))
         var index = 0
         val flow = ConnectionTestFlow(
             currentGeneration = { 0 },
