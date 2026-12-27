@@ -6,6 +6,8 @@ import io.nekohasekai.sagernet.bg.VpnService
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.database.ProxyEntity
+import io.nekohasekai.sagernet.database.ProxyGroup
+import io.nekohasekai.sagernet.database.RuleEntity
 import io.nekohasekai.sagernet.database.UnsupportedProfileException
 import io.nekohasekai.sagernet.database.ProxyEntity.Companion.TYPE_CONFIG
 import io.nekohasekai.sagernet.database.SagerDatabase
@@ -89,11 +91,114 @@ private fun currentConfigBuildSettings(forTest: Boolean): ConfigBuildSettings {
     )
 }
 
+// Explicit snapshot of every database input buildConfig() reads: the main
+// profile's group, every group/profile reachable through selector groups,
+// route-rule outbounds, chains and front/landing proxies, the enabled
+// rules, and the selector group members. The production entry point
+// captures SagerDatabase once (currentConfigBuildData); tests inject an
+// in-memory value instead of depending on Android/Room. The snapshot must
+// be captured for the same forTest/forExport mode it is used with.
+class ConfigBuildData(
+    val group: ProxyGroup?,
+    val groupsById: Map<Long, ProxyGroup>,
+    val profilesById: Map<Long, ProxyEntity>,
+    val rules: List<RuleEntity>,
+    val extraProxies: Map<Long, ProxyEntity>,
+    val selectorProfiles: List<ProxyEntity>,
+    val buildSelector: Boolean,
+)
+
+private fun currentConfigBuildData(
+    proxy: ProxyEntity,
+    forTest: Boolean,
+    forExport: Boolean,
+): ConfigBuildData {
+    val group = SagerDatabase.groupDao.getById(proxy.groupId)
+
+    // First config build on a fresh install must materialize the default
+    // split-routing rules; they used to appear only after opening the
+    // route page, leaving everyone else in silent global-proxy mode.
+    if (!forTest) ProfileManager.ensureDefaultRules()
+    val extraRules = if (forTest) listOf() else SagerDatabase.rulesDao.enabledRules()
+    val extraProxies =
+        if (forTest) mapOf() else SagerDatabase.proxyDao.getEntities(extraRules.mapNotNull { rule ->
+            rule.outbound.takeIf { it > 0 && it != proxy.id }
+        }.toHashSet().toList()).associateBy { it.id }
+    val buildSelector = !forTest && group?.isSelector == true && !forExport
+    val selectorProfiles =
+        if (buildSelector) SagerDatabase.proxyDao.getByGroup(group.id) else listOf()
+
+    val groupsById = LinkedHashMap<Long, ProxyGroup>()
+    val profilesById = LinkedHashMap<Long, ProxyEntity>()
+    fun rememberGroup(value: ProxyGroup?) {
+        if (value != null) groupsById.putIfAbsent(value.id, value)
+    }
+    fun rememberProfile(value: ProxyEntity?) {
+        if (value != null) profilesById.putIfAbsent(value.id, value)
+    }
+    rememberGroup(group)
+    rememberProfile(proxy)
+    selectorProfiles.forEach(::rememberProfile)
+    extraProxies.values.forEach(::rememberProfile)
+
+    // Capture the chain closure of a seed profile. The visited set keeps a
+    // stored cycle from hanging the capture; buildConfig's own chain
+    // resolution keeps its previous behaviour for such data.
+    val visitedChains = HashSet<Long>()
+    fun captureChain(entity: ProxyEntity) {
+        val bean = entity.requireBean()
+        if (bean !is ChainBean || !visitedChains.add(entity.id)) return
+        val beans = SagerDatabase.proxyDao.getEntities(bean.proxies)
+        val beansMap = beans.associateBy { it.id }
+        for (proxyId in bean.proxies) {
+            val item = beansMap[proxyId] ?: continue
+            rememberProfile(item)
+            captureChain(item)
+        }
+    }
+
+    // Every seed buildConfig resolves a chain for: the main profile, the
+    // selector members and the route-rule outbounds. Each seed's group and
+    // front/landing proxies are read exactly as resolveChain read them.
+    val seeds = ArrayList<ProxyEntity>().apply {
+        add(proxy)
+        addAll(selectorProfiles)
+        addAll(extraProxies.values)
+    }
+    val lookedUpGroups = HashSet<Long>()
+    for (seed in seeds) {
+        if (lookedUpGroups.add(seed.groupId)) {
+            val seedGroup =
+                if (seed.groupId == proxy.groupId) group
+                else SagerDatabase.groupDao.getById(seed.groupId)
+            rememberGroup(seedGroup)
+            seedGroup?.frontProxy?.let {
+                rememberProfile(SagerDatabase.proxyDao.getById(it))
+            }
+            seedGroup?.landingProxy?.let {
+                rememberProfile(SagerDatabase.proxyDao.getById(it))
+            }
+        }
+        captureChain(seed)
+    }
+
+    return ConfigBuildData(
+        group = group,
+        groupsById = groupsById,
+        profilesById = profilesById,
+        rules = extraRules,
+        extraProxies = extraProxies,
+        selectorProfiles = selectorProfiles,
+        buildSelector = buildSelector,
+    )
+}
+
 fun buildConfig(
     proxy: ProxyEntity,
     forTest: Boolean = false,
     forExport: Boolean = false,
     injectedSettings: ConfigBuildSettings? = null,
+    injectedData: ConfigBuildData? = null,
 ): ConfigBuildResult {
 
     if (proxy.type == TYPE_CONFIG) {
@@ -110,20 +215,19 @@ fun buildConfig(
     }
 
     val settings = injectedSettings ?: currentConfigBuildSettings(forTest)
+    val data = injectedData ?: currentConfigBuildData(proxy, forTest, forExport)
     val trafficMap = HashMap<String, List<ProxyEntity>>()
     val tagMap = HashMap<Long, String>()
     val globalOutbounds = HashMap<Long, String>()
     val selectorNames = SelectorNameAllocator()
-    val group = SagerDatabase.groupDao.getById(proxy.groupId)
+    val group = data.group
 
     fun ProxyEntity.resolveChainInternal(): MutableList<ProxyEntity> {
         val bean = requireBean()
         if (bean is ChainBean) {
-            val beans = SagerDatabase.proxyDao.getEntities(bean.proxies)
-            val beansMap = beans.associateBy { it.id }
             val beanList = ArrayList<ProxyEntity>()
             for (proxyId in bean.proxies) {
-                val item = beansMap[proxyId] ?: continue
+                val item = data.profilesById[proxyId] ?: continue
                 beanList.addAll(item.resolveChainInternal())
             }
             return beanList.asReversed()
@@ -132,9 +236,9 @@ fun buildConfig(
     }
 
     fun ProxyEntity.resolveChain(): MutableList<ProxyEntity> {
-        val thisGroup = SagerDatabase.groupDao.getById(groupId)
-        val frontProxy = thisGroup?.frontProxy?.let { SagerDatabase.proxyDao.getById(it) }
-        val landingProxy = thisGroup?.landingProxy?.let { SagerDatabase.proxyDao.getById(it) }
+        val thisGroup = data.groupsById[groupId]
+        val frontProxy = thisGroup?.frontProxy?.let { data.profilesById[it] }
+        val landingProxy = thisGroup?.landingProxy?.let { data.profilesById[it] }
         val list = resolveChainInternal()
         if (frontProxy != null) {
             list.add(frontProxy)
@@ -145,16 +249,9 @@ fun buildConfig(
         return list
     }
 
-    // First config build on a fresh install must materialize the default
-    // split-routing rules; they used to appear only after opening the
-    // route page, leaving everyone else in silent global-proxy mode.
-    if (!forTest) ProfileManager.ensureDefaultRules()
-    val extraRules = if (forTest) listOf() else SagerDatabase.rulesDao.enabledRules()
-    val extraProxies =
-        if (forTest) mapOf() else SagerDatabase.proxyDao.getEntities(extraRules.mapNotNull { rule ->
-            rule.outbound.takeIf { it > 0 && it != proxy.id }
-        }.toHashSet().toList()).associateBy { it.id }
-    val buildSelector = !forTest && group?.isSelector == true && !forExport
+    val extraRules = if (forTest) listOf() else data.rules
+    val extraProxies = if (forTest) mapOf() else data.extraProxies
+    val buildSelector = data.buildSelector && !forTest && !forExport
     val userDNSRuleList = mutableListOf<DNSRule_DefaultOptions>()
     val domainListDNSDirectForce = mutableListOf<String>()
     val bypassDNSBeans = hashSetOf<AbstractBean>()
@@ -388,7 +485,7 @@ fun buildConfig(
 
         // build outbounds
         if (buildSelector) {
-            val list = group.id.let { SagerDatabase.proxyDao.getByGroup(it) }
+            val list = data.selectorProfiles
             list.forEach {
                 try {
                     tagMap[it.id] = buildChain(it.id, it)
