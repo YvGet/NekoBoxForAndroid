@@ -139,4 +139,87 @@ jobs:
         run: bash buildScript/lib/core/get_source.sh
       - name: Go tests
         working-directory: libcore
-        run: go test ./internal/...
+        run: go test ./... 
+  smoke:
+    name: Emulator Smoke (Cold Start)
+    runs-on: ubuntu-latest
+    needs: libcore
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download LibCore AAR
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: libcore-aar
+          path: app/libs
+      - name: Gradle cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.gradle
+          key: gradle-ci-${{ hashFiles('**/*.gradle.kts') }}
+      - name: Assemble x86_64 debug APK
+        env:
+          BUILD_PLUGIN: none
+        run: |
+          echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          ./gradlew --no-daemon :app:assembleOssDebug
+          APK=$(find app/build/outputs/apk -name '*x86_64*.apk' | head -n1)
+          test -n "$APK"
+          echo "SMOKE_APK=$APK" >> "$GITHUB_ENV"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install emulator and system image
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64"
+      - name: Cold start smoke (one retry for emulator flakiness)
+        run: |
+          set -u
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n smoke -k "system-images;android-35;google_apis;x86_64" --force
+          run_smoke() {
+            "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot &
+            EMU_PID=$!
+            "$ANDROID_HOME/platform-tools/adb" wait-for-device
+            for i in $(seq 1 60); do
+              BOOT=$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+              [ "$BOOT" = "1" ] && break
+              sleep 5
+            done
+            [ "$BOOT" = "1" ] || { echo "emulator did not boot"; kill $EMU_PID || true; return 1; }
+            "$ANDROID_HOME/platform-tools/adb" install -r "$SMOKE_APK" || { kill $EMU_PID || true; return 1; }
+            "$ANDROID_HOME/platform-tools/adb" logcat -c
+            "$ANDROID_HOME/platform-tools/adb" shell am start -W -n moe.nb4a/io.nekohasekai.sagernet.ui.MainActivity | tee /tmp/am-start.txt
+            sleep 10
+            "$ANDROID_HOME/platform-tools/adb" shell dumpsys window windows > /tmp/windows.txt
+            "$ANDROID_HOME/platform-tools/adb" logcat -d > /tmp/logcat.txt
+            "$ANDROID_HOME/platform-tools/adb" emu kill || true
+            wait $EMU_PID 2>/dev/null || true
+            grep -q "Status: ok" /tmp/am-start.txt || { echo "activity start not ok"; return 1; }
+            grep -q "moe.nb4a/io.nekohasekai.sagernet.ui.MainActivity" /tmp/windows.txt || { echo "first screen not in window dump"; return 1; }
+            if grep -E "FATAL EXCEPTION|Unknown reference|SIGABRT" /tmp/logcat.txt | grep -q "moe.nb4a"; then
+              echo "crash markers found"; grep -E "FATAL EXCEPTION|Unknown reference|SIGABRT" /tmp/logcat.txt | head -20; return 1
+            fi
+            echo "smoke ok"
+          }
+          run_smoke || { echo "first attempt failed, retrying once"; run_smoke; }
+      - name: Upload smoke logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: smoke-logs
+          path: |
+            /tmp/am-start.txt
+            /tmp/windows.txt
+            /tmp/logcat.txt
+          if-no-files-found: ignore
