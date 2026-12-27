@@ -177,6 +177,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || echo "WARNING: /dev/kvm missing, emulator will be slow or fail"
       - name: Install emulator and system image
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
@@ -187,23 +188,49 @@ jobs:
           set -u
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n smoke -k "system-images;android-35;google_apis;x86_64" --force
+          ADB="$ANDROID_HOME/platform-tools/adb"
           run_smoke() {
-            "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot &
+            "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics > /tmp/emulator.log 2>&1 &
             EMU_PID=$!
-            "$ANDROID_HOME/platform-tools/adb" wait-for-device
+            echo "emulator pid $EMU_PID"
+            # Bounded wait for the device to appear; fail fast if the emulator died.
+            ONLINE=""
+            for i in $(seq 1 36); do
+              if ! kill -0 $EMU_PID 2>/dev/null; then
+                echo "emulator process exited early; emulator log tail:"
+                tail -n 50 /tmp/emulator.log || true
+                return 1
+              fi
+              STATE=$(timeout 10 "$ADB" get-state 2>/dev/null | tr -d '\r')
+              if [ "$STATE" = "device" ]; then ONLINE=1; break; fi
+              sleep 5
+            done
+            [ -n "$ONLINE" ] || { echo "device never came online; emulator log tail:"; tail -n 50 /tmp/emulator.log || true; kill $EMU_PID 2>/dev/null || true; return 1; }
+            BOOT=""
             for i in $(seq 1 60); do
-              BOOT=$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+              if ! kill -0 $EMU_PID 2>/dev/null; then
+                echo "emulator died during boot; emulator log tail:"
+                tail -n 50 /tmp/emulator.log || true
+                return 1
+              fi
+              BOOT=$(timeout 10 "$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
               [ "$BOOT" = "1" ] && break
               sleep 5
             done
-            [ "$BOOT" = "1" ] || { echo "emulator did not boot"; kill $EMU_PID || true; return 1; }
-            "$ANDROID_HOME/platform-tools/adb" install -r "$SMOKE_APK" || { kill $EMU_PID || true; return 1; }
-            "$ANDROID_HOME/platform-tools/adb" logcat -c
-            "$ANDROID_HOME/platform-tools/adb" shell am start -W -n moe.nb4a/io.nekohasekai.sagernet.ui.MainActivity | tee /tmp/am-start.txt
+            [ "$BOOT" = "1" ] || { echo "emulator did not boot; emulator log tail:"; tail -n 50 /tmp/emulator.log || true; kill $EMU_PID 2>/dev/null || true; return 1; }
+            echo "emulator booted"
+            timeout 180 "$ADB" install -r "$SMOKE_APK" || { echo "adb install failed/timed out"; kill $EMU_PID 2>/dev/null || true; return 1; }
+            timeout 30 "$ADB" logcat -c || true
+            timeout 60 "$ADB" shell am start -W -n moe.nb4a/io.nekohasekai.sagernet.ui.MainActivity | tee /tmp/am-start.txt
             sleep 10
-            "$ANDROID_HOME/platform-tools/adb" shell dumpsys window windows > /tmp/windows.txt
-            "$ANDROID_HOME/platform-tools/adb" logcat -d > /tmp/logcat.txt
-            "$ANDROID_HOME/platform-tools/adb" emu kill || true
+            timeout 30 "$ADB" shell dumpsys window windows > /tmp/windows.txt || true
+            timeout 30 "$ADB" logcat -d > /tmp/logcat.txt || true
+            timeout 15 "$ADB" emu kill || true
+            for i in $(seq 1 12); do
+              kill -0 $EMU_PID 2>/dev/null || break
+              sleep 5
+            done
+            kill -9 $EMU_PID 2>/dev/null || true
             wait $EMU_PID 2>/dev/null || true
             grep -q "Status: ok" /tmp/am-start.txt || { echo "activity start not ok"; return 1; }
             grep -q "moe.nb4a/io.nekohasekai.sagernet.ui.MainActivity" /tmp/windows.txt || { echo "first screen not in window dump"; return 1; }
@@ -222,4 +249,5 @@ jobs:
             /tmp/am-start.txt
             /tmp/windows.txt
             /tmp/logcat.txt
+            /tmp/emulator.log
           if-no-files-found: ignore
