@@ -771,7 +771,7 @@ fun buildConfig(
             proxy.id,
             trafficMap,
             tagMap,
-            if (buildSelector) group.id else -1L
+            if (buildSelector) group?.id ?: -1L else -1L
         )
     }
 
