@@ -277,8 +277,13 @@ jobs:
             [ "$BOOT" = "1" ] || { echo "emulator did not boot; emulator log tail:"; tail -n 50 /tmp/emulator.log || true; kill $EMU_PID 2>/dev/null || true; return 1; }
             echo "emulator booted"
             timeout 180 "$ADB" install -r "$SMOKE_APK" || { echo "adb install failed/timed out"; kill $EMU_PID 2>/dev/null || true; return 1; }
+            # Debug buildType sets applicationIdSuffix "debug" (buildSrc Helpers.kt),
+            # so the installed package is moe.nb4a.debug, not moe.nb4a.
+            PKG=moe.nb4a.debug
+            echo "installed packages matching nb4a:"
+            timeout 30 "$ADB" shell pm list packages | grep nb4a || true
             timeout 30 "$ADB" logcat -c || true
-            timeout 60 "$ADB" shell am start -W -n moe.nb4a/io.nekohasekai.sagernet.ui.MainActivity | tee /tmp/am-start.txt
+            timeout 60 "$ADB" shell am start -W -n "$PKG/io.nekohasekai.sagernet.ui.MainActivity" | tee /tmp/am-start.txt
             sleep 10
             timeout 30 "$ADB" shell dumpsys window windows > /tmp/windows.txt || true
             timeout 30 "$ADB" logcat -d > /tmp/logcat.txt || true
@@ -290,7 +295,7 @@ jobs:
             kill -9 $EMU_PID 2>/dev/null || true
             wait $EMU_PID 2>/dev/null || true
             grep -q "Status: ok" /tmp/am-start.txt || { echo "activity start not ok"; return 1; }
-            grep -q "moe.nb4a/io.nekohasekai.sagernet.ui.MainActivity" /tmp/windows.txt || { echo "first screen not in window dump"; return 1; }
+            grep -q "io.nekohasekai.sagernet.ui.MainActivity" /tmp/windows.txt || { echo "first screen not in window dump"; return 1; }
             if grep -E "FATAL EXCEPTION|Unknown reference|SIGABRT" /tmp/logcat.txt | grep -q "moe.nb4a"; then
               echo "crash markers found"; grep -E "FATAL EXCEPTION|Unknown reference|SIGABRT" /tmp/logcat.txt | head -20; return 1
             fi
