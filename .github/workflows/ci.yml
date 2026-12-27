@@ -139,4 +139,177 @@ jobs:
         run: bash buildScript/lib/core/get_source.sh
       - name: Go tests
         working-directory: libcore
-        run: go test ./internal/...
+        run: go test ./... 
+  smoke:
+    name: Emulator Smoke (Cold Start)
+    runs-on: ubuntu-latest
+    needs: libcore
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download LibCore AAR
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: libcore-aar
+          path: app/libs
+      - name: Gradle cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.gradle
+          key: gradle-ci-${{ hashFiles('**/*.gradle.kts') }}
+      - name: Assemble x86_64 debug APK
+        env:
+          BUILD_PLUGIN: none
+        run: |
+          echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          ./gradlew --no-daemon :app:assembleOssDebug
+          APK=$(find app/build/outputs/apk -name '*x86_64*.apk' | head -n1)
+          test -n "$APK"
+          echo "SMOKE_APK=$APK" >> "$GITHUB_ENV"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || echo "WARNING: /dev/kvm missing, emulator will be slow or fail"
+      - name: Install emulator and system image
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64"
+      - name: Cold start smoke (one retry for emulator flakiness)
+        run: |
+          set -u
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          # avdmanager create avd silently failed on the runner (no smoke.ini),
+          # so write the AVD definition directly and verify it is listed.
+          mkdir -p "$ANDROID_AVD_HOME/smoke.avd"
+          cat > "$ANDROID_AVD_HOME/smoke.ini" <<EOF
+          avd.ini.encoding=UTF-8
+          path=$ANDROID_AVD_HOME/smoke.avd
+          path.rel=avd/smoke.avd
+          target=android-35
+          EOF
+          cat > "$ANDROID_AVD_HOME/smoke.avd/config.ini" <<'EOF'
+          AvdId=smoke
+          PlayStore.enabled=false
+          abi.type=x86_64
+          avd.ini.displayname=smoke
+          avd.ini.encoding=UTF-8
+          disk.dataPartition.size=2G
+          fastboot.forceColdBoot=yes
+          hw.accelerometer=yes
+          hw.audioInput=yes
+          hw.battery=yes
+          hw.camera.back=virtualscene
+          hw.camera.front=emulated
+          hw.cpu.arch=x86_64
+          hw.cpu.ncore=2
+          hw.dPad=no
+          hw.device.manufacturer=Google
+          hw.device.name=pixel_6
+          hw.gps=yes
+          hw.gpu.enabled=yes
+          hw.gpu.mode=swiftshader_indirect
+          hw.initialOrientation=portrait
+          hw.keyboard=yes
+          hw.lcd.density=420
+          hw.lcd.height=2400
+          hw.lcd.width=1080
+          hw.mainKeys=no
+          hw.ramSize=2048
+          hw.sdCard=yes
+          hw.sensors.orientation=yes
+          hw.sensors.proximity=yes
+          hw.trackBall=no
+          image.sysdir.1=system-images/android-35/google_apis/x86_64/
+          runtime.network.latency=none
+          runtime.network.speed=full
+          sdcard.size=512M
+          showDeviceFrame=no
+          skin.dynamic=yes
+          skin.name=1080x2400
+          skin.path=_no_skin
+          tag.display=Google APIs
+          tag.id=google_apis
+          target=android-35
+          vm.heapSize=256
+          EOF
+          echo "AVDs visible to emulator:"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx smoke || { echo "smoke AVD not listed, aborting"; ls -la "$ANDROID_AVD_HOME" || true; exit 1; }
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          run_smoke() {
+            "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics > /tmp/emulator.log 2>&1 &
+            EMU_PID=$!
+            echo "emulator pid $EMU_PID"
+            # Bounded wait for the device to appear; fail fast if the emulator died.
+            ONLINE=""
+            for i in $(seq 1 36); do
+              if ! kill -0 $EMU_PID 2>/dev/null; then
+                echo "emulator process exited early; emulator log tail:"
+                tail -n 50 /tmp/emulator.log || true
+                return 1
+              fi
+              STATE=$(timeout 10 "$ADB" get-state 2>/dev/null | tr -d '\r')
+              if [ "$STATE" = "device" ]; then ONLINE=1; break; fi
+              sleep 5
+            done
+            [ -n "$ONLINE" ] || { echo "device never came online; emulator log tail:"; tail -n 50 /tmp/emulator.log || true; kill $EMU_PID 2>/dev/null || true; return 1; }
+            BOOT=""
+            for i in $(seq 1 60); do
+              if ! kill -0 $EMU_PID 2>/dev/null; then
+                echo "emulator died during boot; emulator log tail:"
+                tail -n 50 /tmp/emulator.log || true
+                return 1
+              fi
+              BOOT=$(timeout 10 "$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+              [ "$BOOT" = "1" ] && break
+              sleep 5
+            done
+            [ "$BOOT" = "1" ] || { echo "emulator did not boot; emulator log tail:"; tail -n 50 /tmp/emulator.log || true; kill $EMU_PID 2>/dev/null || true; return 1; }
+            echo "emulator booted"
+            timeout 180 "$ADB" install -r "$SMOKE_APK" || { echo "adb install failed/timed out"; kill $EMU_PID 2>/dev/null || true; return 1; }
+            # Debug buildType sets applicationIdSuffix "debug" (buildSrc Helpers.kt),
+            # so the installed package is moe.nb4a.debug, not moe.nb4a.
+            PKG=moe.nb4a.debug
+            echo "installed packages matching nb4a:"
+            timeout 30 "$ADB" shell pm list packages | grep nb4a || true
+            timeout 30 "$ADB" logcat -c || true
+            timeout 60 "$ADB" shell am start -W -n "$PKG/io.nekohasekai.sagernet.ui.MainActivity" | tee /tmp/am-start.txt
+            sleep 10
+            timeout 30 "$ADB" shell dumpsys window windows > /tmp/windows.txt || true
+            timeout 30 "$ADB" logcat -d > /tmp/logcat.txt || true
+            timeout 15 "$ADB" emu kill || true
+            for i in $(seq 1 12); do
+              kill -0 $EMU_PID 2>/dev/null || break
+              sleep 5
+            done
+            kill -9 $EMU_PID 2>/dev/null || true
+            wait $EMU_PID 2>/dev/null || true
+            grep -q "Status: ok" /tmp/am-start.txt || { echo "activity start not ok"; return 1; }
+            grep -q "io.nekohasekai.sagernet.ui.MainActivity" /tmp/windows.txt || { echo "first screen not in window dump"; return 1; }
+            if grep -E "FATAL EXCEPTION|Unknown reference|SIGABRT" /tmp/logcat.txt | grep -q "moe.nb4a"; then
+              echo "crash markers found"; grep -E "FATAL EXCEPTION|Unknown reference|SIGABRT" /tmp/logcat.txt | head -20; return 1
+            fi
+            echo "smoke ok"
+          }
+          run_smoke || { echo "first attempt failed, retrying once"; run_smoke; }
+      - name: Upload smoke logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: smoke-logs
+          path: |
+            /tmp/am-start.txt
+            /tmp/windows.txt
+            /tmp/logcat.txt
+            /tmp/emulator.log
+          if-no-files-found: ignore
