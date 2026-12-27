@@ -98,13 +98,16 @@ class ConfigBuildDataTest {
         assertEquals(listOf("Alpha", "Beta"), selector["outbounds"])
         assertEquals("alpha.example", outbounds.getValue("Alpha")["server"])
         assertEquals("beta.example", outbounds.getValue("Beta")["server"])
-        // Route-rule outbound profile is built and referenced by tag.
-        assertEquals("g-3", result.profileTagMap[3L])
-        assertEquals("other.example", outbounds.getValue("g-3")["server"])
+        // Route-rule outbound profile is built and referenced by tag. In
+        // selector mode buildChain names every chain head by display name,
+        // including route-rule outbounds (pre-existing behaviour), so the
+        // tag is "Other", not the global "g-3" form.
+        assertEquals("Other", result.profileTagMap[3L])
+        assertEquals("other.example", outbounds.getValue("Other")["server"])
         @Suppress("UNCHECKED_CAST")
         val routeRules = (parse(result.config)["route"] as Map<String, Any?>)["rules"]
             as List<Map<String, Any?>>
-        assertTrue(routeRules.any { it["outbound"] == "g-3" })
+        assertTrue(routeRules.any { it["outbound"] == "Other" })
     }
 
     @Test
