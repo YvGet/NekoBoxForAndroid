@@ -359,3 +359,12 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - **真机验证**: 三步预览日志健康（崩溃 0、Unknown 0、DNS 失败 0、direct 分流正常）。
 - **未验证**: 模拟迁移失败弹窗/导出、降级阻断、云备份排除系统侧表现未真机模拟；Parcel/DB 备份路径无单测；H2 慢/Google 跳 .cn 入口 IP 轮转假设未定案；16KB 页真机未验。
 - **回滚**: v1.7.17 同签名可降级覆盖。
+
+### v1.7.19（2026-12-28 发布，sing-box 1.14.11 内核升级）
+
+- **发布**: PR #53 版本合并（merge `70f0f4a`）自动触发 Release Build（run 52222510944），Release id 500351721，tag `v1.7.19`，published 2026-12-28T04:30:02Z，versionName 1.7.19 / versionCode 350；独立校验通过（4 ABI APK + SHA256SUMS 齐全且 sha256sum -c 全 OK、arm64 16,518,636 B SHA-256 `e2480efb…cb61`、签名证书 `63f0e8f2…ff7a2a`、libgojni.so LOAD 对齐 0x4000 即 16KB、version-control-info revision 与合并提交 `70f0f4a` 一致、仅 arm64-v8a lib、核心版本串 `1.14.11-neko-1`）。
+- **quality 门禁首跑**: release.yml 的 Unit Tests and Lint 在 Build OSS APK 之前运行并通过（04:17:46Z–04:24:58Z），Native Build、Build OSS APK、Publish Release 均 success（Build Play Bundle skipped）；main CI 四 job 全绿。
+- **内容**: PR #52 sing-box 1.14.11（pin dd41fd8，sing-quic 4e091c6；Android WireGuard TUN 回环、FakeIP HTTPS/SVCB、DNS cache bypass、VMess/VLESS mux、WebSocket Host、Hysteria2 padding/DNS 修复）；PR #46 README 用户页、PR #47 CI 冒烟门禁、PR #49 ConfigBuilder 数据快照注入、PR #51 AOCI 索引 131 条。
+- **真机验证**: Jack 清单测完并确认发布（Xiaomi 13 / Android 16，1.14.11 预览）：Unknown/SIGABRT/FATAL/timeout/DNS 失败均为 0，VLESS 150、Hysteria2 72、direct 29、DNS 交换 365，含 selector 切换、订阅更新、Wi-Fi 与移动网络切换。
+- **未验证**: 模拟迁移失败弹窗/导出、云备份排除系统侧表现、16KB 页真机未验；sing-box 1.15 仍 beta（正式版+7 天门槛未满足）。
+- **回滚**: v1.7.18 同签名可降级覆盖。

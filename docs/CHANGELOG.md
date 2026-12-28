@@ -42,3 +42,16 @@ DNS、测速、日志脱敏与本地代理认证默认开。修复订阅 skipped
 换机直传仍带节点/设置，云恢复后用工具页备份导出/导入恢复。
 selector/备份恢复新增 10 例单测、ConfigBuilder 设置快照注入与
 主流协议快照 7 例进 CI，用户功能零变化。
+
+## v1.7.19（2026-12-28）
+
+sing-box 内核升级至 1.14.11：修复 Android WireGuard 回环进 TUN、
+FakeIP HTTPS/SVCB 记录、DNS cache bypass、VMess/VLESS mux、
+WebSocket Host、Hysteria2 padding 与 DNS 未初始化数据。
+一并发布 CI 模拟器冷启动冒烟门禁、release 质量门禁（单测+lint，
+本版首次在发版流程运行并通过）、ConfigBuilder 数据快照注入
+（173 项单测）、AOCI 代码索引 131 条与 README 用户页。
+真机清单验证通过（Xiaomi 13 / Android 16，含 selector 切换、
+订阅更新、Wi-Fi 与移动网络切换，日志无崩溃与 DNS 失败）。
+未验证：迁移失败弹窗模拟、云备份排除系统侧表现、16KB 页真机；
+sing-box 1.15 仍为 beta，未进入本版。
