@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-25T04:58:07Z",
-  "updated_at": "2026-12-29T15:29:53Z",
+  "updated_at": "2026-12-29T15:51:54Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -59,9 +59,9 @@
     },
     ".github/workflows/ci.yml": {
       "role": "index",
-      "sha256": "79f3dfa8475cf693e69d95ceb3a6a003584b7a7beb61cc83ebc522fa0fd9379c",
-      "size": 13893,
-      "normalized_sha256": "79f3dfa8475cf693e69d95ceb3a6a003584b7a7beb61cc83ebc522fa0fd9379c"
+      "sha256": "aef3ba80cfd5dc0ecde06120a802e1d5abfb2418bca38727b982b167c087c359",
+      "size": 13991,
+      "normalized_sha256": "aef3ba80cfd5dc0ecde06120a802e1d5abfb2418bca38727b982b167c087c359"
     },
     ".github/workflows/preview.yml": {
       "role": "index",
@@ -71,9 +71,9 @@
     },
     ".github/workflows/release.yml": {
       "role": "index",
-      "sha256": "60891f61223119dda2a37ca13a9466766527fd38117da8e72f0fc5bf82a5d7ae",
-      "size": 12556,
-      "normalized_sha256": "60891f61223119dda2a37ca13a9466766527fd38117da8e72f0fc5bf82a5d7ae"
+      "sha256": "72337080596795a77550ae836b4db853fe4f1d2658829a9f855540cfa0100615",
+      "size": 12706,
+      "normalized_sha256": "72337080596795a77550ae836b4db853fe4f1d2658829a9f855540cfa0100615"
     },
     ".github/workflows/smoke.yml": {
       "role": "index",
@@ -137,9 +137,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "8b06aee00e3295cf4e063922c9085bddadf23292b267775e0e62c603843a31eb",
-      "size": 217294,
-      "normalized_sha256": "8b06aee00e3295cf4e063922c9085bddadf23292b267775e0e62c603843a31eb"
+      "sha256": "7c6b6d223e8e7f2df750d7901adbe1573d50ff456d2b1e024d958d0e4dd6be23",
+      "size": 217442,
+      "normalized_sha256": "7c6b6d223e8e7f2df750d7901adbe1573d50ff456d2b1e024d958d0e4dd6be23"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -3513,9 +3513,9 @@
     },
     "docs/CHANGELOG.md": {
       "role": "index",
-      "sha256": "55ec35b86bd3c0a8ddea2462ff25115ac15b5eb110c0d33303c0840a4c4776bd",
-      "size": 7188,
-      "normalized_sha256": "55ec35b86bd3c0a8ddea2462ff25115ac15b5eb110c0d33303c0840a4c4776bd"
+      "sha256": "91f5c8bc442a332eef377213febac37d3565c0023b2dc87c117ea887c9bf71bd",
+      "size": 7396,
+      "normalized_sha256": "91f5c8bc442a332eef377213febac37d3565c0023b2dc87c117ea887c9bf71bd"
     },
     "docs/README.md": {
       "role": "index",
@@ -3567,9 +3567,9 @@
     },
     "docs/upgrade-plan.md": {
       "role": "index",
-      "sha256": "dfff891e1f54c8daf5dcb559cb16854088fd27c30d901dca949aa9d46e92eb5f",
-      "size": 83567,
-      "normalized_sha256": "dfff891e1f54c8daf5dcb559cb16854088fd27c30d901dca949aa9d46e92eb5f"
+      "sha256": "8e5e6cd6ac6c99635f84f3f8c56e11b170e731189b1d14486726e24d40668c6f",
+      "size": 84467,
+      "normalized_sha256": "8e5e6cd6ac6c99635f84f3f8c56e11b170e731189b1d14486726e24d40668c6f"
     },
     "gradle.properties": {
       "role": "index",

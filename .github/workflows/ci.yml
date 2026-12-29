@@ -80,6 +80,8 @@ jobs:
         with:
           path: ~/.gradle
           key: gradle-ci-${{ hashFiles('**/*.gradle.kts') }}
+          restore-keys: |
+            gradle-ci-
       - name: Install Golang
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
@@ -174,6 +176,8 @@ jobs:
         with:
           path: ~/.gradle
           key: gradle-ci-${{ hashFiles('**/*.gradle.kts') }}
+          restore-keys: |
+            gradle-ci-
       - name: Assemble x86_64 debug APK
         env:
           BUILD_PLUGIN: none

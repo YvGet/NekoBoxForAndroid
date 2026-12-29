@@ -87,6 +87,8 @@ jobs:
         with:
           path: ~/.gradle
           key: gradle-ci-${{ hashFiles('**/*.gradle.kts') }}
+          restore-keys: |
+            gradle-ci-
       - name: Install Golang
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
@@ -142,6 +144,8 @@ jobs:
         with:
           path: ~/.gradle
           key: gradle-oss-${{ hashFiles('**/*.gradle.kts') }}
+          restore-keys: |
+            gradle-oss-
       - name: Gradle Build
         env:
           BUILD_PLUGIN: none
@@ -283,6 +287,8 @@ jobs:
         with:
           path: ~/.gradle
           key: gradle-play-${{ hashFiles('**/*.gradle.kts') }}
+          restore-keys: |
+            gradle-play-
       - name: Checkout Library
         run: |
           git submodule update --init 'app/*'

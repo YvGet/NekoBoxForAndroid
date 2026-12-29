@@ -5,7 +5,7 @@
 - **合并上游 v1.7.20**（`1295dde..4cda540`，含上游 v1.7.17–v1.7.20）：移除外部插件系统与 Clash API/yacd；数据库迁移失败保护与升级前快照（`DatabaseGuard`）；Room 数据库 1→2、2→3 迁移注册；sing-box 内核升级至 1.14.11/1.14.12（Android WireGuard 回环进 TUN、FakeIP HTTPS/SVCB、DNS cache bypass、VMess/VLESS mux、WebSocket Host、Hysteria2 padding、QUIC BBR、域名规则尾随点、DNS source-IP 修复、URLTest 定时测试、QUIC 嗅探误识别）；`ConfigBuilder` 数据快照注入；CI 模拟器冷启动冒烟与 release 质量门禁；issue 模板与用户页文档。上游版本号（1.7.17–1.7.20）与本分支独立，不占用本分支版本序列。
 - **本分支处理与加固**：云备份规则采纳上游「排除全部域」方向（凭据与设置均不上云），同时保留 `device-transfer` 对 `configuration.db` 两个 database domain 的包含（上游仅列 `device_database`），并重写 `BackupRulesTest` 锁定；README、RELEASING、SECURITY、CONTRIBUTING、CODEOWNERS 按本分支定位重写（独立发布渠道、上游仅作参考、完整残余风险清单与校验步骤）；新增 ADR 0005 记录本次合并与分支决策；版本号 `1.7.21 / 72`（versionCode 360），保持在上游之上。
 - **兼容性**：v1.7.17 起本分支各版本同签名可覆盖升级；上游 v1.7.17–v1.7.20 使用旧证书（`63f0…7a2a`），不能覆盖到本分支，迁移需导出配置、卸载、重装、导入。插件节点（Trojan-Go / NaïveProxy / Mieru / Hysteria 1 非 UDP）保留只读显示、不能连接。
-- **验证**：见 [upgrade-plan.md](upgrade-plan.md) 的 v1.7.21 记录（CI、Runtime Smoke 与发布核验结果）。
+- **验证**：Release Build run 52552995667 全绿（LibCore、单测与 lint、四 ABI 构建、签名/版本/16KB 对齐校验、发布）；四个 APK 与 `SHA256SUMS.txt` 已发布并复核哈希与证书指纹；CI 的模拟器冷启动冒烟因 Maven Central 429 未跑通，细节见 [upgrade-plan.md](upgrade-plan.md)。
 
 ## v1.7.17（2026-12-25，本分支首版）
 
