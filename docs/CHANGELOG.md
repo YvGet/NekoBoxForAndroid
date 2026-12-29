@@ -55,3 +55,14 @@ WebSocket Host、Hysteria2 padding 与 DNS 未初始化数据。
 订阅更新、Wi-Fi 与移动网络切换，日志无崩溃与 DNS 失败）。
 未验证：迁移失败弹窗模拟、云备份排除系统侧表现、16KB 页真机；
 sing-box 1.15 仍为 beta，未进入本版。
+
+## v1.7.20（2026-12-29）
+
+sing-box 内核升级至 1.14.12：QUIC BBR 吞吐修复（Hysteria2/TUIC
+速度）、域名规则尾随点匹配、DNS 规则 source-IP 导致启动被拒修复、
+URLTest 组定时测试、QUIC 嗅探误识别。注册 Room 数据库 1→2、2→3
+迁移（此前 v1/v2 数据库无迁移路径；仅对极老数据库触发，当前用户
+不受影响；迁移注册仅编译验证，DatabaseGuard 快照与阻断弹窗兜底）。
+真机清单验证通过（Xiaomi 13 / Android 16，日志无崩溃、超时与
+DNS 失败，Hysteria2/VLESS/直连流量正常）。回退版本 v1.7.19
+同签名可直接覆盖安装。sing-box 1.15 仍为 beta，未进入本版。

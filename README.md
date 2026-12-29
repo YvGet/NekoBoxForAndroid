@@ -28,7 +28,7 @@ subscription and connect — no hand-written sing-box config needed.
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-orange.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![AI-maintained](https://img.shields.io/badge/AI-maintained-blueviolet.svg)](#ai-维护与合规--ai-maintenance-and-compliance)
 
-系统要求：Android 6.0（API 23）及以上。
+系统要求：Android 6.0（API 23）及以上。当前正式版 v1.7.20（2026-12-29，sing-box 内核 1.14.12），变更记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
 
 ## 下载 / Download
 

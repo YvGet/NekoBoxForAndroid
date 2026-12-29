@@ -39,7 +39,7 @@ secrets cannot be read back after they are saved.
 
 Open **Actions → Release Build → Run workflow** and provide:
 
-- `tag`: the release tag, for example `v1.4.3`.
+- `tag`: the release tag, for example `v1.7.20`.
 - `publish`: leave empty to publish the GitHub Release; enter `y` to skip publishing.
 - `play`: leave empty to also build the Play AAB; enter `y` to skip it.
 
@@ -72,3 +72,35 @@ Generate a new key outside the repository, back it up securely, and update `KEYS
 `LOCAL_PROPERTIES` in GitHub Actions Secrets. Remove any old keystore from the working tree. Changing
 the signing key changes the Android signer identity; announce the rotation to users and never use a
 retired key for a new release.
+
+## Standing release rules
+
+These rules govern every release of this fork and override convenience:
+
+1. **Per-version maintainer confirmation.** A formal release is published only after the
+   maintainer explicitly confirms that exact version. Internal refactors stay in preview
+   until a worthwhile release is confirmed.
+2. **Preview device checklist first.** Before formal publication, a preview build passes a
+   real-device checklist: overlay-install first launch, repeated cold starts, core protocols
+   connect with usable speed and the expected routing mode, selector switching, subscription
+   update, Wi-Fi/mobile-data switching both ways, VPN toggle, and a redacted log export.
+   Paths not exercised are stated as unverified, never implied as passed.
+3. **CI is a gate, read job by job.** Green means each of the four jobs (Native Build,
+   LibCore Go Tests, Unit Tests and Lint, Emulator Smoke) individually succeeded on the
+   head commit, never inferred from mergeable state. The release quality gate (unit tests
+   and lint) must pass before APK packaging.
+4. **Independent asset verification.** After publishing, download the release assets and
+   verify: four ABI APKs plus `SHA256SUMS.txt` with checksums matching, package name and
+   version, signing certificate fingerprint unchanged, 16 KB page alignment, embedded
+   revision equals the release merge commit, and the core version string.
+5. **Bad versions get a visible warning, not quiet deletion.** Known-bad releases stay
+   downloadable with a warning in README and CHANGELOG naming the symptoms and the version
+   to use instead, unless the maintainer decides otherwise for that version.
+6. **Batch pushes, one approval.** Repository changes are prepared completely and pushed
+   in one batch with static self-checks beforehand, so one round needs one approval.
+7. **CI is not a debugger.** If CI is red for two rounds without a located cause, stop
+   and re-evaluate scope or method instead of pushing guessed fixes.
+8. **Production fixes and test validation are separate PRs**, so a low-value or blocked
+   test effort never holds a production fix hostage, and vice versa.
+9. **Rollback stays one step away.** The previous good release remains downloadable and
+   same-signed, and is named in the release report.

@@ -3,7 +3,7 @@
 ===/<repository>/===
 nb4a.properties[FV9T]: F:版本号唯一来源 | R:code:app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt | A:VERSION_NAME,VERSION_CODE | S:VERSION_CODE每版加一,实际versionCode为其五倍;发版只改此文件成独立PR
 README.md[SV8S]: F:用户入口页,已知坏版本警告/下载/迁移/FAQ/协议与合规 | R:code:RELEASING.md,code:docs/CHANGELOG.md | A:坏版本警告,arm64下载指引,上游迁移 | S:顶部坏版本警告不可删改弱化,v1.7.15/v1.7.13勿用且旧日志可能含本地代理密码须提示重置;签名与上游不同不可覆盖安装;不得虚构截图/用户数,不得加医疗或灵性功效宣称;GPL-3.0与AI维护合规段不可删
-RELEASING.md[OV9T]: F:发版与签名材料操作规范 | R:code:.github/workflows/release.yml,code:nb4a.properties | A:KEYSTORE_BASE64,LOCAL_PROPERTIES,证书指纹 | S:签名私钥只在Actions Secrets与离线备份,绝不入仓库/PR/聊天;旧release.keystore已退役不可再用,换钥等于换签名身份须公告且用户不可覆盖升级;发版前核nb4a.properties版本与目标tag一致
+RELEASING.md[OV9T]: F:发版与签名材料操作规范 | R:code:.github/workflows/release.yml,code:nb4a.properties | A:KEYSTORE_BASE64,LOCAL_PROPERTIES,证书指纹 | S:签名私钥只在Actions Secrets与离线备份,绝不入仓库/PR/聊天;旧release.keystore已退役不可再用,换钥等于换签名身份须公告且用户不可覆盖升级;发版前核nb4a.properties版本与目标tag一致;站立规则见RELEASING正文:逐版Jack确认/预览真机清单/CI四job逐个/资产独立验证/坏版警告不删除/整批推送一次审批/CI红两轮止损/生产修复与测试分开PR
 
 ===/<repository>/app/src/main/java/io/nekohasekai/sagernet/===
 Constants.kt[FC7S]: F:全局常量与设置键名 | R:code:app/src/main/java/io/nekohasekai/sagernet/database/DataStore.kt | A:Key常量 | S:键名是存量设置兼容面,改名等于丢用户设置,不可随意重命名
