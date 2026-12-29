@@ -49,6 +49,89 @@ Get the latest build from
 The Google Play version has been controlled by a third party since May 2024
 and is a non-open-source version. Please do not download it.**
 
+## 安装被拦截？Android 开发者验证与 advanced flow / Blocked install? Android developer verification
+
+自 2027 年 1 月起，Google 在认证 Android 设备上逐步执行开发者验证，
+并在随后数月扩展到更多国家与安装来源（不是所有设备在 1 月 1 日同时生效）。
+执行地区的认证设备可能默认拦截未注册开发者的应用安装或更新。
+**本项目出于维护者身份隐私、避免真实身份与代理应用绑定，已决定不在 Google 注册。**
+这不影响应用功能；受影响的设备首次安装前，按系统提供的官方
+advanced flow（高级流程）开启一次即可。非认证设备、无 Google 服务的设备
+（包括多数国内设备）不受影响，无需任何设置。
+
+### 开启 advanced flow（一次性，含 24 小时等待）
+
+1. 打开「设置 → 关于手机」，连点「版本号」7 次，开启开发者选项。
+2. 打开「设置 → 系统 → 开发者选项」，开启
+   「Allow apps from unverified developers（允许来自未验证开发者的应用）」。
+3. 按系统提示完成防胁迫确认：确认没有任何人在指导或催促你这样做。
+   **如果有人通过电话或聊天指导你开启此选项并安装应用，那是诈骗，请立即停止。**
+4. 按提示重启手机并解锁。
+5. 等待 24 小时（一次性等待，期间可正常使用手机）。
+6. 回到同一设置，用指纹、面容或 PIN 确认，选择「7 天」或「永久」
+   （建议选「永久」，否则过期后更新应用会再次被拦截）。
+7. 重新安装或更新本应用；此后每次安装仍会显示警告，
+   在弹窗中选择「仍要安装 / Install anyway」。
+
+也可以用电脑通过 ADB 安装，不受此限制：`adb install <apk 文件>`。
+
+### 只从官方渠道下载并核对签名
+
+- 唯一官方下载源：本仓库的
+  [Releases](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases) 页面。
+  请用每个 Release 附带的 `SHA256SUMS.txt` 校验文件完整性。
+- 官方签名证书 SHA-256 指纹：
+  `63f0e8f2ba0f3292fa0e87221c9ebbac79bde1b149859938d68f89a805ff7a2a`
+  指纹不一致的包不是本项目发布的，请勿安装。
+- **防诈骗**：本项目没有注册，也没有任何第三方能代为「注册」「白名单」
+  或「验证」本应用。不要向任何人付费，不要按第三方所谓验证教程操作；
+  开启 advanced flow 只应按上面的系统官方步骤、由你本人主动完成。
+
+Starting in January 2027, Google is rolling out developer verification on
+certified Android devices, expanding to more countries and install sources
+over the following months (not every device is affected on January 1).
+On affected devices, apps from unregistered developers may be blocked from
+installing or updating by default. **This project has chosen not to register
+with Google, to protect the maintainer's identity privacy and avoid binding a
+real identity to a proxy app.** This does not affect app functionality; on
+affected devices, enable the system's official advanced flow once before
+first installation. Non-certified devices and devices without Google services
+(including most devices sold in mainland China) are unaffected.
+
+### Enable the advanced flow (one-time, includes a 24-hour wait)
+
+1. Open Settings → About phone and tap "Build number" 7 times to enable
+   Developer options.
+2. Open Settings → System → Developer options and turn on
+   "Allow apps from unverified developers".
+3. Complete the anti-coaching check: confirm that nobody is coaching or
+   pressuring you to do this. **If someone on a call or chat is walking you
+   through this to install an app, it is a scam — stop immediately.**
+4. Restart the device and unlock it when prompted.
+5. Wait 24 hours (one-time; you can use the phone normally meanwhile).
+6. Return to the same setting, confirm with fingerprint, face, or PIN, and
+   choose "7 days" or "Indefinitely" (Indefinitely is recommended, otherwise
+   app updates will be blocked again after expiry).
+7. Install or update this app again; a warning is shown on every install —
+   choose "Install anyway".
+
+Alternatively, install from a computer via ADB (not affected):
+`adb install <apk-file>`.
+
+### Download only from the official source and verify the signature
+
+- The only official download source is this repository's
+  [Releases](https://github.com/yliubjhcgyk/NekoBoxForAndroid/releases) page.
+  Verify integrity with the `SHA256SUMS.txt` attached to each release.
+- Official signing certificate SHA-256 fingerprint:
+  `63f0e8f2ba0f3292fa0e87221c9ebbac79bde1b149859938d68f89a805ff7a2a`
+  A package with a different fingerprint is not released by this project.
+  Do not install it.
+- **Anti-scam**: this project is not registered, and no third party can
+  "register", "whitelist", or "verify" it on our behalf. Never pay anyone
+  or follow third-party "verification" instructions; enable the advanced
+  flow only by the official system steps above, on your own initiative.
+
 ## 快速开始 / Quick start
 
 1. 安装 APK，打开应用。

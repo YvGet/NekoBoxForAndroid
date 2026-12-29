@@ -1,6 +1,6 @@
 # NekoBox 更新计划
 
-> **当前状态（2026-12-29）：正式版 v1.7.20**（sing-box 1.14.12，versionCode 355），方向为小而稳：跟随 sing-box 稳定补丁、守 CI 与发版门禁，不做 Google Play、不做 MCP 控制面、不追增长。sing-box 1.15 仍为 beta，正式升级门槛为 stable 发布 + 7 天观察，届时做补丁面审计与协议回环冒烟。2027 Android 开发者验证（注册目标日 2027-03-01）身份路线待维护者 2027-01 上旬决策。
+> **当前状态（2026-12-29）：正式版 v1.7.20**（sing-box 1.14.12，versionCode 355），方向为小而稳：跟随 sing-box 稳定补丁、守 CI 与发版门禁，不做 Google Play、不做 MCP 控制面、不追增长。sing-box 1.15 仍为 beta，正式升级门槛为 stable 发布 + 7 天观察，届时做补丁面审计与协议回环冒烟。2027 Android 开发者验证：维护者已于 2026-12-29 决定不注册（身份隐私），README 已加入官方 advanced flow 指引、签名指纹公示与防诈骗警告。
 >
 > 下文为 2026-12-19 起的历史计划与逐版记录，其中基线版本、单测数与核心版本为当时状态，不代表当前实况；当前版本与变更以 [CHANGELOG.md](CHANGELOG.md) 为准，发版规则以 [../RELEASING.md](../RELEASING.md) 为准。
 
