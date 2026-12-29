@@ -1,0 +1,36 @@
+name: Feature request / 功能建议
+description: Suggest an improvement / 提出改进建议
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This fork is maintained small and stable: it follows the sing-box core and
+        focuses on subscription/node management compatibility. The following are
+        out of scope and will be closed politely: xhttp, VLESS encryption,
+        mihomo rule-providers full semantics, Google Play listing, dual-core/Xray,
+        cross-platform rewrite, external plugin system, Clash API/yacd panel.
+        本 fork 以小而稳维护：跟随 sing-box 内核，专注订阅与节点管理兼容。
+        以下不在范围内，将礼貌关闭：xhttp、VLESS encryption、mihomo
+        rule-providers 完整语义、Google Play 上架、双核/Xray、跨平台重写、
+        外部插件系统、Clash API/yacd 面板。
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / 要解决的问题
+      description: What cannot be done today, and how often it affects you?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal / 建议方案
+      description: How should it work? Links to upstream sing-box support help.
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: App version / 应用版本
+      placeholder: v1.7.20
