@@ -1,5 +1,9 @@
 # NekoBox 更新计划
 
+> **当前状态（2026-12-29）：正式版 v1.7.21**（合并上游 v1.7.20，sing-box 1.14.12，versionCode 360）。本分支为 DeepSeek 维护的加固分支：跟随 sing-box 稳定补丁与上游修复，保留本分支的备份/日志/测试/CI 加固，不做 Google Play、不做 MCP 控制面、不追增长。sing-box 1.15 仍为 beta，正式升级门槛为 stable 发布 + 7 天观察。2027 Android 开发者验证：维护者决定不注册（身份隐私），README 提供官方 advanced flow 指引、签名指纹公示与防诈骗警告。
+>
+> 下文为 2026-12-19 起的历史计划与逐版记录，其中基线版本、单测数与核心版本为当时状态，不代表当前实况；当前版本与变更以 [CHANGELOG.md](CHANGELOG.md) 为准，发版规则以 [../RELEASING.md](../RELEASING.md) 为准。
+
 ## 后续维护升级计划（2026-12-19 制定）
 
 > 执行进展（2026-12-20）：v1.7.4 回归加固已发布并完成首轮真机回归；随后按用户日志修复连接测试超时误报并发布 v1.7.5（期间 GitHub 曾自动停用本 fork 的 Actions，维护者重新启用后恢复）。随后又根据多份真机日志修复连接测试的状态同步与超时恢复，发布 v1.7.6；v1.7.6 安装后连接测试仍会超时，发布 v1.7.7 调整超时重试顺序，但 1.7.7 日志显示无重置的重试无效、reset 后 1.5 秒才成功，再发布 v1.7.8 改为超时后立即 reset、最多三次新连接尝试；又一份 1.7.7 日志暴露了测试中途切节点时旧测试误 reset 新节点、以及 `stateless reset` 不重试的问题，再发布 v1.7.9 修正；原定的工具链与发布维护顺延为 v1.7.10。
@@ -39,7 +43,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 | v1.7.x | 1.14.x 补丁跟进 | 上游发布值得跟进的 1.14.x 稳定补丁 | 重放 Neko patch、按需适配 | 同核心升级门槛 |
 | v1.8.0 | sing-box 1.15 升级 | 1.15.0 正式版 + 观察期 + 补丁可重放 | 同 v1.7.0 的升级流程 | 全套核心升级门槛通过 |
 
-**下一步（2026-12-25 更新）：v1.7.17 已发布。** 下一阶段按接管评估的阶段 3 偿还维护性欠账：先建 Kryo 序列化与 Room 迁移的兼容性快照测试（任何字段/顺序改动必须让快照显式更新），再拆 `SingBoxOptions` 等巨型类，随后依赖分批升级与 1.15 门槛评估；真机回归清单 F 节（含 F9/F10 签名迁移）待执行。其余条目满足触发条件后才启动。
+**下一步（2026-12-29 更新）：v1.7.21 已合并上游 v1.7.20 并发布。** 下一阶段继续偿还维护性欠账：Room 迁移的真机/模拟器验证与快照测试补齐，拆 `SingBoxOptions` 等巨型类，依赖分批升级与 1.15 门槛评估；真机回归清单 F 节（含 F9/F10 签名迁移）与 G 节（v1.7.21 合并回归）待执行。其余条目满足触发条件后才启动。
 
 ### v1.7.4：回归加固（已于 2026-12-20 发布）
 
@@ -363,3 +367,40 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - **签名轮换与 Secrets 验证**: 所有者决定换新钥（ADR 0004），本机用 openssl 3.5 生成 4096 位 RSA PKCS#12（alias `release`），新指纹 `c6afc725…128b9057`。Secrets 配置后用临时 push 触发的工作流（run 51755623687，已删除）验证：JDK 17 `keytool` 可打开密钥库、别名存在、指纹一致；随后干跑 Release Build [51756966930](https://github.com/YvGet/NekoBoxForAndroid/actions/runs/51756966930)（`tag=v1.7.17`、`publish=y`、`play=y`）success：四 ABI APK 由新密钥签名，`apksigner` 指纹等于新指纹、16 KB 对齐与 `SHA256SUMS` 校验通过，未创建 Release。
 - **发布（2026-12-25）**: 所有者确认发布；Release Build [51758510410](https://github.com/YvGet/NekoBoxForAndroid/actions/runs/51758510410) success（Native Build / Build OSS APK / Publish Release），Release id `497131222`，tag `v1.7.17` → `1956c97`，附件 4 个 ABI APK + `SHA256SUMS.txt`（arm64 `bc07a61c…`）；发布说明已替换为正式版（含签名迁移步骤、改动、验证、未验证与回滚）。**未验证**: 真机回归 F 节（云备份/换机迁移、release 日志落盘、连接测试重试、F9/F10 签名迁移），16 KB 页设备安装；Play 包本次跳过。
 - **回滚**: v1.7.17 使用新签名，不能与 v1.7.16 及更早版本互相覆盖或降级；回退需卸载后安装旧版。v1.7.15 含已知连接问题，不建议停留。
+
+### 上游同步记录（参考，上游 yliubjhcgyk 的版本，不占本分支版本号）
+
+### v1.7.17（2026-12-26 发布，砍插件与 Clash API/yacd）
+
+- **发布**: PR #39 版本合并自动触发 Release Build，Release id 498188691，tag `v1.7.17` → `88893cd`，versionName 1.7.17 / versionCode 340；独立校验通过（4 ABI APK + SHA256SUMS 齐全、arm64 16,524,698 B SHA-256 `8e3e9442…986e0` 与 SHA256SUMS 一致、签名证书 `63f0e8f2…ff7a2a`、libgojni.so LOAD 对齐 0x4000 即 16KB、version-control-info revision 与合并提交一致）。
+- **内容**: PR #35 localTransport 去重传、PR #37 砍外部插件（bean/Kryo 只读保留）、PR #38 砍 Clash API/yacd 并修复订阅 skipped-only 结果丢弃；aoci 索引 PR #34/#36。
+- **真机验证**: 维护者预览包日志健康（崩溃 0、Unknown 0、DNS 失败 0、direct 出现）；分应用/链式/selector/备份恢复补测暂时没问题。
+- **未验证**: selector/备份恢复无单元测试；H2 慢/Google 跳 .cn 入口 IP 轮转假设未定案；16KB 页真机未验。
+- **回滚**: v1.7.16 同签名可降级覆盖。
+
+### v1.7.18（2026-12-26 发布，数据层止血与单测/快照）
+
+- **发布**: PR #44 版本合并自动触发 Release Build，Release id 498500119，tag `v1.7.18` → `0a274af`，versionName 1.7.18 / versionCode 345；独立校验通过（4 ABI APK + SHA256SUMS 齐全且 sha256sum -c 全 OK、arm64 16,531,533 B SHA-256 `d7cab7c6…abc4c`、签名证书 `63f0e8f2…ff7a2a`、libgojni.so LOAD 对齐 0x4000 即 16KB、version-control-info revision 与合并提交一致、仅 arm64-v8a lib）。
+- **内容**: PR #41 数据层止血（移除 destructive migration、升级前快照、失败阻断弹窗导出、云备份方案 A）、PR #42 selector/备份单测 10 例、PR #43 ConfigBuilder 设置快照注入与协议快照 7 例。
+- **真机验证**: 三步预览日志健康（崩溃 0、Unknown 0、DNS 失败 0、direct 分流正常）。
+- **未验证**: 模拟迁移失败弹窗/导出、降级阻断、云备份排除系统侧表现未真机模拟；Parcel/DB 备份路径无单测；H2 慢/Google 跳 .cn 入口 IP 轮转假设未定案；16KB 页真机未验。
+- **回滚**: v1.7.17 同签名可降级覆盖。
+
+### v1.7.19（2026-12-28 发布，sing-box 1.14.11 内核升级）
+
+- **发布**: PR #53 版本合并（merge `70f0f4a`）自动触发 Release Build（run 52222510944），Release id 500351721，tag `v1.7.19`，published 2026-12-28T04:30:02Z，versionName 1.7.19 / versionCode 350；独立校验通过（4 ABI APK + SHA256SUMS 齐全且 sha256sum -c 全 OK、arm64 16,518,636 B SHA-256 `e2480efb…cb61`、签名证书 `63f0e8f2…ff7a2a`、libgojni.so LOAD 对齐 0x4000 即 16KB、version-control-info revision 与合并提交 `70f0f4a` 一致、仅 arm64-v8a lib、核心版本串 `1.14.11-neko-1`）。
+- **quality 门禁首跑**: release.yml 的 Unit Tests and Lint 在 Build OSS APK 之前运行并通过（04:17:46Z–04:24:58Z），Native Build、Build OSS APK、Publish Release 均 success（Build Play Bundle skipped）；main CI 四 job 全绿。
+- **内容**: PR #52 sing-box 1.14.11（pin dd41fd8，sing-quic 4e091c6；Android WireGuard TUN 回环、FakeIP HTTPS/SVCB、DNS cache bypass、VMess/VLESS mux、WebSocket Host、Hysteria2 padding/DNS 修复）；PR #46 README 用户页、PR #47 CI 冒烟门禁、PR #49 ConfigBuilder 数据快照注入、PR #51 AOCI 索引 131 条。
+- **真机验证**: Jack 清单测完并确认发布（Xiaomi 13 / Android 16，1.14.11 预览）：Unknown/SIGABRT/FATAL/timeout/DNS 失败均为 0，VLESS 150、Hysteria2 72、direct 29、DNS 交换 365，含 selector 切换、订阅更新、Wi-Fi 与移动网络切换。
+- **未验证**: 模拟迁移失败弹窗/导出、云备份排除系统侧表现、16KB 页真机未验；sing-box 1.15 仍 beta（正式版+7 天门槛未满足）。
+- **回滚**: v1.7.18 同签名可降级覆盖。
+
+### v1.7.21：合并上游 v1.7.20 + 文档与备份策略对齐（2026-12-29 发布）
+
+- **范围**: 合并上游 `yliubjhcgyk/NekoBoxForAndroid` 的 `1295dde..4cda540`（上游 v1.7.17–v1.7.20，84 个提交）；版本 `1.7.21 / 72`（versionCode 360），位于上游 1.7.20 / 71 之上。
+- **上游同步内容**: 移除外部插件系统（bean/Kryo 只读保留）与 Clash API/yacd；数据库迁移失败保护、升级前快照与阻断弹窗（`DatabaseGuard`）；Room 1→2、2→3 迁移注册；sing-box 1.14.11/1.14.12（Android WireGuard 回环、FakeIP HTTPS/SVCB、DNS cache bypass、VMess/VLESS mux、WebSocket Host、Hysteria2 padding、QUIC BBR、域名规则尾随点、DNS source-IP 修复、URLTest 定时测试、QUIC 嗅探误识别）；`ConfigBuilder` 数据快照注入；CI 模拟器冷启动冒烟与 release 质量门禁；issue 模板与用户页文档。
+- **冲突处理**: `nb4a.properties` 定为 1.7.21 / 72；`backup_rules.xml` / `backup_descriptor.xml` 采纳上游「云备份排除全部域」，`device-transfer` 保留本分支的 `configuration.db` 双 domain 包含（上游只列 `device_database`），`BackupRulesTest` 重写为断言全部域排除与换机包含；`docs/upgrade-plan.md` 保留本分支 v1.7.17 记录，上游 v1.7.17–v1.7.20 移入「上游同步记录（参考）」；`README.md` / `RELEASING.md` 按本分支独立定位重写；`aoci.code.txt` / `.aoci/baseline.json` 保留本分支全仓索引，合并后重跑维护对齐。
+- **本分支文档与治理**: README 重写为独立维护页（本分支加固清单、签名与迁移、advanced flow、FAQ、质量验证）；`docs/README.md` 增加备份与换机说明；SECURITY 残余风险更新（移除插件 SOCKS 桥，补充云备份、备份导出文件、日志脱敏模式）；RELEASING 纳入常设发布规则；CONTRIBUTING 与 CODEOWNERS 更新；新增 ADR 0005（合并决策、备份规则、版本与发布职责）。
+- **验证**: 待 CI 与发布后填写。
+- **未验证**: 真机回归清单 F 节与 G 节（云备份/换机、release 日志落盘、签名迁移、合并后冷启动与协议回归）；16 KB 页设备安装；本机无 Android SDK/NDK，未运行本地 Gradle，依赖 CI 验证。
+- **回滚**: v1.7.17 与本版同签名，可直接降级覆盖（v1.7.17 不含上游 v1.7.17–v1.7.20 的功能与修复，不建议长期停留）。

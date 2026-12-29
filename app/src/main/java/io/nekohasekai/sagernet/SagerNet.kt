@@ -19,6 +19,7 @@ import androidx.core.content.getSystemService
 import go.Seq
 import io.nekohasekai.sagernet.bg.SagerConnection
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.DatabaseGuard
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.isOss
 import io.nekohasekai.sagernet.ktx.isPreview
@@ -63,6 +64,14 @@ class SagerNet : Application(),
 
         if (isMainProcess || isBgProcess) {
             externalAssets.mkdirs()
+            // Open databases before DataStore/core init: migration
+            // failure must block with data preserved, never wipe.
+            if (!DatabaseGuard.check(this)) {
+                if (isBgProcess) return
+                Theme.apply(this)
+                Theme.applyNightTheme()
+                return
+            }
             Seq.setContext(this)
             // Process-lifetime gomobile interfaces are permanently
             // pinned in the Java Seq tracker (Seq.pinRef, patched

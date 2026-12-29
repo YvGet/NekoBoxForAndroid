@@ -30,6 +30,9 @@ enum class SkipReason {
 
     /** A traffic-notice placeholder inserted by the provider, not a node. */
     TRAFFIC_NOTICE,
+
+    /** Plugin profile (Trojan-Go/Naive/Mieru/Hysteria1 non-UDP); plugin support was removed. */
+    UNSUPPORTED_PLUGIN,
 }
 
 data class SkippedProxy(

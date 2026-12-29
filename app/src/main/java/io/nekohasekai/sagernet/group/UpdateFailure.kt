@@ -115,6 +115,7 @@ fun SkipReason.localizedText(): String = app.getString(
         SkipReason.UNSUPPORTED_VERSION -> R.string.skip_reason_unsupported_version
         SkipReason.MALFORMED_ENTRY -> R.string.skip_reason_malformed_entry
         SkipReason.TRAFFIC_NOTICE -> R.string.skip_reason_traffic_notice
+        SkipReason.UNSUPPORTED_PLUGIN -> R.string.skip_reason_unsupported_plugin
     }
 )
 

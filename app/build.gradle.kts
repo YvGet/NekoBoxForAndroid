@@ -90,3 +90,4 @@ dependencies {
     // Real org.json implementation for JVM unit tests (the Android stub throws).
     testImplementation("org.json:json:20240303")
 }
+

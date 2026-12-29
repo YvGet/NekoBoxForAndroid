@@ -457,14 +457,11 @@
     <string name="tuic_reduce_rtt">启用 0-RTT QUIC 握手</string>
     <string name="tuic_congestion_controller">拥塞控制</string>
     <string name="tuic_udp_relay_mode">UDP 转发模式</string>
-    <string name="menu_dashboard">sing-box 仪表板</string>
     <string name="custom_outbound_json">自定义出站 JSON</string>
     <string name="custom_config_json">自定义配置 JSON</string>
     <string name="is_outbound_only">设置的 JSON 是出站</string>
     <string name="save">保存</string>
     <string name="set_panel_url">设置面板 URL</string>
-    <string name="enable_clash_api">启用 Clash API</string>
-    <string name="enable_clash_api_summary">在 127.0.0.1:9090 提供 clash api 和 yacd 仪表板</string>
     <string name="xtls_flow">Flow（VLESS 子协议）</string>
     <string name="log_level">日志级别</string>
     <string name="need_restart">重新启动应用程序以应用更改</string>
@@ -551,4 +548,7 @@
     <string name="warning_legacy_dns_ignored">配置使用旧版 sing-box DNS 格式（1.14 已移除）；节点已导入，DNS 部分被忽略</string>
     <string name="warning_dialer_proxy_ignored">部分节点设置了经其他节点/组拨号（dialer-proxy），链式关系未导入</string>
     <string name="update_failed_network_interface">网络接口不可用：系统未向核心提供默认网络接口，请切换 Wi-Fi/移动数据或重启服务后重试</string>
+    <string name="database_migration_failed_title">数据库无法打开</string>
+    <string name="database_migration_failed">你的节点和设置没有被删除。当前版本无法迁移数据库（例如降级后）。原始快照保存在 %1$s。重装前请先导出，或装回上一版本继续使用原数据。\n\n%2$s</string>
+    <string name="database_export_snapshot">导出数据库快照</string>
 </resources>

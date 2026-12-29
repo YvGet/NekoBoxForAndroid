@@ -1,18 +1,19 @@
-# Default owner: repository owner keeps final say on releases and signing.
-* @yliubjhcgyk
+# Default owner: repository owner keeps credentials, signing keys and final say;
+# day-to-day maintenance is delegated to the AI maintenance agent (ADR 0003).
+* @YvGet
 
 # Release, signing and CI supply chain.
-/.github/ @yliubjhcgyk
-/RELEASING.md @yliubjhcgyk
-/nb4a.properties @yliubjhcgyk
+/.github/ @YvGet
+/RELEASING.md @YvGet
+/nb4a.properties @YvGet
 
 # Backup and network security configuration.
-/app/src/main/res/xml/backup_rules.xml @yliubjhcgyk
-/app/src/main/res/xml/backup_descriptor.xml @yliubjhcgyk
-/app/src/main/res/xml/network_security_config.xml @yliubjhcgyk
+/app/src/main/res/xml/backup_rules.xml @YvGet
+/app/src/main/res/xml/backup_descriptor.xml @YvGet
+/app/src/main/res/xml/network_security_config.xml @YvGet
 
 # AOCI cognition layer.
-/aoci.txt @yliubjhcgyk
-/aoci.meta.txt @yliubjhcgyk
-/aoci.code.txt @yliubjhcgyk
-/AGENTS.md @yliubjhcgyk
+/aoci.txt @YvGet
+/aoci.meta.txt @YvGet
+/aoci.code.txt @YvGet
+/AGENTS.md @YvGet

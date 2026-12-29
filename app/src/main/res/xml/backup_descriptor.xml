@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Pre-Android-12 auto backup (cloud). Credential databases never leave the
+     device via cloud backup, and neither do settings or re-downloadable
+     assets: every domain is excluded so nothing is uploaded. On these
+     versions device-to-device transfer shares this descriptor, so transfer
+     there also carries no profiles; use in-app backup export instead. -->
 <full-backup-content xmlns:tools="http://schemas.android.com/tools"
                      tools:ignore="FullBackupContent">
-    <!-- Android 6-11 has no separate device-transfer rules: a backup can reach
-         the cloud, so the credential databases are excluded here as well.
-         The backup set is expressed as excludes, so nothing sensitive is
-         eligible even though includes were dropped. -->
-    <exclude domain="database" path="sager_net.db"/>
-    <exclude domain="database" path="configuration.db"/>
-    <exclude domain="device_database" path="configuration.db"/>
-    <!-- Downloaded geo assets are re-downloadable; never back them up. -->
+    <exclude domain="root" path="."/>
     <exclude domain="file" path="."/>
+    <exclude domain="database" path="."/>
+    <exclude domain="sharedpref" path="."/>
     <exclude domain="external" path="."/>
+    <exclude domain="device_root" path="."/>
+    <exclude domain="device_file" path="."/>
+    <exclude domain="device_database" path="."/>
+    <exclude domain="device_sharedpref" path="."/>
 </full-backup-content>

@@ -1,0 +1,71 @@
+name: Bug report / 问题反馈
+description: Report a connection or app problem / 反馈连接或应用问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **⚠️ Never paste subscription links, passwords, UUIDs or node credentials in an issue.**
+        **切勿在 issue 中粘贴订阅链接、密码、UUID 或节点凭证。**
+        Logs exported by the app are redacted, but check before attaching.
+        应用导出的日志已脱敏，附件前请再检查一遍。
+  - type: input
+    id: app-version
+    attributes:
+      label: App version / 应用版本
+      description: e.g. v1.7.21 (versionCode 360), from Settings or the release page
+      placeholder: v1.7.21
+    validations:
+      required: true
+  - type: input
+    id: core-version
+    attributes:
+      label: Core version / 内核版本
+      description: sing-box core version if known, e.g. 1.14.12
+      placeholder: 1.14.12
+  - type: input
+    id: android-version
+    attributes:
+      label: Android version and device / Android 版本与设备
+      placeholder: Android 16, Xiaomi 13
+    validations:
+      required: true
+  - type: dropdown
+    id: protocol
+    attributes:
+      label: Protocol type / 协议类型
+      options:
+        - VLESS
+        - VMess
+        - Trojan
+        - Shadowsocks
+        - Hysteria2
+        - TUIC
+        - AnyTLS
+        - ShadowTLS
+        - WireGuard
+        - SOCKS / HTTP
+        - Direct / 直连
+        - Subscription import / 订阅导入
+        - Other / 其他
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: What you did, what happened, what you expected. Note Wi-Fi vs mobile data if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: regression
+    attributes:
+      label: Did an earlier version work? / 旧版本是否正常？
+      description: If yes, which version last worked, on the same node and network?
+  - type: checkboxes
+    id: log
+    attributes:
+      label: Log / 日志
+      options:
+        - label: I attached a redacted log exported from the app and checked it contains no passwords or subscription links / 我已附上应用导出的脱敏日志，并确认其中无密码与订阅链接

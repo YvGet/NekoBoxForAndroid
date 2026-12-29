@@ -1,6 +1,6 @@
 # Contributing / 参与维护
 
-本仓库自 2026-12-19 起由 AI 维护代理在仓库所有者授权下维护；仓库所有者保留仓库所有权、凭据、签名密钥与正式发布的最终决定权。欢迎以 issue / PR 形式报告问题或提交修复。
+本仓库自 2026-12-19 起由 AI 维护代理在仓库所有者授权下维护；仓库所有者保留仓库所有权、凭据、签名密钥与最终否决权，日常修复、测试、文档与发布由维护代理负责。欢迎以 issue / PR 形式报告问题或提交修复。
 
 ## Ground rules / 基本原则
 
@@ -13,10 +13,11 @@
 
 ## Workflow / 流程
 
-- 分支：`main` 跟随发布；改动走 `fix/*`、`feat/*`、`docs/*`、`ci/*` 等主题分支，合并前跑完本地门槛。
+- 分支：`main` 跟随发布；`muse/takeover` 为维护分支；改动走 `fix/*`、`feat/*`、`docs/*`、`ci/*` 等主题分支，合并前跑完本地门槛。
+- 上游同步：按 ADR 0003 以 `git fetch origin && git merge origin/main` 合并上游 `yliubjhcgyk/NekoBoxForAndroid`（不 rebase 已推送历史），冲突按「上游功能修复优先、本分支加固保留」处理，合并后重跑 AOCI 对齐。
 - 提交信息：`<type>(<scope>): <summary>`，正文说明动机、验证方式与未验证事项。
 - PR 必须说明：改了什么、为什么、怎么验证的、还有什么没验证。
-- 版本号（`nb4a.properties`）的变更会触发 Release 流水线，**只有仓库所有者确认发布时才改**。
+- 版本号（`nb4a.properties`）的变更会触发 Release 流水线；版本号须高于上游已发布版本（当前 v1.7.21 / 72，versionCode 360），并在完成质量门禁后由维护代理确认发布。
 
 ## Local gates / 本地门槛
 
@@ -28,7 +29,7 @@
 ./gradlew :app:assembleOssRelease
 
 # libcore Go 测试
-cd libcore && go test ./internal/...
+cd libcore && go test ./...
 ```
 
 涉及核心或 `ConfigBuilder` 的改动另须：配置回归样本与 `sing-box check`、受影响协议的本地运行时冒烟、真机关键路径（清单见 [docs/regression-checklist.md](docs/regression-checklist.md)）。完整发布门槛见 [docs/upgrade-plan.md](docs/upgrade-plan.md) 的「固定发布门槛」。

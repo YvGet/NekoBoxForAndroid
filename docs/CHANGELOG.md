@@ -1,6 +1,13 @@
 # Changelog / 版本记录与已知问题
 
-## v1.7.17（2026-12-25）
+## v1.7.21（2026-12-29，本分支）
+
+- **合并上游 v1.7.20**（`1295dde..4cda540`，含上游 v1.7.17–v1.7.20）：移除外部插件系统与 Clash API/yacd；数据库迁移失败保护与升级前快照（`DatabaseGuard`）；Room 数据库 1→2、2→3 迁移注册；sing-box 内核升级至 1.14.11/1.14.12（Android WireGuard 回环进 TUN、FakeIP HTTPS/SVCB、DNS cache bypass、VMess/VLESS mux、WebSocket Host、Hysteria2 padding、QUIC BBR、域名规则尾随点、DNS source-IP 修复、URLTest 定时测试、QUIC 嗅探误识别）；`ConfigBuilder` 数据快照注入；CI 模拟器冷启动冒烟与 release 质量门禁；issue 模板与用户页文档。上游版本号（1.7.17–1.7.20）与本分支独立，不占用本分支版本序列。
+- **本分支处理与加固**：云备份规则采纳上游「排除全部域」方向（凭据与设置均不上云），同时保留 `device-transfer` 对 `configuration.db` 两个 database domain 的包含（上游仅列 `device_database`），并重写 `BackupRulesTest` 锁定；README、RELEASING、SECURITY、CONTRIBUTING、CODEOWNERS 按本分支定位重写（独立发布渠道、上游仅作参考、完整残余风险清单与校验步骤）；新增 ADR 0005 记录本次合并与分支决策；版本号 `1.7.21 / 72`（versionCode 360），保持在上游之上。
+- **兼容性**：v1.7.17 起本分支各版本同签名可覆盖升级；上游 v1.7.17–v1.7.20 使用旧证书（`63f0…7a2a`），不能覆盖到本分支，迁移需导出配置、卸载、重装、导入。插件节点（Trojan-Go / NaïveProxy / Mieru / Hysteria 1 非 UDP）保留只读显示、不能连接。
+- **验证**：见 [upgrade-plan.md](upgrade-plan.md) 的 v1.7.21 记录（CI、Runtime Smoke 与发布核验结果）。
+
+## v1.7.17（2026-12-25，本分支首版）
 
 - 合并上游 `yliubjhcgyk/NekoBoxForAndroid` 的 `7fa7470..1295dde`：上游 v1.7.16 发布记录、已知问题版本警告、上游 AOCI 首批索引（不并入），以及 PR #35 的本地 DNS transport 去重修复（`NewSingBoxInstance` 复用 `InitCore` 的本地解析代理，不再按实例重传 Java 单例）。
 - 本分支加固：Android 12+ 云备份与遗留备份排除凭据库（`sager_net.db` / `configuration.db`），换机迁移保留；release 构建 `neko.log` 落盘逐行脱敏；连接测试 UI 策略与服务启停状态机抽成纯 Kotlin 并补 15 项 JVM 单测；跨平台冒烟脚本与夜间 Runtime Smoke（VMess TLS、Hysteria2 故障注入）。
@@ -16,13 +23,13 @@
   枚举被 SELinux 拒绝），已在 v1.7.16 修复。
 - 该版本导出的日志文件头部 Settings 转储可能包含本地代理密码明文。
   如曾导出并分享过日志，请在设置中重置本地代理密码。
-- **请改用 v1.7.16 或更新版本。** 本版本下载保留仅供对照与回退排查。
+- **请改用 v1.7.21 或更新版本。** 本版本下载保留仅供对照与回退排查。
 
 ### v1.7.13（2026-12-21）— 已知连接问题
 
 - 网络切换后核心可能保持暂停状态，节点域名解析与订阅更新失败，
   表现为无法连接。已在后续版本修复。
-- **请改用 v1.7.16 或更新版本。** 本版本下载保留仅供对照与回退排查。
+- **请改用 v1.7.21 或更新版本。** 本版本下载保留仅供对照与回退排查。
 
 ## v1.7.16（2026-12-25）
 
@@ -31,3 +38,47 @@
 geosite:cn/geoip:cn 默认启用、核心内绕过局域网默认开启），并补全日志
 脱敏覆盖。存量安装的已保存设置不会被新默认值覆盖：如分流未生效，
 请手动开启「核心内绕过局域网」并在路由页启用 geosite:cn 与 geoip:cn。
+
+## 上游参考记录（yliubjhcgyk/NekoBoxForAndroid，已并入本分支）
+
+### 上游 v1.7.17（2026-12-26）
+
+小而精收敛：移除外部插件系统（trojan-go、naive、mieru、Hysteria1
+非 UDP 不再支持，存量节点可读并标记不支持，导入跳过计数；Hysteria1
+UDP/Hysteria2 不受影响）与 Clash API/yacd（9090 控制面与面板移除，
+旧设置值无主数据无需清理）。保留 Clash YAML 订阅、常用协议、分流、
+DNS、测速、日志脱敏与本地代理认证默认开。修复订阅 skipped-only
+结果被丢弃。真机补测分应用/链式/selector/备份恢复暂时没问题。
+
+### 上游 v1.7.18（2026-12-26）
+
+数据层止血：数据库迁移失败不再静默清空数据，升级前自动快照，
+失败阻断弹窗保留数据并可导出快照，降级装回上一版继续使用原数据。
+云备份方案 A：节点凭证库与设置库移出 Google 云备份，Android 12+
+换机直传仍带节点/设置，云恢复后用工具页备份导出/导入恢复。
+selector/备份恢复新增 10 例单测、ConfigBuilder 设置快照注入与
+主流协议快照 7 例进 CI，用户功能零变化。
+
+### 上游 v1.7.19（2026-12-28）
+
+sing-box 内核升级至 1.14.11：修复 Android WireGuard 回环进 TUN、
+FakeIP HTTPS/SVCB 记录、DNS cache bypass、VMess/VLESS mux、
+WebSocket Host、Hysteria2 padding 与 DNS 未初始化数据。
+一并发布 CI 模拟器冷启动冒烟门禁、release 质量门禁（单测+lint，
+本版首次在发版流程运行并通过）、ConfigBuilder 数据快照注入
+（173 项单测）、AOCI 代码索引 131 条与 README 用户页。
+真机清单验证通过（Xiaomi 13 / Android 16，含 selector 切换、
+订阅更新、Wi-Fi 与移动网络切换，日志无崩溃与 DNS 失败）。
+未验证：迁移失败弹窗模拟、云备份排除系统侧表现、16KB 页真机；
+sing-box 1.15 仍为 beta，未进入本版。
+
+### 上游 v1.7.20（2026-12-29）
+
+sing-box 内核升级至 1.14.12：QUIC BBR 吞吐修复（Hysteria2/TUIC
+速度）、域名规则尾随点匹配、DNS 规则 source-IP 导致启动被拒修复、
+URLTest 组定时测试、QUIC 嗅探误识别。注册 Room 数据库 1→2、2→3
+迁移（此前 v1/v2 数据库无迁移路径；仅对极老数据库触发，当前用户
+不受影响；迁移注册仅编译验证，DatabaseGuard 快照与阻断弹窗兜底）。
+真机清单验证通过（Xiaomi 13 / Android 16，日志无崩溃、超时与
+DNS 失败，Hysteria2/VLESS/直连流量正常）。回退版本 v1.7.19
+同签名可直接覆盖安装。sing-box 1.15 仍为 beta，未进入本版。

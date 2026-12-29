@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Changelog / 版本记录与已知问题
+    url: https://github.com/YvGet/NekoBoxForAndroid/blob/main/docs/CHANGELOG.md
+    about: Check known-bad versions and recent changes first / 先查已知问题版本与近期变更

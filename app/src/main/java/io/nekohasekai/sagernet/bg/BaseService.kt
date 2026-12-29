@@ -19,7 +19,7 @@ import io.nekohasekai.sagernet.bg.proto.UrlTest
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.ktx.*
-import io.nekohasekai.sagernet.plugin.PluginManager
+import io.nekohasekai.sagernet.database.UnsupportedProfileException
 import io.nekohasekai.sagernet.utils.DefaultNetworkListener
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
@@ -159,11 +159,6 @@ class BaseService {
             broadcast { it.stateChanged(s.ordinal, profileName, msg) }
         }
 
-        fun missingPlugin(pluginName: String) = launch {
-            val profileName = profileName
-            broadcast { it.missingPlugin(profileName, pluginName) }
-        }
-
         override fun close() {
             callbacks.kill()
             cancel()
@@ -204,7 +199,13 @@ class BaseService {
             if ((data.proxy?.config?.selectorGroupId ?: -1L) < 0) return false
             val ent = SagerDatabase.proxyDao.getById(DataStore.selectedProxy) ?: return false
             val tmpBox = ProxyInstance(ent)
-            tmpBox.buildConfigTmp()
+            try {
+                tmpBox.buildConfigTmp()
+            } catch (_: UnsupportedProfileException) {
+                // Fall through to a full restart, which reports the
+                // unsupported profile instead of selecting it.
+                return false
+            }
             if (tmpBox.lastSelectorGroupId == data.proxy?.lastSelectorGroupId) {
                 return true
             }
@@ -412,7 +413,6 @@ class BaseService {
                 try {
                     data.notification = createNotification(ServiceNotification.genTitle(profile))
 
-                    Executable.killAll()    // clean up old processes
                     preInit()
                     proxy.init()
                     // Repush after the box exists: preInit pushes race
@@ -422,11 +422,6 @@ class BaseService {
                     SagerNet.connectivity.activeNetwork?.let { pushDefaultInterface(it) }
                     DataStore.currentProfile = profile.id
 
-                    proxy.processes = GuardedProcessPool {
-                        Logs.w(it)
-                        stopRunner(false, it.readableMessage)
-                    }
-
                     startProcesses()
                     data.changeState(State.Connected)
 
@@ -434,11 +429,9 @@ class BaseService {
                 } catch (_: CancellationException) { // if the job was cancelled, it is canceller's responsibility to call stopRunner
                 } catch (_: UnknownHostException) {
                     stopRunner(false, getString(R.string.invalid_server))
-                } catch (e: PluginManager.PluginNotFoundException) {
-                    Toast.makeText(this@Interface, e.readableMessage, Toast.LENGTH_SHORT).show()
+                } catch (e: UnsupportedProfileException) {
                     Logs.w(e)
-                    data.binder.missingPlugin(e.plugin)
-                    stopRunner(false, null)
+                    stopRunner(false, e.readableMessage)
                 } catch (exc: Throwable) {
                     if (exc.javaClass.name.endsWith("proxyerror")) {
                         // error from golang

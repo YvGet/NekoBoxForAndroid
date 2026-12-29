@@ -29,7 +29,6 @@
     <string name="quick_disable">Disable</string>
     <string name="tile_title">Switcher</string>
     <string name="menu_traffic">Traffic</string>
-    <string name="menu_dashboard">sing-box Dashboard</string>
     <!-- externel -->
     <string name="action_copy">Copy</string>
     <string name="action_open">Open</string>
@@ -543,9 +542,7 @@
     <string name="is_outbound_only">The JSON set is outbound</string>
     <string name="save">Save</string>
     <string name="set_panel_url">Set panel URL</string>
-    <string name="enable_clash_api">Enable Clash API</string>
     <string name="log_level">Log Level</string>
-    <string name="enable_clash_api_summary">Provide clash api and yacd dashboard at 127.0.0.1:9090</string>
     <string name="xtls_flow">Flow (VLESS Sub-protocol)</string>
     <string name="bypass_lan_in_core">Bypass LAN in Core</string>
     <string name="need_restart">Restart APP to apply changes</string>
@@ -634,7 +631,13 @@
     <string name="skip_reason_unsupported_version">unsupported protocol version</string>
     <string name="skip_reason_malformed_entry">malformed entry</string>
     <string name="skip_reason_traffic_notice">provider traffic notice, not a proxy</string>
+    <string name="skip_reason_unsupported_plugin">plugin profile no longer supported (plugin support removed)</string>
+    <string name="profile_unsupported_plugin">%1$s is no longer supported: plugin support was removed. The profile is kept read-only; delete it or use another profile.</string>
+    <string name="unsupported_suffix">(unsupported)</string>
     <string name="warning_legacy_dns_ignored">The config uses the legacy sing-box DNS format (removed in 1.14); proxies were imported, the DNS part was ignored</string>
     <string name="warning_dialer_proxy_ignored">Some proxies dial through another proxy/group (dialer-proxy); the chain was not imported</string>
     <string name="update_failed_network_interface">Network interface unavailable: the system gave the core no default interface. Toggle Wi-Fi/mobile data or restart the service, then retry</string>
+    <string name="database_migration_failed_title">Database could not be opened</string>
+    <string name="database_migration_failed">Your profiles and settings were NOT deleted. The database could not be migrated by this version (for example after a downgrade). A raw snapshot is kept at %1$s. Export it before reinstalling, or install the previous version to keep using your data.\n\n%2$s</string>
+    <string name="database_export_snapshot">Export database snapshot</string>
 </resources>

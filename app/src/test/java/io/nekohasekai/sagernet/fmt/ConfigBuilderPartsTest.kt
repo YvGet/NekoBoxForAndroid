@@ -110,4 +110,49 @@ class ConfigBuilderPartsTest {
         )
         assertEquals(listOf("fdfe:dcba:9876::1/126"), buildTunAddresses(IPv6Mode.ONLY))
     }
+
+    @Test
+    fun selectorNamesAreDeduplicatedInOrder() {
+        val allocator = SelectorNameAllocator()
+        assertEquals("Node", allocator.allocate("Node"))
+        assertEquals("Other", allocator.allocate("Other"))
+        assertEquals("Node-1", allocator.allocate("Node"))
+        assertEquals("Node-2", allocator.allocate("Node"))
+        // A literal name colliding with a generated suffix is renamed too.
+        assertEquals("Node-1-1", allocator.allocate("Node-1"))
+    }
+
+    @Test
+    fun unsupportedSelectorProfileSkipsUnlessSelected() {
+        // Non-selected stored plugin profile: skip, group still connects.
+        assertTrue(shouldSkipUnsupportedSelectorProfile(profileId = 2L, selectedId = 1L))
+        // Selected plugin profile: must fail loudly, never silently reroute.
+        assertFalse(shouldSkipUnsupportedSelectorProfile(profileId = 1L, selectedId = 1L))
+    }
+
+    @Test
+    fun selectorOutboundDefaultsToSelectedAndListsBuiltTagsOnly() {
+        // tagMap only holds successfully built profiles; a skipped plugin
+        // profile (id 2) never reaches it and must not appear outbound.
+        val selector = buildSelectorOutbound(
+            tag = "proxy",
+            tagMap = linkedMapOf(1L to "Node", 3L to "Node-1"),
+            selectedId = 3L,
+        )
+        assertEquals("selector", selector.type)
+        assertEquals("proxy", selector.tag)
+        assertEquals("Node-1", selector.default_)
+        assertEquals(listOf("Node", "Node-1"), selector.outbounds)
+
+        val map = selector.asMap()
+        assertEquals("Node-1", map["default"])
+        assertEquals(listOf("Node", "Node-1"), map["outbounds"])
+    }
+
+    @Test
+    fun selectorOutboundWithoutSelectedTagHasNoDefault() {
+        val selector = buildSelectorOutbound("proxy", mapOf(1L to "Node"), selectedId = 99L)
+        assertNull(selector.default_)
+        assertEquals(listOf("Node"), selector.outbounds)
+    }
 }

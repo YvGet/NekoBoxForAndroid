@@ -95,13 +95,6 @@ class SettingsAdvancedFragment : PreferenceFragmentCompat() {
         val tunImplementation = findPreference<SimpleMenuPreference>(Key.TUN_IMPLEMENTATION)!!
         val resolveDestination = findPreference<SwitchPreference>(Key.RESOLVE_DESTINATION)!!
         val acquireWakeLock = findPreference<SwitchPreference>(Key.ACQUIRE_WAKE_LOCK)!!
-        val enableClashAPI = findPreference<SwitchPreference>(Key.ENABLE_CLASH_API)!!
-        enableClashAPI.setOnPreferenceChangeListener { _, newValue ->
-            (activity as MainActivity?)?.refreshNavMenu(newValue as Boolean)
-            needReload()
-            true
-        }
-
         val localProxyAuth = findPreference<SwitchPreference>(Key.LOCAL_PROXY_AUTH)!!
         val localProxyUser = findPreference<EditTextPreference>(Key.LOCAL_PROXY_USER)!!
         val localProxyPassword = findPreference<EditTextPreference>(Key.LOCAL_PROXY_PASSWORD)!!

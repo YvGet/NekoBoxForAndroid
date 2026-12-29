@@ -6,13 +6,11 @@ import io.nekohasekai.sagernet.fmt.Serializable
 import io.nekohasekai.sagernet.fmt.http.parseHttp
 import io.nekohasekai.sagernet.fmt.hysteria.parseHysteria1
 import io.nekohasekai.sagernet.fmt.hysteria.parseHysteria2
-import io.nekohasekai.sagernet.fmt.naive.parseNaive
 import io.nekohasekai.sagernet.fmt.parseUniversal
 import io.nekohasekai.sagernet.fmt.shadowsocks.parseShadowsocks
 import io.nekohasekai.sagernet.fmt.socks.parseSOCKS
 import io.nekohasekai.sagernet.fmt.trojan.parseTrojan
 import io.nekohasekai.sagernet.fmt.tuic.parseTuic
-import io.nekohasekai.sagernet.fmt.trojan_go.parseTrojanGo
 import io.nekohasekai.sagernet.fmt.v2ray.parseV2Ray
 import moe.matsuri.nb4a.proxy.anytls.parseAnytls
 import moe.matsuri.nb4a.utils.JavaUtil.gson
@@ -117,6 +115,19 @@ fun AbstractBean.unusableReason(): io.nekohasekai.sagernet.group.SkipReason? {
     val invalid = io.nekohasekai.sagernet.group.SkipReason.INVALID_FIELD
     val credential = io.nekohasekai.sagernet.group.SkipReason.MISSING_CREDENTIAL
     if (this is moe.matsuri.nb4a.proxy.config.ConfigBean) return null
+    // Plugin profiles are skipped at import with a counted report;
+    // stored ones stay readable but cannot connect.
+    val unsupportedPlugin = io.nekohasekai.sagernet.group.SkipReason.UNSUPPORTED_PLUGIN
+    when (this) {
+        is io.nekohasekai.sagernet.fmt.trojan_go.TrojanGoBean,
+        is io.nekohasekai.sagernet.fmt.naive.NaiveBean,
+        is io.nekohasekai.sagernet.fmt.mieru.MieruBean,
+        is moe.matsuri.nb4a.proxy.neko.NekoBean -> return unsupportedPlugin
+        is io.nekohasekai.sagernet.fmt.hysteria.HysteriaBean ->
+            if (protocol != null && protocol != io.nekohasekai.sagernet.fmt.hysteria.HysteriaBean.PROTOCOL_UDP) {
+                return unsupportedPlugin
+            }
+    }
     if (serverAddress.isNullOrBlank()) return missing
     fun portReason(): io.nekohasekai.sagernet.group.SkipReason? =
         if ((serverPort ?: 0) !in 1..65535) invalid else null
@@ -149,12 +160,6 @@ fun AbstractBean.unusableReason(): io.nekohasekai.sagernet.group.SkipReason? {
         }
 
         is io.nekohasekai.sagernet.fmt.trojan.TrojanBean -> when {
-            portReason() != null -> portReason()
-            password.isNullOrBlank() -> credential
-            else -> null
-        }
-
-        is io.nekohasekai.sagernet.fmt.trojan_go.TrojanGoBean -> when {
             portReason() != null -> portReason()
             password.isNullOrBlank() -> credential
             else -> null
@@ -304,15 +309,18 @@ suspend fun parseProxiesDetailed(
         } else if (startsWith("trojan://")) {
             Logs.d("Try parse trojan link")
             addParsed { parseTrojan(this) }
-        } else if (startsWith("trojan-go://")) {
-            Logs.d("Try parse trojan-go link")
-            addParsed { parseTrojanGo(this) }
+        } else if (startsWith("trojan-go://") || startsWith("naive+")) {
+            // Plugin links are recognized only to be skipped and counted;
+            // credentials are not parsed.
+            skipped.add(
+                io.nekohasekai.sagernet.group.SkippedProxy(
+                    index + 1, null,
+                    io.nekohasekai.sagernet.group.SkipReason.UNSUPPORTED_PLUGIN
+                )
+            )
         } else if (startsWith("ss://")) {
             Logs.d("Try parse shadowsocks link")
             addParsed { parseShadowsocks(this) }
-        } else if (startsWith("naive+")) {
-            Logs.d("Try parse naive link")
-            addParsed { parseNaive(this) }
         } else if (startsWith("hysteria://")) {
             Logs.d("Try parse hysteria1 link")
             addParsed { parseHysteria1(this) }

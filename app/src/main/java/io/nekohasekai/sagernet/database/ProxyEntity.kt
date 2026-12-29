@@ -12,10 +12,7 @@ import io.nekohasekai.sagernet.fmt.http.toUri
 import io.nekohasekai.sagernet.fmt.hysteria.*
 import io.nekohasekai.sagernet.fmt.internal.ChainBean
 import io.nekohasekai.sagernet.fmt.mieru.MieruBean
-import io.nekohasekai.sagernet.fmt.mieru.buildMieruConfig
 import io.nekohasekai.sagernet.fmt.naive.NaiveBean
-import io.nekohasekai.sagernet.fmt.naive.buildNaiveConfig
-import io.nekohasekai.sagernet.fmt.naive.toUri
 import io.nekohasekai.sagernet.fmt.shadowsocks.*
 import moe.matsuri.nb4a.proxy.shadowtls.ShadowTLSBean
 import io.nekohasekai.sagernet.fmt.socks.SOCKSBean
@@ -23,8 +20,6 @@ import io.nekohasekai.sagernet.fmt.socks.toUri
 import io.nekohasekai.sagernet.fmt.ssh.SSHBean
 import io.nekohasekai.sagernet.fmt.trojan.TrojanBean
 import io.nekohasekai.sagernet.fmt.trojan_go.TrojanGoBean
-import io.nekohasekai.sagernet.fmt.trojan_go.buildTrojanGoConfig
-import io.nekohasekai.sagernet.fmt.trojan_go.toUri
 import io.nekohasekai.sagernet.fmt.tuic.TuicBean
 import io.nekohasekai.sagernet.fmt.tuic.toUri
 import io.nekohasekai.sagernet.fmt.v2ray.*
@@ -186,17 +181,18 @@ data class ProxyEntity(
         TYPE_SS -> "Shadowsocks"
         TYPE_VMESS -> if (vmessBean!!.isVLESS) "VLESS" else "VMess"
         TYPE_TROJAN -> "Trojan"
-        TYPE_TROJAN_GO -> "Trojan-Go"
-        TYPE_MIERU -> "Mieru"
-        TYPE_NAIVE -> "Naïve"
-        TYPE_HYSTERIA -> "Hysteria" + hysteriaBean!!.protocolVersion
+        TYPE_TROJAN_GO -> "Trojan-Go " + app.getString(R.string.unsupported_suffix)
+        TYPE_MIERU -> "Mieru " + app.getString(R.string.unsupported_suffix)
+        TYPE_NAIVE -> "Naïve " + app.getString(R.string.unsupported_suffix)
+        TYPE_HYSTERIA -> "Hysteria" + hysteriaBean!!.protocolVersion +
+            if (isUnsupportedPlugin()) " " + app.getString(R.string.unsupported_suffix) else ""
         TYPE_SSH -> "SSH"
         TYPE_WG -> "WireGuard"
         TYPE_TUIC -> "TUIC"
         TYPE_SHADOWTLS -> "ShadowTLS"
         TYPE_ANYTLS -> "AnyTLS"
         TYPE_CHAIN -> chainName
-        TYPE_NEKO -> nekoBean!!.displayType()
+        TYPE_NEKO -> nekoBean!!.displayType() + " " + app.getString(R.string.unsupported_suffix)
         TYPE_CONFIG -> configBean!!.displayType()
         else -> "Undefined type $type"
     }
@@ -241,6 +237,9 @@ data class ProxyEntity(
             is ShadowTLSBean -> false
             is NekoBean -> false
             is ConfigBean -> false
+            is TrojanGoBean -> false
+            is NaiveBean -> false
+            is MieruBean -> false
             else -> true
         }
     }
@@ -252,8 +251,6 @@ data class ProxyEntity(
             is ShadowsocksBean -> toUri()
             is VMessBean -> toUriVMessVLESSTrojan(false)
             is TrojanBean -> toUriVMessVLESSTrojan(true)
-            is TrojanGoBean -> toUri()
-            is NaiveBean -> toUri()
             is HysteriaBean -> toUri()
             is TuicBean -> toUri()
             is AnyTLSBean -> toUri()
@@ -263,56 +260,27 @@ data class ProxyEntity(
     }
 
     fun exportConfig(): Pair<String, String> {
-        var name = "${requireBean().displayName()}.json"
-
-        return with(requireBean()) {
-            StringBuilder().apply {
-                val config = buildConfig(this@ProxyEntity, forExport = true)
-                append(config.config)
-
-                if (!config.externalIndex.all { it.chain.isEmpty() }) {
-                    name = "profiles.txt"
-                }
-
-                for ((chain) in config.externalIndex) {
-                    chain.entries.forEachIndexed { index, (port, profile) ->
-                        when (val bean = profile.requireBean()) {
-                            is TrojanGoBean -> {
-                                append("\n\n")
-                                append(bean.buildTrojanGoConfig(port))
-                            }
-
-                            is MieruBean -> {
-                                append("\n\n")
-                                append(bean.buildMieruConfig(port))
-                            }
-
-                            is NaiveBean -> {
-                                append("\n\n")
-                                append(bean.buildNaiveConfig(port))
-                            }
-
-                            is HysteriaBean -> {
-                                append("\n\n")
-                                append(bean.buildHysteria1Config(port, null))
-                            }
-                        }
-                    }
-                }
-            }.toString()
-        } to name
+        // Plugin profiles throw UnsupportedProfileException from buildConfig;
+        // there is no plugin config left to export.
+        val name = "${requireBean().displayName()}.json"
+        return buildConfig(this, forExport = true).config to name
     }
 
-    fun needExternal(): Boolean {
-        return when (type) {
-            TYPE_TROJAN_GO -> true
-            TYPE_MIERU -> true
-            TYPE_NAIVE -> true
-            TYPE_HYSTERIA -> !hysteriaBean!!.canUseSingBox()
-            TYPE_NEKO -> true
-            else -> false
-        }
+    /**
+     * Plugin profiles kept read-only after plugin support was removed:
+     * Trojan-Go/Naive/Mieru/Neko beans and Hysteria1 non-UDP (FakeTCP /
+     * WeChat Video). Hysteria1 UDP and Hysteria2 run natively in sing-box.
+     * Bean classes, Kryo deserialization and TYPE codes stay so stored
+     * profiles remain readable; connecting one fails with a clear message.
+     */
+    fun isUnsupportedPlugin(): Boolean = when (type) {
+        TYPE_TROJAN_GO, TYPE_NAIVE, TYPE_MIERU, TYPE_NEKO -> true
+        TYPE_HYSTERIA -> hysteriaBean?.protocol?.let { it != HysteriaBean.PROTOCOL_UDP } ?: false
+        else -> false
     }
+
+    fun unsupportedMessage(): String =
+        app.getString(R.string.profile_unsupported_plugin, displayType())
 
     fun singMux(): MultiplexOptions? {
         return when (type) {
@@ -460,9 +428,8 @@ data class ProxyEntity(
                 TYPE_SS -> ShadowsocksSettingsActivity::class.java
                 TYPE_VMESS -> VMessSettingsActivity::class.java
                 TYPE_TROJAN -> TrojanSettingsActivity::class.java
-                TYPE_TROJAN_GO -> TrojanGoSettingsActivity::class.java
-                TYPE_MIERU -> MieruSettingsActivity::class.java
-                TYPE_NAIVE -> NaiveSettingsActivity::class.java
+                TYPE_TROJAN_GO, TYPE_MIERU, TYPE_NAIVE, TYPE_NEKO ->
+                    throw UnsupportedProfileException(unsupportedMessage())
                 TYPE_HYSTERIA -> HysteriaSettingsActivity::class.java
                 TYPE_SSH -> SSHSettingsActivity::class.java
                 TYPE_WG -> WireGuardSettingsActivity::class.java
@@ -542,3 +509,6 @@ data class ProxyEntity(
         return 0
     }
 }
+
+/** A stored plugin profile was asked to connect/edit/export after plugin support was removed. */
+class UnsupportedProfileException(message: String) : IllegalStateException(message)

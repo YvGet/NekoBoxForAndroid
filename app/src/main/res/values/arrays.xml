@@ -432,12 +432,6 @@
         <item>Mixed</item>
     </string-array>
 
-    <string-array name="hysteria_protocol">
-        <item>UDP</item>
-        <item>FakeTCP (Root Required)</item>
-        <item>WeChat Video</item>
-    </string-array>
-
     <string-array name="packet_encoding_entry">
         <item>none</item>
         <item>packet</item>

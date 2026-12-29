@@ -1,31 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="FullBackupContent">
-    <!-- Cloud backup must never carry proxy credentials: sager_net.db holds
-         node UUIDs / passwords / private keys and subscription URLs, and
-         configuration.db holds the local proxy password and settings.
+    <!-- Cloud backup must never carry proxy credentials or settings.
+         sager_net.db holds node UUIDs / passwords / private keys and
+         subscription URLs; configuration.db holds the local proxy password
+         and all settings. Every domain is excluded so nothing is uploaded;
+         restore profiles/settings with the in-app backup export instead.
          See SECURITY.md "Known accepted risks". -->
     <cloud-backup>
-        <exclude
-            domain="database"
-            path="sager_net.db" />
-        <exclude
-            domain="database"
-            path="configuration.db" />
-        <exclude
-            domain="device_database"
-            path="configuration.db" />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
     </cloud-backup>
-    <!-- Device-to-device transfer keeps the user's nodes and settings. -->
+    <!-- Device-to-device transfer keeps the user's nodes and settings.
+         configuration.db is listed in both database domains: the app opens
+         it from the regular database directory today, and device_database
+         keeps older device-protected installs covered. -->
     <device-transfer>
-        <include
-            domain="database"
-            path="sager_net.db" />
-        <include
-            domain="database"
-            path="configuration.db" />
-        <include
-            domain="device_database"
-            path="configuration.db" />
+        <include domain="database" path="sager_net.db" />
+        <include domain="database" path="configuration.db" />
+        <include domain="device_database" path="configuration.db" />
     </device-transfer>
 </data-extraction-rules>

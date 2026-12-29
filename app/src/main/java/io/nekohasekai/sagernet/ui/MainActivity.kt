@@ -31,6 +31,7 @@ import io.nekohasekai.sagernet.aidl.TrafficData
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.SagerConnection
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.DatabaseGuard
 import io.nekohasekai.sagernet.database.GroupManager
 import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.database.ProxyGroup
@@ -39,7 +40,6 @@ import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeLi
 import io.nekohasekai.sagernet.databinding.LayoutMainBinding
 import io.nekohasekai.sagernet.fmt.AbstractBean
 import io.nekohasekai.sagernet.fmt.KryoConverters
-import io.nekohasekai.sagernet.fmt.PluginEntry
 import io.nekohasekai.sagernet.group.GroupInterfaceAdapter
 import io.nekohasekai.sagernet.group.GroupUpdater
 import io.nekohasekai.sagernet.ktx.alert
@@ -63,6 +63,28 @@ class MainActivity : ThemedActivity(),
         super.onCreate(savedInstanceState)
 
         binding = LayoutMainBinding.inflate(layoutInflater)
+        if (DatabaseGuard.failed) {
+            // Migration/downgrade failure: data preserved on disk.
+            // Block here instead of crashing or wiping; offer the
+            // raw snapshot export and downgrade guidance.
+            setContentView(binding.root)
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.database_migration_failed_title)
+                .setMessage(
+                    getString(
+                        R.string.database_migration_failed,
+                        DatabaseGuard.snapshotDir(this).absolutePath,
+                        DatabaseGuard.failure?.message ?: ""
+                    )
+                )
+                .setCancelable(false)
+                .setPositiveButton(R.string.database_export_snapshot) { _, _ ->
+                    exportDatabaseSnapshot()
+                }
+                .setNegativeButton(android.R.string.ok) { _, _ -> finish() }
+                .show()
+            return
+        }
         binding.fab.initProgress(binding.fabProgress)
         if (themeResId !in intArrayOf(
                 R.style.Theme_SagerNet_Black
@@ -104,8 +126,6 @@ class MainActivity : ThemedActivity(),
             onNewIntent(intent)
         }
 
-        refreshNavMenu(DataStore.enableClashAPI)
-
         // sdk 33 notification
         if (Build.VERSION.SDK_INT >= 33) {
             val checkPermission =
@@ -142,12 +162,6 @@ class MainActivity : ThemedActivity(),
                     DataStore.localProxyAuthNoticeShown = true
                 }
                 .show()
-        }
-    }
-
-    fun refreshNavMenu(clashApi: Boolean) {
-        if (::navigation.isInitialized) {
-            navigation.menu.findItem(R.id.nav_traffic)?.isVisible = clashApi
         }
     }
 
@@ -277,62 +291,6 @@ class MainActivity : ThemedActivity(),
         }
     }
 
-    override fun missingPlugin(profileName: String, pluginName: String) {
-        val pluginEntity = PluginEntry.find(pluginName)
-
-        // unknown exe or neko plugin
-        if (pluginEntity == null) {
-            snackbar(getString(R.string.plugin_unknown, pluginName)).show()
-            return
-        }
-
-        // official exe
-
-        MaterialAlertDialogBuilder(this).setTitle(R.string.missing_plugin)
-            .setMessage(
-                getString(
-                    R.string.profile_requiring_plugin, profileName, pluginEntity.displayName
-                )
-            )
-            .setPositiveButton(R.string.action_download) { _, _ ->
-                showDownloadDialog(pluginEntity)
-            }
-            .setNeutralButton(android.R.string.cancel, null)
-            .setNeutralButton(R.string.action_learn_more) { _, _ ->
-                launchCustomTab(AppLinks.DOCUMENTATION_PLUGINS)
-            }
-            .show()
-    }
-
-    private fun showDownloadDialog(pluginEntry: PluginEntry) {
-        var index = 0
-        var playIndex = -1
-        var fdroidIndex = -1
-
-        val items = mutableListOf<String>()
-        if (pluginEntry.downloadSource.playStore) {
-            items.add(getString(R.string.install_from_play_store))
-            playIndex = index++
-        }
-        if (pluginEntry.downloadSource.fdroid) {
-            items.add(getString(R.string.install_from_fdroid))
-            fdroidIndex = index++
-        }
-
-        items.add(getString(R.string.download))
-        val downloadIndex = index
-
-        MaterialAlertDialogBuilder(this).setTitle(pluginEntry.name)
-            .setItems(items.toTypedArray()) { _, which ->
-                when (which) {
-                    playIndex -> launchCustomTab("https://play.google.com/store/apps/details?id=${pluginEntry.packageName}")
-                    fdroidIndex -> launchCustomTab("https://f-droid.org/packages/${pluginEntry.packageName}/")
-                    downloadIndex -> launchCustomTab(pluginEntry.downloadSource.downloadLink)
-                }
-            }
-            .show()
-    }
-
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
         if (item.isChecked) binding.drawerLayout.closeDrawers() else {
             return displayFragmentWithId(item.itemId)
@@ -366,7 +324,6 @@ class MainActivity : ThemedActivity(),
             R.id.nav_group -> displayFragment(GroupFragment())
             R.id.nav_route -> displayFragment(RouteFragment())
             R.id.nav_settings -> displayFragment(SettingsFragment())
-            R.id.nav_traffic -> displayFragment(WebviewFragment())
             R.id.nav_tools -> displayFragment(ToolsFragment())
             R.id.nav_logcat -> displayFragment(LogcatFragment())
             R.id.nav_about -> displayFragment(AboutFragment())
@@ -497,4 +454,34 @@ class MainActivity : ThemedActivity(),
         return fragment != null && fragment.onKeyDown(keyCode, event)
     }
 
+
+    private fun exportDatabaseSnapshot() {
+        val dir = DatabaseGuard.snapshotDir(this)
+        val files = dir.listFiles()?.filter { it.isFile }.orEmpty()
+        if (files.isEmpty()) {
+            finish()
+            return
+        }
+        val zip = java.io.File(cacheDir, "nekobox-db-snapshot.zip")
+        java.util.zip.ZipOutputStream(zip.outputStream()).use { out ->
+            for (f in files) {
+                out.putNextEntry(java.util.zip.ZipEntry(f.name))
+                f.inputStream().use { it.copyTo(out) }
+                out.closeEntry()
+            }
+        }
+        startActivity(
+            Intent.createChooser(
+                Intent(Intent.ACTION_SEND).setType("application/zip")
+                    .setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    .putExtra(
+                        Intent.EXTRA_STREAM,
+                        androidx.core.content.FileProvider.getUriForFile(
+                            this, BuildConfig.APPLICATION_ID + ".cache", zip
+                        )
+                    ),
+                getString(R.string.database_export_snapshot)
+            )
+        )
+    }
 }

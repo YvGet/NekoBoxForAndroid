@@ -6,7 +6,6 @@ import io.nekohasekai.sagernet.fmt.hysteria.HysteriaBean
 import io.nekohasekai.sagernet.fmt.shadowsocks.ShadowsocksBean
 import io.nekohasekai.sagernet.fmt.socks.SOCKSBean
 import io.nekohasekai.sagernet.fmt.trojan.TrojanBean
-import io.nekohasekai.sagernet.fmt.trojan_go.TrojanGoBean
 import io.nekohasekai.sagernet.fmt.tuic.TuicBean
 import io.nekohasekai.sagernet.fmt.v2ray.VMessBean
 import io.nekohasekai.sagernet.fmt.v2ray.isTLS
@@ -265,10 +264,11 @@ class SubscriptionParseTest {
     fun linksAllSchemesParse() {
         val beans = parseOk("links-all-schemes.txt")
         val names = beans.map { it.name }.toSet()
+        // Trojan-Go and Naive plugin links are skipped, not imported.
         val expected = setOf(
-            "SS-Link", "VMess-Link", "VLESS-Link", "Trojan-Link", "TG-Link",
+            "SS-Link", "VMess-Link", "VLESS-Link", "Trojan-Link",
             "SOCKS-Link", "HTTP-Link", "HY1-Link", "HY2-Link", "TUIC-Link",
-            "AnyTLS-Link", "Naive-Link",
+            "AnyTLS-Link",
         )
         assertEquals(expected, names)
     }
@@ -353,25 +353,13 @@ class SubscriptionParseTest {
     }
 
     @Test
-    fun trojanGoJsonParsesFully() {
-        val beans = parseOk("trojango.json")
-        assertEquals(1, beans.size)
-        val bean = beans[0] as TrojanGoBean
-        assertEquals("tg.example.com", bean.serverAddress)
-        assertEquals(443, bean.serverPort)
-        // P0-7 fixed: array password and ssl/websocket/shadowsocks
-        // objects are read properly.
-        assertEquals("tg-password", bean.password)
-        assertEquals("tg.example.com", bean.sni)
-        assertEquals("ws", bean.type)
-        assertEquals("tg.example.com", bean.host)
-        assertEquals("/tg", bean.path)
-        assertEquals("ss;aes-256-gcm:ss-pw", bean.encryption)
-    }
-
-    @Test
-    fun trojanGoJsonMissingPasswordIsSkipped() {
-        // P0-3/P0-7: a passwordless Trojan-Go entry is unusable and skipped.
+    fun trojanGoJsonIsSkippedAsUnsupportedPlugin() {
+        val result = runBlocking {
+            RawUpdater.parseRawDetailed(fixture("trojango.json"))
+        }
+        assertEquals(0, result.proxies.size)
+        assertEquals(1, result.skipped.size)
+        assertEquals(SkipReason.UNSUPPORTED_PLUGIN, result.skipped[0].reason)
         assertNull(parse("trojango-no-password.json"))
     }
 
@@ -394,10 +382,10 @@ class SubscriptionParseTest {
 
     @Test
     fun jsonArraySkipsUnknownElements() {
+        // The Trojan-Go element is skipped as an unsupported plugin.
         val beans = parseOk("json-array.json")
-        assertEquals(2, beans.size)
+        assertEquals(1, beans.size)
         assertTrue(beans.any { it is ShadowsocksBean })
-        assertTrue(beans.any { it is TrojanGoBean })
     }
 
     // ---- WireGuard & misc ----

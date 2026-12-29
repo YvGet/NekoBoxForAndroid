@@ -8,8 +8,6 @@ object AppLinks {
     const val LATEST_RELEASE_API = "https://api.github.com/repos/YvGet/NekoBoxForAndroid/releases/latest"
     const val DOCUMENTATION = "$REPOSITORY/blob/main/docs/README.md"
     const val DOCUMENTATION_ROUTING = "$DOCUMENTATION#routing-rules"
-    const val DOCUMENTATION_PLUGINS = "$DOCUMENTATION#plugins"
-    const val UPSTREAM_PLUGINS = "https://github.com/MatsuriDayo/plugins/releases"
 }
 
 object Key {
@@ -164,7 +162,6 @@ object Key {
     //
 
     const val APP_TLS_VERSION = "appTLSVersion"
-    const val ENABLE_CLASH_API = "enableClashAPI"
 }
 
 object TunImplementation {

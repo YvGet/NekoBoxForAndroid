@@ -6,7 +6,7 @@ set -e
 ENV_NB4A=1
 source "buildScript/lib/core/get_source_env.sh"
 REPO_ROOT="$(pwd)"
-SING_BOX_PATCH="$REPO_ROOT/buildScript/lib/core/sing-box-1.14.10-neko.patch"
+SING_BOX_PATCH="$REPO_ROOT/buildScript/lib/core/sing-box-1.14.12-neko.patch"
 SING_QUIC_PATCH="$REPO_ROOT/buildScript/lib/core/sing-quic-0.7.2-neko.patch"
 MOBILE_PATCH="$REPO_ROOT/buildScript/lib/core/mobile-seq-permanent-pin.patch"
 pushd ..

@@ -72,7 +72,6 @@ class HysteriaSettingsActivity : ProfileSettingsActivity<HysteriaBean>() {
             true
         }
 
-        val protocol = findPreference<SimpleMenuPreference>(Key.SERVER_PROTOCOL)!!
         val alpn = findPreference<EditTextPreference>(Key.SERVER_ALPN)!!
 
         fun updateVersion(v: Int) {
@@ -80,7 +79,6 @@ class HysteriaSettingsActivity : ProfileSettingsActivity<HysteriaBean>() {
                 authPayload.isVisible = true
                 //
                 authType.isVisible = false
-                protocol.isVisible = false
                 alpn.isVisible = false
                 //
                 findPreference<EditTextPreference>(Key.SERVER_STREAM_RECEIVE_WINDOW)!!.isVisible =
@@ -94,7 +92,6 @@ class HysteriaSettingsActivity : ProfileSettingsActivity<HysteriaBean>() {
             } else {
                 authType.isVisible = true
                 authPayload.isVisible = true
-                protocol.isVisible = true
                 alpn.isVisible = true
                 //
                 findPreference<EditTextPreference>(Key.SERVER_STREAM_RECEIVE_WINDOW)!!.isVisible =
