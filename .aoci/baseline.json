@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-25T04:58:07Z",
-  "updated_at": "2026-12-29T15:51:54Z",
+  "updated_at": "2026-12-29T23:45:35Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -137,9 +137,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "7c6b6d223e8e7f2df750d7901adbe1573d50ff456d2b1e024d958d0e4dd6be23",
-      "size": 217442,
-      "normalized_sha256": "7c6b6d223e8e7f2df750d7901adbe1573d50ff456d2b1e024d958d0e4dd6be23"
+      "sha256": "9034a7d90b9929ae85e2b23e3d80e3362504ff744a10c8fa9b75c9fa2d2165b0",
+      "size": 217457,
+      "normalized_sha256": "9034a7d90b9929ae85e2b23e3d80e3362504ff744a10c8fa9b75c9fa2d2165b0"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -3513,9 +3513,9 @@
     },
     "docs/CHANGELOG.md": {
       "role": "index",
-      "sha256": "91f5c8bc442a332eef377213febac37d3565c0023b2dc87c117ea887c9bf71bd",
-      "size": 7396,
-      "normalized_sha256": "91f5c8bc442a332eef377213febac37d3565c0023b2dc87c117ea887c9bf71bd"
+      "sha256": "fb119adee24e1a860ad1def9f3ea563f7d59d1735504ef2306776f8ff52271bd",
+      "size": 7519,
+      "normalized_sha256": "fb119adee24e1a860ad1def9f3ea563f7d59d1735504ef2306776f8ff52271bd"
     },
     "docs/README.md": {
       "role": "index",
@@ -3567,9 +3567,9 @@
     },
     "docs/upgrade-plan.md": {
       "role": "index",
-      "sha256": "8e5e6cd6ac6c99635f84f3f8c56e11b170e731189b1d14486726e24d40668c6f",
-      "size": 84467,
-      "normalized_sha256": "8e5e6cd6ac6c99635f84f3f8c56e11b170e731189b1d14486726e24d40668c6f"
+      "sha256": "a41cc909cd8cb48155c8008d445b0ac2d8ca732cd49651685f1222f5e5f37617",
+      "size": 84476,
+      "normalized_sha256": "a41cc909cd8cb48155c8008d445b0ac2d8ca732cd49651685f1222f5e5f37617"
     },
     "gradle.properties": {
       "role": "index",
