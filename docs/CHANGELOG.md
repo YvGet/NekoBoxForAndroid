@@ -5,7 +5,7 @@
 - **测试补强**：新增 Room 迁移测试（Robolectric，按导出 schema 建 v1–v4 旧库，经 Room 执行 1→6 迁移与 schema 校验，5 例）、schema 契约测试（5 例）与其余 14 类配置 Bean 及 ProxyEntity 的 Kryo 往返快照（20 例）；单测由 199 增至 229。
 - **迁移缺陷修复**：Room 自动生成的 4→5 迁移给可空列 `anyTLSBean` 加 `DEFAULT NULL`，与导出 schema（无默认值）不符，旧库升级时 schema 校验失败；改为手写 `MIGRATION_4_5` 并注册到数据库构建。
 - **依赖升级**：AndroidX core-ktx 1.16.0、recyclerview 1.4.0、fragment-ktx 1.8.9、browser 1.8.0、constraintlayout 2.2.1、navigation 2.8.9、preference-ktx 1.2.1、appcompat 1.7.1、work-runtime/multiprocess 2.10.5；`SagerNet` 适配 WorkManager 2.10 的 `workManagerConfiguration` 属性。`material-about-library` 3.2.0-rc01 已是 JitPack 最新版，未改动。
-- **验证**：本地 `testOssDebugUnitTest` + `lintOssDebug` 通过（37 个测试文件、229 个用例、1 跳过、0 失败，lint 无问题）；`assembleOssRelease` 本地签名构建通过，4 个 ABI 的 APK 经 apksigner 校验签名指纹 `c6af…9057`、包名 `moe.nb4a`、versionCode 365、minSdk 23、16 KB LOAD 对齐，并生成 `SHA256SUMS.txt`。发布当天 GitHub Actions 被仓库级禁用（`Actions has been disabled for this repository`），CI 与 Release Build 未能运行；本版 Release 由本地按同等步骤校验后发布，CI、模拟器冒烟与 Runtime Smoke 未执行（属未验证项）。
+- **验证**：本地 `testOssDebugUnitTest` + `lintOssDebug` 通过（37 个测试文件、229 个用例、1 跳过、0 失败，lint 无问题）；`assembleOssRelease` 本地签名构建通过，4 个 ABI 的 APK 经 apksigner 校验签名指纹 `c6af…9057`、包名 `moe.nb4a`、versionCode 365、minSdk 23、16 KB LOAD 对齐，并生成 `SHA256SUMS.txt`。发布当天 GitHub Actions 被仓库级禁用（`Actions has been disabled for this repository`），CI 与 Release Build 未能运行；本版 Release 由本地按同等步骤校验后发布（[v1.7.22](https://github.com/YvGet/NekoBoxForAndroid/releases/tag/v1.7.22)，Release id 503677945，arm64 SHA-256 `d3308098…e5c5bd`），CI、模拟器冒烟与 Runtime Smoke 未执行（属未验证项）。
 - **兼容性**：v1.7.17 起同签名可覆盖升级；数据库版本仍为 6。
 
 ## v1.7.21（2026-12-29，本分支）
