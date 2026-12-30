@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-25T04:58:07Z",
-  "updated_at": "2026-12-29T23:55:47Z",
+  "updated_at": "2026-12-30T04:26:23Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -59,9 +59,9 @@
     },
     ".github/workflows/ci.yml": {
       "role": "index",
-      "sha256": "aef3ba80cfd5dc0ecde06120a802e1d5abfb2418bca38727b982b167c087c359",
-      "size": 13991,
-      "normalized_sha256": "aef3ba80cfd5dc0ecde06120a802e1d5abfb2418bca38727b982b167c087c359"
+      "sha256": "bbf3f20d344998f32f2cda39a3bf54742299f3cf27ce85db204ffd3f1c03415a",
+      "size": 14050,
+      "normalized_sha256": "bbf3f20d344998f32f2cda39a3bf54742299f3cf27ce85db204ffd3f1c03415a"
     },
     ".github/workflows/preview.yml": {
       "role": "index",
@@ -71,9 +71,9 @@
     },
     ".github/workflows/release.yml": {
       "role": "index",
-      "sha256": "72337080596795a77550ae836b4db853fe4f1d2658829a9f855540cfa0100615",
-      "size": 12706,
-      "normalized_sha256": "72337080596795a77550ae836b4db853fe4f1d2658829a9f855540cfa0100615"
+      "sha256": "aad3bd304461f72e2e2164979386ff010769b66ae2f1370a71d15b6b6b604b55",
+      "size": 12765,
+      "normalized_sha256": "aad3bd304461f72e2e2164979386ff010769b66ae2f1370a71d15b6b6b604b55"
     },
     ".github/workflows/smoke.yml": {
       "role": "index",
@@ -137,9 +137,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "fbc12199dbc8baddc21b5c6e3c46591c69ae8b8847757e1eab560d518dfb2782",
-      "size": 217467,
-      "normalized_sha256": "fbc12199dbc8baddc21b5c6e3c46591c69ae8b8847757e1eab560d518dfb2782"
+      "sha256": "5961baa1a472c60d6d6879b45770899c45a5a5dcdb21abf395ac3b6b64a7c994",
+      "size": 219299,
+      "normalized_sha256": "5961baa1a472c60d6d6879b45770899c45a5a5dcdb21abf395ac3b6b64a7c994"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -161,9 +161,9 @@
     },
     "app/build.gradle.kts": {
       "role": "index",
-      "sha256": "0e9528b89091998626c8906082f62746738bf529590f868c50a4d6eace6c8b95",
-      "size": 3188,
-      "normalized_sha256": "0e9528b89091998626c8906082f62746738bf529590f868c50a4d6eace6c8b95"
+      "sha256": "0f0f67d518fb7581f798c77367e3b7a99c05d19c41b4668de89e0be90028d3b4",
+      "size": 3411,
+      "normalized_sha256": "0f0f67d518fb7581f798c77367e3b7a99c05d19c41b4668de89e0be90028d3b4"
     },
     "app/executableSo/.gitignore": {
       "role": "index",
@@ -309,9 +309,9 @@
     },
     "app/src/main/java/io/nekohasekai/sagernet/SagerNet.kt": {
       "role": "index",
-      "sha256": "3bf278c453f2ca44ebc91d73e490a69053c4c5664c2268cb653fce88cfed480f",
-      "size": 9717,
-      "normalized_sha256": "3bf278c453f2ca44ebc91d73e490a69053c4c5664c2268cb653fce88cfed480f"
+      "sha256": "1dd4193ef35e673e738c0dd305ed0d3f015229b82feeda1e229f361b2830b508",
+      "size": 9705,
+      "normalized_sha256": "1dd4193ef35e673e738c0dd305ed0d3f015229b82feeda1e229f361b2830b508"
     },
     "app/src/main/java/io/nekohasekai/sagernet/aidl/SpeedDisplayData.kt": {
       "role": "index",
@@ -477,9 +477,9 @@
     },
     "app/src/main/java/io/nekohasekai/sagernet/database/SagerDatabase.kt": {
       "role": "index",
-      "sha256": "86d7debc9bc7b458318e9bb64368e7f30898df8e5949b40728a09fbaedb52904",
-      "size": 3808,
-      "normalized_sha256": "86d7debc9bc7b458318e9bb64368e7f30898df8e5949b40728a09fbaedb52904"
+      "sha256": "6a85158e98a9299fa678e83d88f9b2598a403b14fdb6971b4dc286fc8285c4ff",
+      "size": 4372,
+      "normalized_sha256": "6a85158e98a9299fa678e83d88f9b2598a403b14fdb6971b4dc286fc8285c4ff"
     },
     "app/src/main/java/io/nekohasekai/sagernet/database/StringCollectionConverter.kt": {
       "role": "index",
@@ -2906,6 +2906,18 @@
       "size": 1443,
       "normalized_sha256": "0566f34cd56a15b93671d1453fdf44ced989a2a66f91a170901cd21d12787a60"
     },
+    "app/src/test/java/io/nekohasekai/sagernet/database/DatabaseMigrationTest.kt": {
+      "role": "index",
+      "sha256": "6c4d1322e7c3ca1655f8277437f6160ce575865255bce10a304a26df4e4f94e1",
+      "size": 10865,
+      "normalized_sha256": "6c4d1322e7c3ca1655f8277437f6160ce575865255bce10a304a26df4e4f94e1"
+    },
+    "app/src/test/java/io/nekohasekai/sagernet/database/DatabaseSchemaContractTest.kt": {
+      "role": "index",
+      "sha256": "ea733d984ca2f6ffd775a902b568a4dbaf2914ffd74b73d8fbeeed0298f61bde",
+      "size": 4344,
+      "normalized_sha256": "ea733d984ca2f6ffd775a902b568a4dbaf2914ffd74b73d8fbeeed0298f61bde"
+    },
     "app/src/test/java/io/nekohasekai/sagernet/database/DefaultRulesTest.kt": {
       "role": "index",
       "sha256": "95fdff405a7d5f171655a7cded848f7862f4e7bf268962a4da0e427789c039b5",
@@ -2941,6 +2953,12 @@
       "sha256": "98ab6b20c931d89fe5f91bca8e215b4543bd295ea434a81f26ed4daacf296496",
       "size": 2681,
       "normalized_sha256": "c4bce2a69f1c967d0abc597280e2ac474f85a8188c1b5d6fc438db80ea53a05b"
+    },
+    "app/src/test/java/io/nekohasekai/sagernet/fmt/SerializationCompatBeansTest.kt": {
+      "role": "index",
+      "sha256": "4437661c76929618720397e09b471335f686a30b247987b50667a8530e19628d",
+      "size": 23528,
+      "normalized_sha256": "4437661c76929618720397e09b471335f686a30b247987b50667a8530e19628d"
     },
     "app/src/test/java/io/nekohasekai/sagernet/fmt/SerializationCompatTest.kt": {
       "role": "index",
