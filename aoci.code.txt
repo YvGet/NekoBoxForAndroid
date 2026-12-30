@@ -8,15 +8,15 @@ AUTHORS[SG2T]: F:记录上游 SagerNet 原作者与贡献者名单 | R:- | A:- |
 CODEOWNERS[FQ3T]: F:声明代码所有者：仓库所有者保留凭据、签名密钥与最终否决权，日常维护授权维护代理 | R:code:SECURITY.md,code:CONTRIBUTING.md | A:- | S:全部规则指向 @YvGet；仅声明 GitHub 账号归属，不改变分支保护或合并权限
 CONTRIBUTING.md[SQ4T]: F:维护流程与门槛：先复现后改代码、每版一主题、未验证须显式、本地门槛、上游合并与 AOCI 收尾 | R:code:SECURITY.md,code:docs/upgrade-plan.md | A:- | S:规则来自连接测试五次补丁不收敛的复盘；改版本号会触发发布流水线，须高于上游并完成质量门禁后确认发布
 LICENSE[SV4T]: F:声明本程序按 GNU GPL v3 或更高版本分发 | R:- | A:GPL-3.0-or-later | S:分发二进制须同时提供对应源代码并保留版权声明
-README.md[SG7S]: F:本分支说明页：独立定位与加固清单、已知问题警告、签名与迁移、advanced flow、FAQ、质量验证与合规 | R:code:docs/README.md,code:RELEASING.md,code:app/src/main/java/io/nekohasekai/sagernet/Constants.kt,code:.github/workflows/ci.yml,code:docs/CHANGELOG.md | A:- | S:发布签名指纹与迁移说明须与 RELEASING.md 一致（v1.7.17 起新证书，上游 v1.7.17–v1.7.20 旧证书不能覆盖本分支）；本分支独立维护、上游仅作参考（ADR 0005）；Google Play 版本自 2024-05 起被第三方控制且非开源
-RELEASING.md[SV5S]: F:发布说明：签名材料与 2026-12-25 密钥轮换、Secrets 要求、常设发布规则、Release Build 流程与密钥轮换步骤 | R:code:.github/workflows/release.yml,code:docs/adr/0004-rotate-release-signing-key.md,code:docs/adr/0005-v1.7.21-upstream-merge-and-fork-independence.md,code:docs/regression-checklist.md | A:- | S:v1.7.17 起签名证书指纹 c6af…9057，旧证书已退役；缺少 KEYSTORE_BASE64 或 LOCAL_PROPERTIES 时 publish job 拒绝运行；版本号须高于上游；发布须过 CI 四道门与发版质量门禁，发布后独立核验产物（v1.7.21 起 versionCode 360）
+README.md[SG7S]: F:本分支说明页：独立定位与加固清单、已知问题警告、签名与迁移、advanced flow、FAQ、质量验证与合规 | R:code:docs/README.md,code:RELEASING.md,code:app/src/main/java/io/nekohasekai/sagernet/Constants.kt,code:.github/workflows/ci.yml,code:docs/CHANGELOG.md | A:- | S:发布签名指纹与迁移说明须与 RELEASING.md 一致（v1.7.17 起新证书，上游 v1.7.17–v1.7.20 旧证书不能覆盖本分支）；本分支独立维护、上游仅作参考（ADR 0005）；Google Play 版本自 2024-05 起被第三方控制且非开源；当前正式版 v1.7.22（versionCode 365）
+RELEASING.md[SV5S]: F:发布说明：签名材料与 2026-12-25 密钥轮换、Secrets 要求、常设发布规则、Release Build 流程与密钥轮换步骤 | R:code:.github/workflows/release.yml,code:docs/adr/0004-rotate-release-signing-key.md,code:docs/adr/0005-v1.7.21-upstream-merge-and-fork-independence.md,code:docs/regression-checklist.md | A:- | S:v1.7.17 起签名证书指纹 c6af…9057，旧证书已退役；缺少 KEYSTORE_BASE64 或 LOCAL_PROPERTIES 时 publish job 拒绝运行；版本号须高于上游；发布须过 CI 四道门与发版质量门禁，发布后独立核验产物（v1.7.22 起 versionCode 365）
 SECURITY.md[SS5T]: F:安全策略：私密报告渠道、响应目标、范围、已知接受的残余风险与发布校验步骤 | R:code:RELEASING.md,code:app/src/main/res/xml/backup_rules.xml,code:app/src/main/res/xml/network_security_config.xml | A:- | S:残余风险含云备份不恢复节点、备份导出含凭据、日志脱敏依赖模式、签名密钥托管；无遥测；签名指纹须与 RELEASING 一致（v1.7.17 起新证书）
 build.gradle.kts[FV4T]: F:根构建脚本：应用仓库配置、注册 clean 任务并以 apply false 声明 KSP 插件 | R:code:settings.gradle.kts,code:repositories.gradle.kts,code:buildSrc/build.gradle.kts | A:- | S:KSP 插件版本 2.1.21-2.0.2，apply false 由子模块启用
 gradle.properties[FV3T]: F:Gradle 全局属性，设置 JVM 堆与并行构建、AndroidX 与 Jetifier、Kotlin 代码风格及资源 ID 策略 | R:code:build.gradle.kts,code:buildSrc/src/main/kotlin/Helpers.kt | A:- | S:jvmargs 固定 -Xmx4g；nonTransitiveRClass 为 false
 gradlew[FV3M]: F:POSIX 环境的 Gradle Wrapper 启动脚本，解析 APP_HOME、查找 Java 并以 GradleWrapperMain 执行 | R:code:gradle/wrapper/gradle-wrapper.properties,code:gradlew.bat | A:GradleWrapperMain | S:依赖 gradle-wrapper.jar；JAVA_OPTS 覆盖默认 JVM 参数
 gradlew.bat[FV2T]: F:Windows 批处理版 Gradle Wrapper，定位 JAVA_HOME 并调用 GradleWrapperMain | R:code:gradlew,code:gradle/wrapper/gradle-wrapper.properties | A:GradleWrapperMain | S:找不到 java 时打印错误并以退出码 1 结束
 lint.xml[FV3T]: F:关闭 Android Lint 的若干检查项，使 lint 只保留关键错误 | R:- | A:lint.xml | S:关闭 MissingTranslation、GradleDependency 等项以免阻断构建
-nb4a.properties[FV4T]: F:版本属性文件，定义包名、版本名、预发布版本名与版本号 | R:code:app/build.gradle.kts | A:PACKAGE_NAME,VERSION_NAME,PRE_VERSION_NAME,VERSION_CODE | S:当前 1.7.21（72），包名 moe.nb4a，发布脚本据此命名；VERSION_CODE 乘 5 得 versionCode 360
+nb4a.properties[FV4T]: F:版本属性文件，定义包名、版本名、预发布版本名与版本号 | R:code:app/build.gradle.kts | A:PACKAGE_NAME,VERSION_NAME,PRE_VERSION_NAME,VERSION_CODE | S:当前 1.7.22（73），包名 moe.nb4a，发布脚本据此命名；VERSION_CODE 乘 5 得 versionCode 365
 repositories.gradle.kts[FV3T]: F:声明 Gradle 仓库：Google、Maven Central、插件门户与 JitPack | R:code:settings.gradle.kts | A:repositories | S:-
 run[OV4T]: F:按路径逐级查找并执行 buildScript 下的 shell 脚本，剩余参数原样传递 | R:code:buildScript/init/env.sh | A:run | S:命中可执行脚本后重置参数，只保留其后的参数
 settings.gradle.kts[FV2T]: F:Gradle 设置文件，声明只包含 app 模块并设置根项目名 NB4A | R:code:app/build.gradle.kts | A:include,rootProject.name | S:-
@@ -182,11 +182,11 @@ VpnRequestActivity.kt[EU4T]: F:申请 VPN 权限并启动服务的透明 Activit
 ===/<repository>/.github/ISSUE_TEMPLATE/===
 bug-report-en.md[SG2T]: F:英文 Bug 反馈 Issue 模板，引导填写复现步骤与日志 | R:- | A:- | S:-
 bug-report-zh_cn.md[SG2T]: F:中文 Bug 反馈 Issue 模板，引导填写复现步骤与日志 | R:- | A:- | S:-
-bug_report.yml[FV2T]: F:问题反馈 issue 表单：要求版本、内核、设备、协议、复现步骤并提醒不要粘贴凭据 | R:code:.github/ISSUE_TEMPLATE/config.yml,code:SECURITY.md | A:Bug report / 问题反馈 | S:提醒不得粘贴订阅链接、密码、UUID 或节点凭证
+bug_report.yml[FV2T]: F:问题反馈 issue 表单：要求版本、内核、设备、协议、复现步骤并提醒不要粘贴凭据 | R:code:.github/ISSUE_TEMPLATE/config.yml,code:SECURITY.md | A:Bug report / 问题反馈 | S:提醒不得粘贴订阅链接、密码、UUID 或节点凭证；版本示例随最新版更新
 config.yml[FV1T]: F:issue 模板配置：禁用空白 issue 并把版本记录链接指向本仓库 | R:code:docs/CHANGELOG.md | A:contact_links | S:链接须指向 YvGet/NekoBoxForAndroid 而非上游
 feature_request-en.md[SG1T]: F:英文功能建议 Issue 模板 | R:- | A:- | S:-
 feature_request-zh_cn.md[SG1T]: F:中文功能建议 Issue 模板 | R:- | A:- | S:-
-feature_request.yml[FV2T]: F:功能建议 issue 表单：说明不在范围内的方向并收集问题、方案与版本 | R:code:README.md | A:Feature request / 功能建议 | S:明确不接收插件系统、Clash API、xhttp、双核等范围外建议
+feature_request.yml[FV2T]: F:功能建议 issue 表单：说明不在范围内的方向并收集问题、方案与版本 | R:code:README.md | A:Feature request / 功能建议 | S:不接收插件系统、Clash API、xhttp、双核等范围外建议；版本示例随最新版
 
 ===/<repository>/.github/===
 dependabot.yml[FV3T]: F:配置 Dependabot 每周为 GitHub Actions 与 Gradle 依赖分组提更新 PR | R:- | A:- | S:按 * 分组把同类依赖更新合并为单个 PR，每组上限 5 个
@@ -784,11 +784,11 @@ build.gradle.kts[FV4T]: F:buildSrc 的 Gradle 插件工程配置，引入 kotlin
 Helpers.kt[FV6M]: F:提供 setupCommon、setupAppCommon 与 setupApp 扩展函数，统一 SDK/NDK、lint、打包排除、签名、版本号、ABI 拆分、渠道与 APK 命名 | R:code:nb4a.properties,code:build.gradle.kts | A:setupCommon,setupAppCommon,setupApp,requireMetadata,requireLocalProperties | S:versionCode 为 nb4a.properties 的 VERSION_CODE 乘 5；签名口令可来自 LOCAL_PROPERTIES base64 或环境变量；nkmr_minify=0 关闭压缩混淆；lint warningsAsErrors=true 且输出 build/lint.txt
 
 ===/<repository>/docs/===
-CHANGELOG.md[SG5T]: F:版本记录与已知问题：记录 v1.7.21 合并上游 v1.7.20、v1.7.17 加固与签名轮换，并保留已知问题版本警告 | R:code:README.md,code:docs/upgrade-plan.md,code:nb4a.properties | A:- | S:已知问题版本必须保留警告与日志凭据提示；签名轮换须写明存量用户需卸载重装；上游版本记录单独标注为参考，不占本分支版本号；v1.7.21 验证记 Release Build 与后续 CI 全绿（含模拟器冒烟）
-README.md[SG4T]: F:文档首页：维护分支定位、下载与签名迁移、快速开始、路由与备份换机说明 | R:code:README.md,code:docs/upgrade-plan.md,code:docs/regression-checklist.md | A:- | S:要求 Android 6.0 即 API 23 以上；签名指纹须与实际发布一致（v1.7.17 起新证书）；发布链接指向 YvGet/NekoBoxForAndroid；云备份不上云，换机靠应用内备份导出
+CHANGELOG.md[SG5T]: F:版本记录与已知问题：记录 v1.7.21 合并上游与 v1.7.22 测试依赖批次，并保留已知问题版本警告 | R:code:README.md,code:docs/upgrade-plan.md,code:nb4a.properties | A:- | S:已知问题版本必须保留警告与日志凭据提示；签名轮换须写明存量用户需卸载重装；上游版本记录单独标注为参考，不占本分支版本号；v1.7.22 记录本地单测/构建验证与 Actions 被禁用
+README.md[SG4T]: F:文档首页：维护分支定位、下载与签名迁移、快速开始、路由与备份换机说明 | R:code:README.md,code:docs/upgrade-plan.md,code:docs/regression-checklist.md | A:- | S:要求 Android 6.0 即 API 23 以上；签名指纹须与实际发布一致（v1.7.17 起新证书）；发布链接指向 YvGet/NekoBoxForAndroid；云备份不上云，换机靠应用内备份导出；当前正式版 v1.7.22（versionCode 365）
 connection-test-root-cause-analysis.md[SB4M]: F:复盘连接测试超时在 v1.7.5 至 v1.7.9 未收敛的根因、日志证据、对照实验与验收门槛 | R:code:buildScript/lib/core/sing-quic-0.7.2-neko.patch,code:app/src/main/java/io/nekohasekai/sagernet/bg/proto/UrlTest.kt | A:- | S:根因是共享 pending 握手与多层超时叠加，结论随版本更新，改前先读文首状态
 regression-checklist.md[SB4S]: F:发版前真机回归清单，覆盖安装与生命周期、订阅、DNS 路由 TUN、分应用代理、协议、签名迁移与 v1.7.21 合并专项 | R:code:docs/upgrade-plan.md | A:- | S:未实测项必须保留未验证，不能写成已通过；云备份不恢复任何应用数据，换机迁移保留节点；F9/F10 与 G1–G7 待执行
-upgrade-plan.md[SB4L]: F:记录版本路线图、各版本发布与根因记录、1.14.x 补丁跟进、1.15 升级条件、固定发布门槛与合并上游后的验证结果 | R:code:docs/regression-checklist.md,code:nb4a.properties,code:docs/adr/0005-v1.7.21-upstream-merge-and-fork-independence.md | A:- | S:每个版本只做一个主题，核心升级不与工具链大改同版；1.15 只接受正式版；维护主体与主页见 ADR 0002/0003，签名策略见 ADR 0004；v1.7.21 记录含上游同步内容、冲突处理、CI/Release/Runtime Smoke 验证结果、未验证项
+upgrade-plan.md[SB4L]: F:记录版本路线图、各版本发布与根因记录、1.14.x 补丁跟进、1.15 升级条件、固定发布门槛与合并上游后的验证结果 | R:code:docs/regression-checklist.md,code:nb4a.properties,code:docs/adr/0005-v1.7.21-upstream-merge-and-fork-independence.md | A:- | S:每个版本只做一个主题，核心升级不与工具链大改同版；1.15 只接受正式版；维护主体与主页见 ADR 0002/0003，签名策略见 ADR 0004；v1.7.21 记录含上游同步内容、冲突处理、CI/Release/Runtime Smoke 验证结果、未验证项；v1.7.22 记录本地验证与 Actions 被禁用下发布
 
 ===/<repository>/gradle/wrapper/===
 gradle-wrapper.properties[FV2T]: F:Gradle Wrapper 配置，固定使用 8.11.1 发行版并从官方服务下载 | R:code:gradlew,code:gradlew.bat | A:distributionUrl | S:升级 Gradle 须同步验证 AGP 8.9.3 与 Kotlin 2.1.21
