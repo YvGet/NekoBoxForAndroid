@@ -21,7 +21,6 @@ import kotlinx.coroutines.launch
     version = 6,
     autoMigrations = [
         AutoMigration(from = 3, to = 4),
-        AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6)
     ]
 )
@@ -60,12 +59,23 @@ abstract class SagerDatabase : RoomDatabase() {
             }
         }
 
+        // v4 -> v5 added the nullable proxy_entities.anyTLSBean column. Kept as
+        // a manual migration instead of @AutoMigration(4, 5): the generated
+        // auto migration emits "BLOB DEFAULT NULL", which does not match the
+        // exported schema (no default) and makes Room's schema validation fail
+        // when upgrading an existing database.
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE proxy_entities ADD COLUMN anyTLSBean BLOB")
+            }
+        }
+
         @OptIn(DelicateCoroutinesApi::class)
         @Suppress("EXPERIMENTAL_API_USAGE")
         val instance by lazy {
             SagerNet.application.getDatabasePath(Key.DB_PROFILE).parentFile?.mkdirs()
             Room.databaseBuilder(SagerNet.application, SagerDatabase::class.java, Key.DB_PROFILE)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_4_5)
                 .setJournalMode(JournalMode.TRUNCATE)
                 .allowMainThreadQueries()
                 .enableMultiInstanceInvalidation()
