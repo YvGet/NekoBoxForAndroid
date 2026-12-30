@@ -92,7 +92,7 @@ These rules govern every release of this fork and override convenience:
 
 Open **Actions → Release Build → Run workflow** and provide:
 
-- `tag`: the release tag, for example `v1.7.21`.
+- `tag`: the release tag, for example `v1.7.22`.
 - `publish`: leave empty to publish the GitHub Release; enter `y` to skip publishing.
 - `play`: leave empty to also build the Play AAB; enter `y` to skip it.
 

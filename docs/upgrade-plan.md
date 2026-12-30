@@ -128,7 +128,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 
 所有正式版：
 
-- `:app:testOssDebugUnitTest`、`:app:lintOssDebug` 通过（当前基线：53 个单测、lint 无问题；设置 `SING_BOX_CLI` 时 53 项全部执行通过）。
+- `:app:testOssDebugUnitTest`、`:app:lintOssDebug` 通过（当前基线：229 个单测、lint 无问题；设置 `SING_BOX_CLI` 时 229 项全部执行通过，否则 1 项跳过）。
 - `:app:assembleOssRelease` 签名构建通过；四个 ABI；versionName 与 `nb4a.properties` 一致，versionCode 只增不减；minSdk 23。
 - `apksigner verify` 通过，证书 SHA-256 与 README 中的指纹一致；签名材料不进仓库或聊天记录，禁用已退役的旧 keystore。
 - Release 含 4 个 APK 与 `SHA256SUMS.txt`，校验和可复核。
@@ -152,7 +152,7 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - 16 KB 页设备或模拟器的测试条件需在 v1.7.10 前确认。
 - 1.15 正式版时间由上游决定，不设日历承诺。
 
-**当前基线（2026-12-21，v1.7.10 已发布）**：sing-box `1.14.10-neko-1`（Neko patch 7 个）· 53 个单测（设置 `SING_BOX_CLI` 时 53 项全部执行通过；CI 无 CLI 时 1 项跳过）· lint 通过 · minSdk 23 / targetSdk 36 · AGP 8.9.3 / Kotlin 2.1.21 / Gradle 8.11.1 · KSP 2.1.21-2.0.2 · Room 2.8.5 · Go 1.26.12 · NDK 28.2.13676358 · **v1.7.10 为最新已发布版本**（4 个 APK + `SHA256SUMS.txt`）。
+**当前基线（2026-12-30，v1.7.22 已发布）**：sing-box `1.14.12-neko-1`（Neko patch 7 个）· 229 个单测（设置 `SING_BOX_CLI` 时全部执行通过；无 CLI 时 1 项跳过）· lint 通过 · minSdk 23 / targetSdk 36 · AGP 8.9.3 / Kotlin 2.1.21 / Gradle 8.11.1 · KSP 2.1.21-2.0.2 · Room 2.8.5 · Go 1.26.12 · NDK 28.2.13676358 · **v1.7.22 为最新已发布版本**（4 个 APK + `SHA256SUMS.txt`）。
 
 ---
 
@@ -404,3 +404,13 @@ v1.7.0 完成了 1.12 → 1.14 的核心大版本升级，随后的 v1.7.1–v1.
 - **验证**: 2026-12-29 推送 main（d1c3d30）后 Release Build run 52552995667 全绿：LibCore 原生构建、Unit Tests and Lint（含新增 BackupRulesTest、PluginRemovalTest、ConfigBuildDataTest、ConfigSnapshotTest、BackupCodecTest、DatabaseGuardTest 与更新后的 SubscriptionParseTest）、Build OSS APK（apksigner 校验签名指纹 c6af…9057、包名 moe.nb4a、versionCode 360、minSdk 23、16KB LOAD 对齐）、Publish Release 全部 success；v1.7.21 已发布 4 个 ABI 的 APK 与 SHA256SUMS.txt，下载 arm64 包独立复核哈希与 v1 证书指纹一致。CI run 52552995615 的 LibCore Go Tests 与 Unit Tests and Lint 通过，Emulator Smoke 在 Assemble x86_64 debug APK 阶段因 Maven Central 429（gradle.kts 变更后冷缓存重解析依赖）失败，属基础设施瞬时错误；随后为 Gradle 缓存补 restore-keys，CI run 52557033690（a241ea6）五项任务全过（含模拟器冷启动冒烟）；Runtime Smoke run 52640814716（62ca22c，合并后首次）两个任务均 success（VMess+TLS+WS 真实握手、Hysteria2 丢包与取消握手故障注入），确认 sing-box 1.14.12 运行时正常。
 - **未验证**: 真机回归清单 F 节与 G 节（云备份/换机、release 日志落盘、签名迁移、合并后冷启动与协议回归）；16 KB 页设备安装；本机无 Android SDK/NDK，未运行本地 Gradle。
 - **回滚**: v1.7.17 与本版同签名，可直接降级覆盖（v1.7.17 不含上游 v1.7.17–v1.7.20 的功能与修复，不建议长期停留）。
+
+### v1.7.22：测试与依赖批次第 1 批（2026-12-30 发布）
+
+- **范围**: 无功能行为变更的测试与依赖批次；版本 `1.7.22 / 73`（versionCode 365），数据库版本仍为 6。
+- **测试**: 新增 `DatabaseMigrationTest`（Robolectric，按导出 schema JSON 建 v1–v4 旧库，经 Room 真实执行 1→6 迁移与 schema 校验，5 例）、`DatabaseSchemaContractTest`（5 例）、`SerializationCompatBeansTest`（其余 14 类配置 Bean 与 ProxyEntity 的 Kryo 往返，20 例）；单测 199 → 229。
+- **修复**: 上游 Room 自动生成的 4→5 迁移给 `anyTLSBean` 加 `DEFAULT NULL`，与导出 schema（无默认值）不符，旧库升级时 schema 校验失败；改为手写 `MIGRATION_4_5`（`ALTER TABLE proxy_entities ADD COLUMN anyTLSBean BLOB`）并注册到数据库构建。
+- **依赖**: AndroidX core-ktx 1.16.0、recyclerview 1.4.0、fragment-ktx 1.8.9、browser 1.8.0、constraintlayout 2.2.1、navigation 2.8.9、preference-ktx 1.2.1、appcompat 1.7.1、work-runtime/multiprocess 2.10.5；`SagerNet` 适配 WorkManager 2.10 的 `workManagerConfiguration` 属性；`material-about-library` 3.2.0-rc01 已是 JitPack 最新版。单测引入 Robolectric 4.15.1 并开启 `isIncludeAndroidResources`，CI 与 Release 质量任务缓存 `~/.m2/repository/org/robolectric`。
+- **验证**: 本地 `:app:testOssDebugUnitTest :app:lintOssDebug` 通过（37 个测试文件、229 个用例、1 跳过、0 失败；lint 无问题）；本地 `:app:assembleOssRelease` 签名构建通过，4 个 ABI APK 经 apksigner 校验签名指纹 c6af…9057、包名 moe.nb4a、versionCode 365、minSdk 23、16 KB LOAD 对齐，生成 `SHA256SUMS.txt` 并发布 v1.7.22。发布当天 GitHub Actions 被仓库级禁用（API 返回 422 `Actions has been disabled for this repository`），CI 与 Release Build 无法运行；本版 Release 由本地按同等步骤校验后发布。
+- **未验证**: CI 的 LibCore Go 测试、Emulator Smoke、Runtime Smoke 未运行；真机回归清单 F 节与 G 节未执行；16 KB 页真机未验。
+- **回滚**: v1.7.21 同签名可直接降级覆盖。

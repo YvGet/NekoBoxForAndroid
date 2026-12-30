@@ -3,7 +3,7 @@
 > **⚠️ 已知问题版本警告 / Known-bad versions**
 >
 > **v1.7.15 与 v1.7.13 存在已知连接问题，请勿使用，请改用
-> [v1.7.21](https://github.com/YvGet/NekoBoxForAndroid/releases/tag/v1.7.21)
+> [v1.7.22](https://github.com/YvGet/NekoBoxForAndroid/releases/tag/v1.7.22)
 > 或更新版本（从 v1.7.16 及更早版本升级到本分支需卸载重装，见下方签名轮换提示）。** 这两个旧版本的下载保留仅供对照与回退排查。
 > 另：v1.7.15 及更早版本导出的日志可能包含敏感信息（包括本地代理密码），
 > 如曾导出并分享过日志，建议在设置中重置本地代理密码。详见
@@ -14,7 +14,7 @@
 > 卸载旧版本后安装新版再导入（详见下方「签名与迁移」）。
 >
 > **v1.7.15 and v1.7.13 have known connection problems. Do not use them;
-> use v1.7.21 or later (upgrading from v1.7.16 or earlier requires a reinstall because of the signing-key rotation; see below).** Their downloads are kept only for comparison and
+> use v1.7.22 or later (upgrading from v1.7.16 or earlier requires a reinstall because of the signing-key rotation; see below).** Their downloads are kept only for comparison and
 > rollback diagnosis. Logs exported from v1.7.15 or earlier may contain
 > sensitive information (including the local proxy password); if you ever
 > exported and shared a log, reset the local proxy password in settings.
@@ -44,7 +44,7 @@
 [![Releases](https://img.shields.io/github/v/release/YvGet/NekoBoxForAndroid)](https://github.com/YvGet/NekoBoxForAndroid/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-orange.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
-一款使用 sing-box 内核的 Android 通用代理客户端：图形化管理订阅与节点、分应用代理、Geo 分流规则，导入订阅即可用，不需要手写 sing-box 配置。当前正式版 **v1.7.21**（2026-12-29，sing-box 内核 **1.14.12**，versionCode 360），系统要求 **Android 6.0（API 23）及以上**（自 v1.7.0 起不再支持 Android 5.0）。
+一款使用 sing-box 内核的 Android 通用代理客户端：图形化管理订阅与节点、分应用代理、Geo 分流规则，导入订阅即可用，不需要手写 sing-box 配置。当前正式版 **v1.7.22**（2026-12-30，sing-box 内核 **1.14.12**，versionCode 365），系统要求 **Android 6.0（API 23）及以上**（自 v1.7.0 起不再支持 Android 5.0）。
 
 A sing-box based universal proxy client for Android: graphical subscription and profile management, per-app proxying and Geo routing rules. Import a subscription and connect — no hand-written sing-box config needed.
 
@@ -57,7 +57,7 @@ A sing-box based universal proxy client for Android: graphical subscription and 
 | **隐私与数据** | 云备份排除全部域：节点凭据（`sager_net.db`）与设置/本地代理密码（`configuration.db`）不上 Google 云备份；Android 12+ 换机直传仍完整保留节点与设置，其余场景用应用内备份导出/导入。release 构建落盘日志逐行脱敏（debug 构建保留原文用于诊断）。 |
 | **数据安全** | 数据库升级前自动快照；迁移失败时阻断弹窗并允许导出快照，不再静默清空数据（`DatabaseGuard`）。 |
 | **本地防护** | 本地混合入站默认开启用户名/密码认证并自动生成密码，避免同设备其他应用借道。 |
-| **工程质量** | 除上游单测外，本分支额外覆盖备份规则、日志落盘脱敏、连接测试 UI 流程、服务启停状态机、Kryo 序列化兼容与旧版 Trojan 解析；CI 四道门（LibCore 原生构建、Go 测试、单测 + Lint、模拟器冷启动冒烟），质量任务把失败原因以注解直接定位到文件行号。 |
+| **工程质量** | 除上游单测外，本分支额外覆盖备份规则、日志落盘脱敏、连接测试 UI 流程、服务启停状态机、Kryo 序列化兼容、旧版 Trojan 解析、Room 迁移与 schema 契约；CI 四道门（LibCore 原生构建、Go 测试、单测 + Lint、模拟器冷启动冒烟），质量任务把失败原因以注解直接定位到文件行号。 |
 | **运行时验证** | 每晚 Runtime Smoke：真实 Xray 的 VMess + TLS + WebSocket + AES-128-GCM 请求，以及本地 Hysteria2 服务端的丢包/取消握手故障注入。 |
 | **发布完整性** | 独立发布签名密钥（2026-12-25 轮换，旧证书已退役）；发布流水线强制 `apksigner` 指纹校验、`versionName`/`versionCode` 对照、16 KB 页对齐断言、`SHA256SUMS.txt` 自动生成并在发布前复核；发版前先过单测 + Lint 质量门禁。 |
 | **治理与可追溯** | [SECURITY.md](SECURITY.md)（私密报告渠道与残余风险）、[CONTRIBUTING.md](CONTRIBUTING.md)、ADR（`docs/adr/`）、全仓 AOCI 认知索引、逐版记录与真机回归清单。 |

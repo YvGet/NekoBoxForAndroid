@@ -14,8 +14,8 @@ body:
     id: app-version
     attributes:
       label: App version / 应用版本
-      description: e.g. v1.7.21 (versionCode 360), from Settings or the release page
-      placeholder: v1.7.21
+      description: e.g. v1.7.22 (versionCode 365), from Settings or the release page
+      placeholder: v1.7.22
     validations:
       required: true
   - type: input

@@ -1,5 +1,13 @@
 # Changelog / 版本记录与已知问题
 
+## v1.7.22（2026-12-30，本分支）
+
+- **测试补强**：新增 Room 迁移测试（Robolectric，按导出 schema 建 v1–v4 旧库，经 Room 执行 1→6 迁移与 schema 校验，5 例）、schema 契约测试（5 例）与其余 14 类配置 Bean 及 ProxyEntity 的 Kryo 往返快照（20 例）；单测由 199 增至 229。
+- **迁移缺陷修复**：Room 自动生成的 4→5 迁移给可空列 `anyTLSBean` 加 `DEFAULT NULL`，与导出 schema（无默认值）不符，旧库升级时 schema 校验失败；改为手写 `MIGRATION_4_5` 并注册到数据库构建。
+- **依赖升级**：AndroidX core-ktx 1.16.0、recyclerview 1.4.0、fragment-ktx 1.8.9、browser 1.8.0、constraintlayout 2.2.1、navigation 2.8.9、preference-ktx 1.2.1、appcompat 1.7.1、work-runtime/multiprocess 2.10.5；`SagerNet` 适配 WorkManager 2.10 的 `workManagerConfiguration` 属性。`material-about-library` 3.2.0-rc01 已是 JitPack 最新版，未改动。
+- **验证**：本地 `testOssDebugUnitTest` + `lintOssDebug` 通过（37 个测试文件、229 个用例、1 跳过、0 失败，lint 无问题）；`assembleOssRelease` 本地签名构建通过，4 个 ABI 的 APK 经 apksigner 校验签名指纹 `c6af…9057`、包名 `moe.nb4a`、versionCode 365、minSdk 23、16 KB LOAD 对齐，并生成 `SHA256SUMS.txt`。发布当天 GitHub Actions 被仓库级禁用（`Actions has been disabled for this repository`），CI 与 Release Build 未能运行；本版 Release 由本地按同等步骤校验后发布，CI、模拟器冒烟与 Runtime Smoke 未执行（属未验证项）。
+- **兼容性**：v1.7.17 起同签名可覆盖升级；数据库版本仍为 6。
+
 ## v1.7.21（2026-12-29，本分支）
 
 - **合并上游 v1.7.20**（`1295dde..0dd061e`，含上游 v1.7.17–v1.7.20 与文档 PR #59/#60）：移除外部插件系统与 Clash API/yacd；数据库迁移失败保护与升级前快照（`DatabaseGuard`）；Room 数据库 1→2、2→3 迁移注册；sing-box 内核升级至 1.14.11/1.14.12（Android WireGuard 回环进 TUN、FakeIP HTTPS/SVCB、DNS cache bypass、VMess/VLESS mux、WebSocket Host、Hysteria2 padding、QUIC BBR、域名规则尾随点、DNS source-IP 修复、URLTest 定时测试、QUIC 嗅探误识别）；`ConfigBuilder` 数据快照注入；CI 模拟器冷启动冒烟与 release 质量门禁；issue 模板与用户页文档。上游版本号（1.7.17–1.7.20）与本分支独立，不占用本分支版本序列。
@@ -23,13 +31,13 @@
   枚举被 SELinux 拒绝），已在 v1.7.16 修复。
 - 该版本导出的日志文件头部 Settings 转储可能包含本地代理密码明文。
   如曾导出并分享过日志，请在设置中重置本地代理密码。
-- **请改用 v1.7.21 或更新版本。** 本版本下载保留仅供对照与回退排查。
+- **请改用 v1.7.22 或更新版本。** 本版本下载保留仅供对照与回退排查。
 
 ### v1.7.13（2026-12-21）— 已知连接问题
 
 - 网络切换后核心可能保持暂停状态，节点域名解析与订阅更新失败，
   表现为无法连接。已在后续版本修复。
-- **请改用 v1.7.21 或更新版本。** 本版本下载保留仅供对照与回退排查。
+- **请改用 v1.7.22 或更新版本。** 本版本下载保留仅供对照与回退排查。
 
 ## v1.7.16（2026-12-25）
 
